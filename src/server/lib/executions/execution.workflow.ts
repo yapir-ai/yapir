@@ -1,21 +1,14 @@
-import { executionTable, taskEventTable } from "@server/lib/db/schema";
 import type { ExecutionSelect } from "@server/lib/db/schema";
-import type { TaskEventState } from "@server/lib/events/task-event.dto";
 import type { Task } from "@server/lib/tasks/task.workflow";
-import { inject, update, upsert, Workflow } from "@workflow";
+import { v7 as uuidv7 } from "uuid";
 
-import type { DispatcherName } from "./dispatcher.dto";
-import { executionDispatchActivity } from "./execution-dispatch.activity";
 import { claimTimeout, leaseDuration } from "./execution-lease";
-import { executionReleaseActivity } from "./execution-release.activity";
 import type { UsageColumns } from "./execution-usage";
 
 type End =
   | { outcome: "succeeded" }
   | { outcome: "failed"; error: string }
   | { outcome: "stopped"; stoppedById: string };
-
-export type Ended = End & { endedAt: number };
 
 export type AgentSnapshot = Pick<
   ExecutionSelect,
@@ -27,72 +20,63 @@ export interface Claim {
   agent: AgentSnapshot;
 }
 
-const unclaimed: AgentSnapshot = {
-  agentId: null,
-  modelProviderId: null,
-  model: null,
-  effort: null,
-  harness: null,
-};
+const later = (date: Date, duration: number) =>
+  new Date(date.getTime() + duration);
 
-export class Execution extends Workflow<Task> {
-  dispatcher!: DispatcherName;
-  queuedAt = this.now;
-  leaseExpiresAt = this.now + claimTimeout;
-  waiting: string[] = [];
-  turn: string[] = [];
-  acknowledged: string[] = [];
-  claimed?: Claim & { startedAt: number };
-  usage: UsageColumns = {
-    inputTokens: 0,
-    outputTokens: 0,
-    cacheReadTokens: 0,
-    cacheWriteTokens: 0,
-    cost: 0,
-  };
-  end?: Ended;
+export class Execution {
+  readonly row: ExecutionSelect;
+  private readonly task: Task;
 
-  private readonly dispatch = inject(executionDispatchActivity);
-  private readonly release = inject(executionReleaseActivity);
-
-  async run(events: string[], dispatcher: DispatcherName) {
-    this.waiting = events;
-    this.dispatcher = dispatcher;
-    this.dispatch(this.id, this.parent.id, dispatcher);
-
-    await this.until(() => this.end !== undefined, {
-      deadline: () => this.leaseExpiresAt,
-    });
-
-    const end =
-      this.end ?? this.finish({ outcome: "failed", error: this.leaseError() });
-
-    if (end.outcome !== "succeeded") {
-      this.release(this.id, dispatcher);
-    }
-
-    const unfinished = [...this.turn, ...this.waiting];
-    this.turn = [];
-    this.waiting = [];
-
-    return { end, unfinished };
+  constructor(task: Task, row: ExecutionSelect) {
+    this.task = task;
+    this.row = row;
   }
 
-  claim(claim: Claim) {
-    if (this.claimed || this.end) {
-      return { claimed: false as const, outcome: this.end?.outcome ?? null };
+  static queue(task: Task) {
+    const execution = new Execution(task, {
+      id: uuidv7(),
+      taskId: task.row.id,
+      outcome: null,
+      dispatcher: task.dispatcher,
+      tokenHash: null,
+      leaseExpiresAt: later(task.now, claimTimeout),
+      queuedAt: task.now,
+      startedAt: null,
+      endedAt: null,
+      stoppedById: null,
+      error: null,
+      agentId: null,
+      modelProviderId: null,
+      model: null,
+      effort: null,
+      harness: null,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      cost: 0,
+    });
+
+    task.effects.push({ kind: "dispatch", execution });
+
+    return execution;
+  }
+
+  claim({ tokenHash, agent }: Claim) {
+    if (this.row.startedAt || this.row.outcome) {
+      return { claimed: false as const, outcome: this.row.outcome };
     }
 
-    this.claimed = { ...claim, startedAt: this.now };
-    this.leaseExpiresAt = this.now + leaseDuration;
-    this.parent.executionClaimed();
+    Object.assign(this.row, { tokenHash, ...agent, startedAt: this.task.now });
+    this.renew();
+    this.task.executionClaimed();
 
     return { claimed: true as const };
   }
 
   pull(usage?: UsageColumns) {
-    if (this.end) {
-      return { end: this.end.outcome };
+    if (this.row.outcome) {
+      return { end: this.row.outcome };
     }
 
     this.renew(usage);
@@ -101,86 +85,87 @@ export class Execution extends Workflow<Task> {
   }
 
   endTurn(usage?: UsageColumns) {
-    if (this.end) {
-      return { end: this.end.outcome };
+    if (this.row.outcome) {
+      return { end: this.row.outcome };
     }
 
     this.renew(usage);
-    this.acknowledged.push(...this.turn);
-    this.turn = [];
 
-    return this.waiting.length > 0
+    for (const event of this.turn()) {
+      event.state = "acknowledged";
+    }
+
+    return this.task.pending.length > 0
       ? { events: this.deliver() }
-      : { end: this.finish({ outcome: "succeeded" }).outcome };
+      : { end: this.finish({ outcome: "succeeded" }) };
   }
 
   fail(error: string) {
-    return { end: this.finish({ outcome: "failed", error }).outcome };
+    return { end: this.finish({ outcome: "failed", error }) };
   }
 
   stop(stoppedById: string) {
     this.finish({ outcome: "stopped", stoppedById });
   }
 
-  receive(eventId: string) {
-    this.waiting.push(eventId);
-  }
+  expire() {
+    if (this.row.outcome || this.row.leaseExpiresAt >= this.task.now) {
+      return;
+    }
 
-  override rows() {
-    const taskId = this.parent.id;
-
-    const event = (eventId: string, state: TaskEventState) =>
-      update(taskEventTable, {
-        taskId,
-        eventId,
-        state,
-        executionId: state === "pending" ? null : this.id,
-      });
-
-    return [
-      upsert(executionTable, {
-        id: this.id,
-        taskId,
-        outcome: this.end?.outcome ?? null,
-        dispatcher: this.dispatcher,
-        tokenHash: this.claimed?.tokenHash ?? null,
-        leaseExpiresAt: new Date(this.leaseExpiresAt),
-        queuedAt: new Date(this.queuedAt),
-        startedAt: this.claimed ? new Date(this.claimed.startedAt) : null,
-        endedAt: this.end ? new Date(this.end.endedAt) : null,
-        stoppedById:
-          this.end?.outcome === "stopped" ? this.end.stoppedById : null,
-        error: this.end?.outcome === "failed" ? this.end.error : null,
-        ...(this.claimed?.agent ?? unclaimed),
-        ...this.usage,
-      }),
-      ...this.waiting.map((eventId) => event(eventId, "pending")),
-      ...this.turn.map((eventId) => event(eventId, "delivered")),
-      ...this.acknowledged.map((eventId) => event(eventId, "acknowledged")),
-    ];
+    this.finish({ outcome: "failed", error: this.leaseError() });
   }
 
   private renew(usage?: UsageColumns) {
-    this.usage = usage ?? this.usage;
-    this.leaseExpiresAt = this.now + leaseDuration;
+    Object.assign(this.row, usage, {
+      leaseExpiresAt: later(this.task.now, leaseDuration),
+    });
+  }
+
+  private turn() {
+    return this.task.events.filter(
+      ({ state, executionId }) =>
+        state === "delivered" && executionId === this.row.id
+    );
   }
 
   private deliver() {
-    const events = this.waiting;
-    this.turn.push(...events);
-    this.waiting = [];
+    const events = this.task.pending;
 
-    return events;
+    for (const event of events) {
+      Object.assign(event, { state: "delivered", executionId: this.row.id });
+    }
+
+    return events.map(({ eventId }) => eventId);
   }
 
   private finish(end: End) {
-    this.end ??= { ...end, endedAt: this.now };
+    if (this.row.outcome) {
+      return this.row.outcome;
+    }
 
-    return this.end;
+    Object.assign(this.row, {
+      outcome: end.outcome,
+      endedAt: this.task.now,
+      error: end.outcome === "failed" ? end.error : null,
+      stoppedById: end.outcome === "stopped" ? end.stoppedById : null,
+    });
+
+    for (const event of this.turn()) {
+      Object.assign(event, { state: "pending", executionId: null });
+    }
+
+    if (end.outcome !== "succeeded") {
+      this.task.effects.push({ kind: "release", execution: this });
+    }
+
+    this.task.executionEnded(end.outcome);
+
+    return end.outcome;
   }
 
   private leaseError() {
-    return this.claimed
+    return this.row.startedAt
       ? "The runner stopped responding"
       : `No runner claimed the execution within ${claimTimeout / 60_000} minutes`;
   }

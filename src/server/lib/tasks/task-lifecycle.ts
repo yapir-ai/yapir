@@ -20,14 +20,13 @@ import {
 } from "@server/lib/executions/execution-secret";
 import { usageColumns } from "@server/lib/executions/execution-usage";
 import type { ExecutionOutcome } from "@server/lib/executions/execution.dto";
-import { Execution } from "@server/lib/executions/execution.workflow";
+import type { Execution } from "@server/lib/executions/execution.workflow";
 import type { ModelProviderResolveOperation } from "@server/lib/model-providers/model-provider-resolve.operation";
-import { WorkflowNotFoundError } from "@workflow";
-import type { Updates, WorkflowEngine } from "@workflow";
 
 import { ciRepository, claimContext } from "./task-claim-context";
+import type { TaskWorkflowService } from "./task-workflow.service";
 import type { TaskService } from "./task.service";
-import { Task } from "./task.workflow";
+import type { Task } from "./task.workflow";
 
 type Target =
   | { taskId: string }
@@ -50,7 +49,7 @@ export function taskLifecycle({
   currentUser,
   dispatchers,
   taskService,
-  workflowEngine,
+  taskWorkflowService,
   modelProviderResolveOperation,
 }: {
   db: Db;
@@ -59,39 +58,30 @@ export function taskLifecycle({
   currentUser: CurrentUser;
   dispatchers: Promise<Dispatchers>;
   taskService: TaskService;
-  workflowEngine: WorkflowEngine<Transaction>;
+  taskWorkflowService: TaskWorkflowService;
   modelProviderResolveOperation: ModelProviderResolveOperation;
 }) {
   async function accept(target: Target, event: PreparedEvent) {
-    const { now } = clock;
+    const receive = async (task: Task, tx: Transaction) => {
+      if (await receiveEvent(tx, task.row.id, event, task.now)) {
+        task.receive(event.id);
+      }
 
-    return await workflowEngine.transaction(async ({ tx, start }) => {
-      const taskId =
-        "taskId" in target
-          ? target.taskId
-          : await taskService.createTask(
+      return task.row.id;
+    };
+
+    return "taskId" in target
+      ? await taskWorkflowService.update(target.taskId, receive)
+      : await taskWorkflowService.upsert(
+          async (tx) =>
+            await taskService.createTask(
               tx,
               target.automationId,
               target.resources,
-              now
-            );
-
-      const task = await tx.query.taskTable.findFirst({
-        columns: { id: true },
-        with: { automation: { columns: { dispatcher: true } } },
-        where: { id: taskId },
-      });
-
-      if (!task) {
-        throw notFound("TASK_NOT_FOUND");
-      }
-
-      if (await receiveEvent(tx, taskId, event, now)) {
-        await start(Task, taskId).receive(event.id, task.automation.dispatcher);
-      }
-
-      return taskId;
-    });
+              clock.now
+            ),
+          receive
+        );
   }
 
   async function receiveEvent(
@@ -145,12 +135,14 @@ export function taskLifecycle({
 
     const token = createSecret();
 
-    const claimed = execution.outcome
-      ? { claimed: false as const, outcome: execution.outcome }
-      : await workflowEngine.get(Execution, execution.id).claim({
+    const claimed = await taskWorkflowService.updateExecution(
+      execution,
+      (each) =>
+        each.claim({
           tokenHash: hashSecret(token),
           agent: agentSnapshot(context.agent),
-        });
+        })
+    );
 
     return claimed.claimed
       ? { claimed: true as const, token, taskId: execution.taskId, ...runner }
@@ -183,38 +175,36 @@ export function taskLifecycle({
 
   async function call(
     execution: ExecutionSelect,
-    turn: (handle: Updates<Execution>) => Promise<Turn>
+    turn: (each: Execution) => Turn
   ) {
     return await answer(
       execution,
-      execution.outcome
-        ? { end: execution.outcome }
-        : await turn(workflowEngine.get(Execution, execution.id))
+      await taskWorkflowService.updateExecution(execution, turn)
     );
   }
 
-  const pull = async (
+  async function pull(
     execution: ExecutionSelect,
     request: ExecutionPullRequestDto
-  ) =>
-    await call(
-      execution,
-      async (handle) => await handle.pull(await usageOf(execution, request))
-    );
+  ) {
+    const usage = await usageOf(execution, request);
 
-  const endTurn = async (
+    return await call(execution, (each) => each.pull(usage));
+  }
+
+  async function endTurn(
     execution: ExecutionSelect,
     request: ExecutionPullRequestDto
-  ) =>
-    await call(
-      execution,
-      async (handle) => await handle.endTurn(await usageOf(execution, request))
-    );
+  ) {
+    const usage = await usageOf(execution, request);
+
+    return await call(execution, (each) => each.endTurn(usage));
+  }
 
   const fail = async (
     execution: ExecutionSelect,
     { error }: ExecutionFailRequestDto
-  ) => await call(execution, async (handle) => await handle.fail(error));
+  ) => await call(execution, (each) => each.fail(error));
 
   async function stop({ taskId }: { taskId: string }) {
     const task = await db.query.taskTable.findFirst({
@@ -232,13 +222,9 @@ export function taskLifecycle({
 
     const user = await currentUser.get();
 
-    try {
-      await workflowEngine.get(Task, taskId).stop(user.id);
-    } catch (error) {
-      throw error instanceof WorkflowNotFoundError
-        ? notFound("TASK_NOT_FOUND")
-        : error;
-    }
+    await taskWorkflowService.update(taskId, (workflow) => {
+      workflow.stop(user.id);
+    });
   }
 
   return { accept, claim, pull, endTurn, fail, stop };

@@ -1,41 +1,67 @@
-import { taskEventTable, taskTable } from "@server/lib/db/schema";
+import type { ExecutionSelect, TaskSelect } from "@server/lib/db/schema";
+import type { TaskEventState } from "@server/lib/events/task-event.dto";
 import type { DispatcherName } from "@server/lib/executions/dispatcher.dto";
+import type { ExecutionOutcome } from "@server/lib/executions/execution.dto";
 import { Execution } from "@server/lib/executions/execution.workflow";
-import { update, Workflow } from "@workflow";
-import type { Child } from "@workflow";
 
 import type { TaskState } from "./task.dto";
 
 const maxConsecutiveFailures = 3;
 
-export class Task extends Workflow {
-  state: TaskState = "idle";
-  stateChangedAt = this.now;
-  consecutiveFailures = 0;
-  dispatcher!: DispatcherName;
-  pending: string[] = [];
-  awakened = false;
-  execution?: Child<Execution>;
+export interface TaskEvent {
+  eventId: string;
+  state: TaskEventState;
+  executionId: string | null;
+}
 
-  async run() {
-    await this.until(() => this.awakened);
-    this.awakened = false;
-    await this.attempt();
+export type Effect =
+  | { kind: "dispatch"; execution: Execution }
+  | { kind: "release"; execution: Execution };
 
-    return await this.continueAsNew();
+export class Task {
+  readonly row: TaskSelect;
+  readonly dispatcher: DispatcherName;
+  readonly events: TaskEvent[];
+  readonly executions: Execution[];
+  readonly effects: Effect[] = [];
+  readonly now: Date;
+
+  constructor({
+    row,
+    dispatcher,
+    events,
+    executions,
+    now,
+  }: {
+    row: TaskSelect;
+    dispatcher: DispatcherName;
+    events: TaskEvent[];
+    executions: ExecutionSelect[];
+    now: Date;
+  }) {
+    this.row = row;
+    this.dispatcher = dispatcher;
+    this.events = events;
+    this.executions = executions.map(
+      (execution) => new Execution(this, execution)
+    );
+    this.now = now;
   }
 
-  receive(eventId: string, dispatcher: DispatcherName) {
-    this.dispatcher = dispatcher;
+  get execution() {
+    return this.executions.find(({ row }) => row.outcome === null);
+  }
 
-    if (this.execution) {
-      this.execution.receive(eventId);
+  get pending() {
+    return this.events.filter(({ state }) => state === "pending");
+  }
 
-      return;
+  receive(eventId: string) {
+    this.events.push({ eventId, state: "pending", executionId: null });
+
+    if (!this.execution) {
+      this.attempt();
     }
-
-    this.pending.push(eventId);
-    this.awakened = true;
   }
 
   stop(stoppedById: string) {
@@ -46,74 +72,46 @@ export class Task extends Workflow {
     this.become("running");
   }
 
-  purgeable(cutoff: number) {
-    return this.execution === undefined && this.stateChangedAt < cutoff;
-  }
+  executionEnded(outcome: ExecutionOutcome) {
+    if (outcome === "succeeded") {
+      this.row.consecutiveFailures = 0;
+      this.become("idle");
 
-  override rows() {
-    return [
-      update(taskTable, {
-        id: this.id,
-        state: this.state,
-        activeExecutionId: this.execution?.id ?? null,
-        consecutiveFailures: this.consecutiveFailures,
-        stateChangedAt: new Date(this.stateChangedAt),
-      }),
-      ...this.pending.map((eventId) =>
-        update(taskEventTable, {
-          taskId: this.id,
-          eventId,
-          state: "pending",
-          executionId: null,
-        })
-      ),
-    ];
-  }
-
-  private async attempt() {
-    for (;;) {
-      this.execution = this.start(Execution, this.pending, this.dispatcher);
-      this.pending = [];
-      this.become("queued");
-
-      const { end, unfinished } = await this.execution.result;
-
-      this.execution = undefined;
-      this.pending = unfinished;
-
-      if (end.outcome === "succeeded") {
-        this.consecutiveFailures = 0;
-        this.become("idle");
-
-        return;
-      }
-
-      if (end.outcome === "stopped") {
-        this.become("stopped");
-
-        return;
-      }
-
-      this.consecutiveFailures += 1;
-
-      if (this.pending.length === 0) {
-        this.become("idle");
-
-        return;
-      }
-
-      if (this.consecutiveFailures >= maxConsecutiveFailures) {
-        this.become("blocked");
-
-        return;
-      }
+      return;
     }
+
+    if (outcome === "stopped") {
+      this.become("stopped");
+
+      return;
+    }
+
+    this.row.consecutiveFailures += 1;
+
+    if (this.pending.length === 0) {
+      this.become("idle");
+
+      return;
+    }
+
+    if (this.row.consecutiveFailures >= maxConsecutiveFailures) {
+      this.become("blocked");
+
+      return;
+    }
+
+    this.attempt();
+  }
+
+  private attempt() {
+    this.executions.push(Execution.queue(this));
+    this.become("queued");
   }
 
   private become(state: TaskState) {
-    if (state !== this.state) {
-      this.state = state;
-      this.stateChangedAt = this.now;
+    if (state !== this.row.state) {
+      this.row.state = state;
+      this.row.stateChangedAt = this.now;
     }
   }
 }

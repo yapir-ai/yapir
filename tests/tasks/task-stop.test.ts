@@ -9,9 +9,7 @@ import { taskRow } from "@test/kit/factories/task";
 import { taskAssociationRow } from "@test/kit/factories/task-association";
 import { taskEventRow } from "@test/kit/factories/task-event";
 import { userRow } from "@test/kit/factories/user";
-import { workflowRow } from "@test/kit/factories/workflow";
 import type { inserter } from "@test/kit/insert";
-import { executionWorkflow, taskWorkflow } from "@test/kit/lifecycle";
 import { holdRowLock, waitForLockWaiters } from "@test/kit/lock";
 import { expect, test } from "@test/kit/test";
 
@@ -72,7 +70,7 @@ test("stopping a task ends its execution and keeps its unfinished events for the
   insert,
   clock,
 }) => {
-  const { project, automation, task, execution } = await insertTask(insert);
+  const { project, task, execution } = await insertTask(insert);
 
   const unread = await insert(taskEventRow, {
     taskId: task.id,
@@ -88,11 +86,6 @@ test("stopping a task ends its execution and keeps its unfinished events for the
     notification: manualRun,
     receivedAt: new Date("2026-09-01T09:59:30Z"),
   });
-
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(execution, [unread, pending]),
-  ]);
 
   await page.goto(`/projects/${project.id}/tasks/${task.id}`);
   await page.getByRole("button", { name: "Stop execution" }).click();
@@ -127,15 +120,13 @@ test("stopping a task without an active execution changes nothing", async ({
   db,
   insert,
 }) => {
-  const { automation, task, execution } = await insertTask(insert, {
+  const { task, execution } = await insertTask(insert, {
     task: { state: "idle", activeExecutionId: null },
     execution: {
       outcome: "succeeded",
       endedAt: new Date("2026-09-01T09:59:30Z"),
     },
   });
-
-  await insert(workflowRow, taskWorkflow(task, automation));
 
   const response = await page.request.post(`/api/tasks/${task.id}/stop`);
 
@@ -150,9 +141,9 @@ test("a stop that waits for a failure that retries stops the retry", async ({
   db,
   insert,
 }) => {
-  const { automation, task, execution } = await insertTask(insert);
+  const { task, execution } = await insertTask(insert);
 
-  const unread = await insert(taskEventRow, {
+  await insert(taskEventRow, {
     taskId: task.id,
     eventId: "yapir:manual:01960000-0000-7000-8000-000000000801",
     notification: manualRun,
@@ -160,12 +151,7 @@ test("a stop that waits for a failure that retries stops the retry", async ({
     executionId: execution.id,
   });
 
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(execution, [unread]),
-  ]);
-
-  const release = await holdRowLock(db, "workflow", task.id);
+  const release = await holdRowLock(db, "task", task.id);
 
   const fail = request.post("/api/runner/fail", {
     headers: { authorization: "Bearer execution-token" },
@@ -191,7 +177,7 @@ test("a stop that waits for the purge of its task answers that the task is not f
   insert,
   clock,
 }) => {
-  const { automation, task } = await insertTask(insert, {
+  const { task } = await insertTask(insert, {
     task: {
       state: "idle",
       activeExecutionId: null,
@@ -203,10 +189,9 @@ test("a stop that waits for the purge of its task answers that the task is not f
     },
   });
 
-  await insert(workflowRow, taskWorkflow(task, automation));
   await clock.set(new Date("2026-09-02T00:00:00Z"));
 
-  const release = await holdRowLock(db, "workflow", task.id);
+  const release = await holdRowLock(db, "task", task.id);
   const purge = clock.tick();
   await waitForLockWaiters(db, 1);
   const stop = page.request.post(`/api/tasks/${task.id}/stop`);
@@ -226,12 +211,7 @@ test("refuses a user without write access to the project", async ({
   db,
   insert,
 }) => {
-  const { automation, task, execution } = await insertTask(insert);
-
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(execution),
-  ]);
+  const { task, execution } = await insertTask(insert);
 
   const response = await outsider.post(`/api/tasks/${task.id}/stop`);
 

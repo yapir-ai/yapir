@@ -21,9 +21,9 @@
 - Soft-deletable resources mark `deletedAt` and restore via `POST /:id/restore`.
 - Delete is idempotent: deleting an absent resource succeeds with 204. Do not add an existence check, transaction, or explicit lock just to distinguish missing resources.
 - Give each backend module one kind, and name its file after it:
-  - A workflow, `*.workflow.ts`, is a long process on the engine of `src/workflow/`.
+  - A workflow, `*.workflow.ts`, is a long process. Its state is its own rows. A service locks its root row, loads it, runs one change and writes the rows.
   - An operation, `*.operation.ts`, is an atomic entry point: one call of a route, a tool or the cron. An operation does not call another operation.
-  - An activity, `*.activity.ts`, is a side effect of a workflow. Only a workflow calls it.
+  - An activity, `*.activity.ts`, is a side effect of a workflow. A workflow records it, and the service of the workflow runs it after the commit.
   - A service, `*.service.ts`, is logic that several operations, workflows or activities share.
 - A caller above the operations can fan out: a webhook handler or the cron can call several operations.
 - Create an entity-oriented service only when multiple operations already share the same behavior. Grouping SDK calls or anticipating future reuse is not sufficient.
