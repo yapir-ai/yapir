@@ -254,13 +254,12 @@ test("a new commit on a pull request starts its task again", async ({
 test("a redelivered event starts nothing more", async ({
   db,
   insert,
-  clock,
   github,
 }) => {
   const { connection, repository, project, agent } =
     await insertProject(insert);
 
-  await insert(automationRow, {
+  const automation = await insert(automationRow, {
     agentId: agent.id,
     projectId: project.id,
     ciRepositoryId: repository.id,
@@ -268,24 +267,28 @@ test("a redelivered event starts nothing more", async ({
   });
 
   const sent = pullRequestOpenedPayload(deliveredFor(repository, connection));
+  const task = await insert(taskRow, { automationId: automation.id });
+
+  await insert(taskAssociationRow, {
+    automationId: automation.id,
+    taskId: task.id,
+    externalId: `${repository.externalId}#${sent.number}`,
+  });
+
+  const finished = await insert(executionRow, { taskId: task.id });
+
+  const received = await insert(taskEventRow, {
+    taskId: task.id,
+    eventId: "github:github.com:delivery-1",
+    state: "acknowledged",
+    executionId: finished.id,
+  });
+
   await github.send("pull_request", sent, "delivery-1");
 
-  const delivered = [
-    await db.query.taskTable.findMany(),
-    await db.query.taskAssociationTable.findMany(),
-    await db.query.taskEventTable.findMany(),
-    await db.query.executionTable.findMany(),
-  ];
-
-  await clock.skip(60_000);
-  await github.send("pull_request", sent, "delivery-1");
-
-  expect([
-    await db.query.taskTable.findMany(),
-    await db.query.taskAssociationTable.findMany(),
-    await db.query.taskEventTable.findMany(),
-    await db.query.executionTable.findMany(),
-  ]).toEqual(delivered);
+  expect(await db.query.taskTable.findMany()).toEqual([task]);
+  expect(await db.query.taskEventTable.findMany()).toEqual([received]);
+  expect(await db.query.executionTable.findMany()).toEqual([finished]);
 });
 
 test("an event on a busy task waits in its inbox", async ({

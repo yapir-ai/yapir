@@ -342,7 +342,7 @@ export function taskLifecycle({
       .update(taskTable)
       .set({
         ...values,
-        stateChangedAt: stateChanges ? now : task.stateChangedAt,
+        stateChangedAt: stateChanges ? now : undefined,
       })
       .where(eq(taskTable.id, task.id));
   }
@@ -357,10 +357,9 @@ export function taskLifecycle({
     execution: ExecutionSelect,
     { usage }: ExecutionPullRequestDto
   ) {
-    return (
-      usage &&
-      (await usageColumns(modelProviderResolveOperation, execution, usage))
-    );
+    return usage && !execution.outcome
+      ? await usageColumns(modelProviderResolveOperation, execution, usage)
+      : undefined;
   }
 
   async function inTask<Result>(
