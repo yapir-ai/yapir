@@ -36,6 +36,7 @@ import { deletedWebhooksQuery } from "./automation-catalog.queries";
 import { CapabilityPicker, TriggerPicker } from "./automation-pickers";
 import { AutomationTriggerForm, emptyTrigger } from "./automation.form";
 import { CronNextRuns } from "./cron-next-runs";
+import { TriggerExpressionFill } from "./trigger-expression-fill";
 
 type Picker =
   | { kind: "trigger"; index: number | null }
@@ -137,10 +138,13 @@ export const AutomationConfigurationFields = withFieldGroup({
                   "I can help you listen to events. What are you trying to do?",
                 context: `The user is filling the CEL condition of trigger ${index + 1} (event type ${values.triggers[index]?.type}) of "${title}".`,
               }}
+              action={
+                <TriggerExpressionFill type={values.triggers[index]!.type} />
+              }
             >
               <field.CodeField
                 label="CEL condition"
-                description="A true condition starts a task. Read the payload in event."
+                description="A true condition starts a task. Read the payload in event, or ask AI in plain words."
                 example="yapir.task != null"
                 multiline
               />

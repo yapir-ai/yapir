@@ -72,6 +72,8 @@ const ErrorCodes = {
   MODEL_UPSTREAM_REDIRECT: "Model upstream redirects are not allowed",
   INVALID_TRIGGER_FILTER:
     "A trigger must contain a valid cron pattern or boolean CEL expression for its event type",
+  TRIGGER_EXPRESSION_NOT_WRITTEN:
+    "The model could not write an expression for this event type",
   UNAUTHENTICATED: "Sign in to access this resource",
   WEBHOOK_SIGNATURE_INVALID: "This webhook delivery has no valid signature",
   ORGANIZATION_ADMIN_REQUIRED: "Only Organization Admins can do this",

@@ -8,6 +8,7 @@ A Project Admin or Organization Admin creates an automation in a project with a 
 - `automation-list`: list a project's automations on its **Automations** page and with `automation list --project-id`.
 - `automation-ci-required`: UI creation refuses an automation in a project without a CI repository.
 - `automation-edit`: update instructions, execution environment, triggers, capabilities and enabled state on the automation page.
+- `trigger-expression`: write the CEL condition of a trigger from plain words, with the default model.
 - `automation-delete`: soft-delete and restore an automation (deleting disables it; restoring keeps it disabled).
 
 ## How to get to it (user POV)
@@ -30,6 +31,7 @@ Preconditions:
 - **Create.** After linking a repository to the project, the same submit opens `<url>/projects/<projectId>/automations/<id>` and shows the toast `Automation created`. Keep `<id>`.
 - **Read back.** On a fresh project, `$C automation list --project-id <projectId>` gives one item with `"name":"Review merge requests"`, `"enabled":false`, and the `agentId` of `Release reviewer`.
 - **Edit, enable, delete and restore.** On `/projects/<projectId>/automations/<id>`, fill `role=textbox[name="Instructions"]` with `"Check tests."`, click `role=button[name="Add trigger"]`, select `Event` (`Schedule`), fill `role=textbox[name="Cron (UTC)"]` with `"0 9 * * 1-5"`, press `Escape`, click `role=button[name="Save automation"]`, then toggle `role=switch[name="Enabled"]`. `$C automation info <id>` shows `"instructions":"Check tests."`, the schedule trigger and `"enabled":true`. Delete via `role=button[name="Delete automation"]` then `role=button[name="Confirm deletion?"]` (`enabled: false`, non-null `deletedAt`); click `role=button[name="Show deleted"]`, open `Review merge requests` and click `role=button[name="Restore automation"]` (`deletedAt: null`, `enabled: false`).
+- **Write a CEL condition with AI.** It needs the seed. On the automation page, click `role=button[name="Add trigger"]` and select `Event` (a GitHub pull request `opened`). Fill `role=textbox[name="CEL condition"]` with `"PRs opened by a human on main"`, then click `role=button[name="Write with AI"]`. After some seconds, the textbox holds a CEL expression, and `role=button[name="Undo"]` restores the text. `$C trigger-expression create --data '{"type":"github.pull_request.opened","text":"not drafts"}'` gives the same result without the UI.
 - **CLI local create (no repository needed).** Run `$C automation create --data '{"name":"CLI local","agentId":"<agentId>","projectId":"<projectId>","dispatcher":"local"}'`. Status `201 Created`, with `"dispatcher":"local"` and `"ciRepositoryId":null`.
 - **Proof.** Run `bun instance browser $R snapshot --filename=automations/<step>.md` and `bun instance browser $R screenshot --filename=automations/<step>.png` after the refusal and creation, and save `automation list` to `/tmp/yapir-instances/$R/evidence/automations/list.json`.
 

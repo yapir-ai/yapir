@@ -49,15 +49,18 @@ export function assistantTools({
   env: ApiEnv;
   content: Content;
 }) {
+  const readTools = assistantReadTools({
+    db,
+    clock,
+    currentUser,
+    eventRegistry,
+    triggerEventRegistry,
+    capabilityRegistry,
+  });
+
   return {
-    ...assistantReadTools({
-      db,
-      clock,
-      currentUser,
-      eventRegistry,
-      triggerEventRegistry,
-      capabilityRegistry,
-    }),
+    ...readTools,
+    eventList: readTools.eventList!,
     automationInfo: tool({
       description: "Read an automation.",
       inputSchema: AutomationInfoRequest,

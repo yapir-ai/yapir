@@ -52,9 +52,11 @@ export function useNudgeOffer() {
 
 export function AssistantNudgeField({
   nudge,
+  action,
   children,
 }: {
   nudge: AssistantNudge;
+  action: ReactNode;
   children: ReactNode;
 }) {
   const { setNudge } = useCurrentAssistantNudge();
@@ -70,18 +72,20 @@ export function AssistantNudgeField({
       onBlur={() => setNudge(undefined)}
     >
       {children}
-      {offer.offered && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          className="justify-self-start"
-          onClick={() => offer.open(nudge)}
-        >
-          <Sparkles />
-          Ask the Assistant
-        </Button>
-      )}
+      <div className="flex gap-2">
+        {action}
+        {offer.offered && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => offer.open(nudge)}
+          >
+            <Sparkles />
+            Ask the Assistant
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
