@@ -133,6 +133,7 @@ function CodeField({
   example,
   multiline = false,
   placeholder,
+  addon,
   children,
 }: {
   label: string;
@@ -140,6 +141,7 @@ function CodeField({
   example: string;
   multiline?: boolean;
   placeholder?: string;
+  addon?: ReactNode;
   children?: ReactNode;
 }) {
   const { field, id, descriptionId, errors, controlProps } =
@@ -158,7 +160,7 @@ function CodeField({
     <Field data-invalid={errors.length > 0}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {multiline ? (
-        <CodeTextarea {...inputProps} />
+        <CodeTextarea {...inputProps} addon={addon} />
       ) : (
         <CodeInput {...inputProps} />
       )}

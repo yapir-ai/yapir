@@ -18,6 +18,7 @@ import { automationUpdateOperation } from "@server/lib/automations/automation-up
 import { automationService } from "@server/lib/automations/automation.service";
 import { automationValidator } from "@server/lib/automations/automation.validator";
 import { manualEvent } from "@server/lib/automations/manual.event";
+import { triggerExpressionCreateOperation } from "@server/lib/automations/trigger-expression-create.operation";
 import type { Clock } from "@server/lib/clock/clock";
 import { connectionCreateOperation } from "@server/lib/connections/connection-create.operation";
 import { connectionDeleteOperation } from "@server/lib/connections/connection-delete.operation";
@@ -439,6 +440,9 @@ function createServices(
     automationListOperation: asFunction(automationListOperation),
     automationInfoOperation: asFunction(automationInfoOperation),
     automationUpdateOperation: asFunction(automationUpdateOperation),
+    triggerExpressionCreateOperation: asFunction(
+      triggerExpressionCreateOperation
+    ),
     automationService: asFunction(automationService),
     automationValidator: asFunction(automationValidator),
     taskListOperation: asFunction(taskListOperation),

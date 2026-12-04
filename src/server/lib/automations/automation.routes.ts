@@ -8,6 +8,7 @@ import { AutomationInfoRequest } from "./automation-info.dto";
 import { AutomationListRequest } from "./automation-list.dto";
 import { AutomationUpdateRequest } from "./automation-update.dto";
 import { manualEventType } from "./manual.event";
+import { TriggerExpressionCreateRequest } from "./trigger-expression-create.dto";
 
 export const automationRoutes = hono()
   .get(
@@ -41,6 +42,22 @@ export const automationRoutes = hono()
 
       return c.json(automation, 201);
     }
+  )
+  .post(
+    "/trigger-expressions",
+    describeRoute({
+      operationId: "triggerExpressionCreate",
+      summary:
+        "Write the CEL expression of a trigger from a description in plain words, with the default model. Saves nothing",
+    }),
+    validator("json", TriggerExpressionCreateRequest),
+    async (c) =>
+      c.json(
+        await c.var.container.triggerExpressionCreateOperation.execute(
+          c.req.valid("json")
+        ),
+        201
+      )
   )
   .get(
     "/:automationId",
