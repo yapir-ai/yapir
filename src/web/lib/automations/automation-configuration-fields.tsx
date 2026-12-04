@@ -138,15 +138,16 @@ export const AutomationConfigurationFields = withFieldGroup({
                   "I can help you listen to events. What are you trying to do?",
                 context: `The user is filling the CEL condition of trigger ${index + 1} (event type ${values.triggers[index]?.type}) of "${title}".`,
               }}
-              action={
-                <TriggerExpressionFill type={values.triggers[index]!.type} />
-              }
             >
               <field.CodeField
                 label="CEL condition"
-                description="A true condition starts a task. Read the payload in event, or ask AI in plain words."
+                description="A true condition starts a task. Read the payload in event."
                 example="yapir.task != null"
+                placeholder="Write CEL, or describe the condition and generate it"
                 multiline
+                addon={
+                  <TriggerExpressionFill type={values.triggers[index]!.type} />
+                }
               />
             </AssistantNudgeField>
           )}

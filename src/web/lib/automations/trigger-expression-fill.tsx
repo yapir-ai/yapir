@@ -1,6 +1,9 @@
 import { useLiveQuery } from "@tanstack/react-db";
 import { useFieldPresentation } from "@web/components/form/app-form";
-import { Button } from "@web/components/ui/button";
+import {
+  InputGroupAddon,
+  InputGroupButton,
+} from "@web/components/ui/input-group";
 import { Spinner } from "@web/components/ui/spinner";
 import { client } from "@web/lib/api";
 import { defaultsQuery } from "@web/lib/defaults/defaults.queries";
@@ -36,39 +39,27 @@ export function TriggerExpressionFill({ type }: { type: string }) {
     });
   }
 
-  if (
-    filled?.expression === field.state.value &&
-    filled.text !== field.state.value
-  ) {
-    return (
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => field.handleChange(filled.text)}
-      >
-        <Undo2 data-icon="inline-start" />
-        Undo
-      </Button>
-    );
-  }
-
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      disabled={isPending}
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={fill}
-    >
-      {isPending ? (
-        <Spinner data-icon="inline-start" />
+    <InputGroupAddon align="block-end">
+      {filled?.expression === field.state.value &&
+      filled.text !== field.state.value ? (
+        <InputGroupButton
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => field.handleChange(filled.text)}
+        >
+          <Undo2 />
+          Undo
+        </InputGroupButton>
       ) : (
-        <WandSparkles data-icon="inline-start" />
+        <InputGroupButton
+          disabled={isPending || !field.state.value.trim()}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={fill}
+        >
+          {isPending ? <Spinner /> : <WandSparkles />}
+          Generate CEL
+        </InputGroupButton>
       )}
-      Write with AI
-    </Button>
+    </InputGroupAddon>
   );
 }

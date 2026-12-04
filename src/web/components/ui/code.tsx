@@ -1,7 +1,7 @@
 import { Input } from "@web/components/ui/input";
-import { Textarea } from "@web/components/ui/textarea";
+import { InputGroup, InputGroupTextarea } from "@web/components/ui/input-group";
 import { cn } from "cn";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const codeProps = {
   spellCheck: false,
@@ -27,13 +27,17 @@ export function CodeInput({ className, ...props }: ComponentProps<"input">) {
 
 export function CodeTextarea({
   className,
+  addon,
   ...props
-}: ComponentProps<"textarea">) {
+}: ComponentProps<"textarea"> & { addon?: ReactNode }) {
   return (
-    <Textarea
-      {...codeProps}
-      className={cn("font-mono", className)}
-      {...props}
-    />
+    <InputGroup>
+      <InputGroupTextarea
+        {...codeProps}
+        className={cn("font-mono", className)}
+        {...props}
+      />
+      {addon}
+    </InputGroup>
   );
 }
