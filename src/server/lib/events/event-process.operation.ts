@@ -1,4 +1,4 @@
-import type { TaskLifecycle } from "@server/lib/tasks/task-lifecycle";
+import type { TaskLifecycle } from "@server/lib/tasks/task.lifecycle";
 import type { TaskService } from "@server/lib/tasks/task.service";
 
 import type {

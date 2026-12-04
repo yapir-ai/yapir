@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "73632fbb-975a-4dbf-aa46-d267f1f51f93",
+  "id": "5f3c22bf-680a-4a07-b71d-34ce4ba7a122",
   "prevIds": ["57f3a5d3-f65b-46fb-a532-03acddbda78a"],
   "footprints": [
     {
@@ -16,12 +16,42 @@
         "n|type|public.workflow"
       ],
       "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": ["table", "public", "task"],
+      "writes": [
+        "s|ck|public.task.task_active_attempt",
+        "n|ck|public.task.task_active_attempt",
+        "e|ck|public.task.task_active_attempt",
+        "n|con|public.task.task_active_attempt"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "e|col|public.task.state",
+        "e|col|public.task.active_execution_id"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "task", "active_execution_id"],
+      "writes": [
+        "s|col|public.task.active_execution_id",
+        "n|col|public.task.active_execution_id",
+        "e|col|public.task.active_execution_id"
+      ],
+      "reads": ["n|tbl|public.task", "n|sch|public"]
     }
   ],
   "deltas": [
     {
       "op": "drop",
       "key": "tables\u0000[\"public\",\"workflow\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"task\",\"active_execution_id\"]"
     },
     {
       "op": "drop",
@@ -74,6 +104,10 @@
     {
       "op": "drop",
       "key": "pks\u0000[\"public\",\"workflow\",\"workflow_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"task\",\"task_active_attempt\"]"
     }
   ]
 }

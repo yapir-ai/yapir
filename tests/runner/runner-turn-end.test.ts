@@ -28,17 +28,14 @@ async function insertClaimedTask(
     projectId: project.id,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: executionId,
     ...override.task,
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret(token),
@@ -138,7 +135,6 @@ test("a turn end without pending events ends the execution and rests the task", 
     {
       ...task,
       state: "idle",
-      activeExecutionId: null,
       consecutiveFailures: 0,
       stateChangedAt: clock.now,
     },

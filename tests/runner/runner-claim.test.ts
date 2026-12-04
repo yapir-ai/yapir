@@ -31,17 +31,14 @@ async function insertQueuedTask(
     instructions: "Work on the back-end repository only.",
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "queued",
-    activeExecutionId: executionId,
     ...override.task,
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     dispatcher: "local",
@@ -113,7 +110,7 @@ test("a claim of a stopped execution answers how it ended", async ({
   insert,
 }) => {
   const { task, execution } = await insertQueuedTask(insert, {
-    task: { state: "stopped", activeExecutionId: null },
+    task: { state: "stopped" },
     execution: {
       outcome: "stopped",
       endedAt: new Date("2026-09-01T09:59:30Z"),

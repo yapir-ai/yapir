@@ -58,11 +58,11 @@ import { eventFilterService } from "@server/lib/events/event-filter.service";
 import { eventListOperation } from "@server/lib/events/event-list.operation";
 import { eventProcessOperation } from "@server/lib/events/event-process.operation";
 import type { Dispatchers } from "@server/lib/executions/dispatcher";
-import { executionDispatchActivity } from "@server/lib/executions/execution-dispatch.activity";
+import { executionClaimOperation } from "@server/lib/executions/execution-claim.operation";
+import { executionDispatchService } from "@server/lib/executions/execution-dispatch.service";
 import { executionListOperation } from "@server/lib/executions/execution-list.operation";
 import { executionMessageCreateOperation } from "@server/lib/executions/execution-message-create.operation";
 import { executionMessageListOperation } from "@server/lib/executions/execution-message-list.operation";
-import { executionReleaseActivity } from "@server/lib/executions/execution-release.activity";
 import { localDispatcher } from "@server/lib/executions/local.dispatcher";
 import { fixedIpInfoOperation } from "@server/lib/fixed-ip/fixed-ip-info.operation";
 import type { FixedIp } from "@server/lib/fixed-ip/fixed-ip.dto";
@@ -122,13 +122,13 @@ import { skillListOperation } from "@server/lib/skills/skill-list.operation";
 import { skillRestoreOperation } from "@server/lib/skills/skill-restore.operation";
 import { skillUpdateOperation } from "@server/lib/skills/skill-update.operation";
 import { skillService } from "@server/lib/skills/skill.service";
-import { taskLifecycle } from "@server/lib/tasks/task-lifecycle";
 import { taskListOperation } from "@server/lib/tasks/task-list.operation";
 import { taskMessageEvent } from "@server/lib/tasks/task-message.event";
 import { taskPurgeOperation } from "@server/lib/tasks/task-purge.operation";
 import { taskSessionInfoOperation } from "@server/lib/tasks/task-session-info.operation";
 import { taskSessionUpdateOperation } from "@server/lib/tasks/task-session-update.operation";
-import { taskWorkflowService } from "@server/lib/tasks/task-workflow.service";
+import { taskStopOperation } from "@server/lib/tasks/task-stop.operation";
+import { taskLifecycle } from "@server/lib/tasks/task.lifecycle";
 import { taskService } from "@server/lib/tasks/task.service";
 import type {
   CapabilityDefinition,
@@ -335,9 +335,8 @@ function createServices(
     effectService: asFunction(effectService),
     taskService: asFunction(taskService),
     taskLifecycle: asFunction(taskLifecycle),
-    executionDispatchActivity: asFunction(executionDispatchActivity),
-    executionReleaseActivity: asFunction(executionReleaseActivity),
-    taskWorkflowService: asFunction(taskWorkflowService),
+    executionDispatchService: asFunction(executionDispatchService),
+    executionClaimOperation: asFunction(executionClaimOperation),
     eventFilterService: asFunction(eventFilterService),
     eventProcessOperation: asFunction(eventProcessOperation),
     migrationApplyOperation: asFunction(migrationApplyOperation),
@@ -415,6 +414,7 @@ function createServices(
     automationValidator: asFunction(automationValidator),
     taskListOperation: asFunction(taskListOperation),
     taskPurgeOperation: asFunction(taskPurgeOperation),
+    taskStopOperation: asFunction(taskStopOperation),
     taskSessionInfoOperation: asFunction(taskSessionInfoOperation),
     taskSessionUpdateOperation: asFunction(taskSessionUpdateOperation),
     eventListOperation: asFunction(eventListOperation),

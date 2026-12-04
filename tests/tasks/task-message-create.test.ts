@@ -116,7 +116,6 @@ test("a message to an idle task queues a new execution", async ({
     {
       ...task,
       state: "queued",
-      activeExecutionId: executions[1]!.id,
       stateChangedAt: clock.now,
     },
   ]);

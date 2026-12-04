@@ -55,7 +55,6 @@ test("starting an execution of a disabled automation queues it in a new task", a
       automationId: automation.id,
       state: "queued",
       consecutiveFailures: 0,
-      activeExecutionId: execution!.id,
       createdAt: clock.now,
       stateChangedAt: clock.now,
     },

@@ -29,12 +29,9 @@ async function insertTask(
     projectId: project.id,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: executionId,
     consecutiveFailures: 1,
     ...override.task,
   });
@@ -45,7 +42,7 @@ async function insertTask(
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),
@@ -96,7 +93,6 @@ test("stopping a task ends its execution and keeps its unfinished events for the
       {
         ...task,
         state: "stopped",
-        activeExecutionId: null,
         stateChangedAt: clock.now,
       },
     ]);
@@ -121,7 +117,7 @@ test("stopping a task without an active execution changes nothing", async ({
   insert,
 }) => {
   const { task, execution } = await insertTask(insert, {
-    task: { state: "idle", activeExecutionId: null },
+    task: { state: "idle" },
     execution: {
       outcome: "succeeded",
       endedAt: new Date("2026-09-01T09:59:30Z"),
@@ -167,7 +163,7 @@ test("a stop that waits for a failure that retries stops the retry", async ({
   expect((await stop).status()).toBe(204);
 
   expect(await db.query.taskTable.findMany()).toEqual([
-    expect.objectContaining({ state: "stopped", activeExecutionId: null }),
+    expect.objectContaining({ state: "stopped" }),
   ]);
 });
 
@@ -180,7 +176,6 @@ test("a stop that waits for the purge of its task answers that the task is not f
   const { task } = await insertTask(insert, {
     task: {
       state: "idle",
-      activeExecutionId: null,
       stateChangedAt: new Date("2026-08-02T23:59:00Z"),
     },
     execution: {

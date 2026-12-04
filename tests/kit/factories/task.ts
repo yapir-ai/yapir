@@ -10,7 +10,6 @@ export function taskRow({
     automationId,
     state: "idle",
     consecutiveFailures: 0,
-    activeExecutionId: null,
     createdAt: new Date("2026-08-31T09:00:00Z"),
     stateChangedAt: new Date("2026-08-31T09:10:00Z"),
     ...override,

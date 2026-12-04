@@ -1,11 +1,11 @@
 import type { Db } from "@server/lib/db";
+import type { ExecutionSelect } from "@server/lib/db/schema";
 import type { ApiEnv } from "@server/lib/env";
 
 import type { Dispatchers } from "./dispatcher";
-import type { DispatcherName } from "./dispatcher.dto";
 import { deriveClaimId } from "./execution-secret";
 
-export function executionDispatchActivity({
+export function executionDispatchService({
   db,
   env,
   dispatchers,
@@ -14,11 +14,7 @@ export function executionDispatchActivity({
   env: ApiEnv;
   dispatchers: Promise<Dispatchers>;
 }) {
-  async function execute(
-    executionId: string,
-    taskId: string,
-    dispatcher: DispatcherName
-  ) {
+  async function dispatch({ id, taskId, dispatcher }: ExecutionSelect) {
     const task = await db.query.taskTable.findFirst({
       columns: {},
       with: {
@@ -34,8 +30,8 @@ export function executionDispatchActivity({
       dispatcher,
       ciRepository: task!.automation.ciRepository,
       payload: {
-        executionId,
-        claimId: deriveClaimId(executionId, env),
+        executionId: id,
+        claimId: deriveClaimId(id, env),
         cacheKey: taskId,
         serverUrl: env.SERVER_URL,
         image: env.RUNNER_IMAGE,
@@ -43,9 +39,13 @@ export function executionDispatchActivity({
     });
   }
 
-  return { execute };
+  async function release({ id, dispatcher }: ExecutionSelect) {
+    await (await dispatchers).get(dispatcher)?.release({ id });
+  }
+
+  return { dispatch, release };
 }
 
-export type ExecutionDispatchActivity = ReturnType<
-  typeof executionDispatchActivity
+export type ExecutionDispatchService = ReturnType<
+  typeof executionDispatchService
 >;

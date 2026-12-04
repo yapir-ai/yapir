@@ -107,7 +107,6 @@ test("an opened pull request starts the automations whose trigger matches", asyn
       automationId: review.id,
       state: "queued",
       consecutiveFailures: 0,
-      activeExecutionId: execution!.id,
       createdAt: clock.now,
       stateChangedAt: clock.now,
     },
@@ -205,7 +204,6 @@ test("a new commit on a pull request starts its task again", async ({
     {
       ...task,
       state: "queued",
-      activeExecutionId: executions[1]!.id,
       stateChangedAt: clock.now,
     },
   ]);
@@ -310,12 +308,9 @@ test("an event on a busy task waits in its inbox", async ({
     deliveredFor(repository, connection)
   );
 
-  const runningId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: runningId,
   });
 
   await insert(taskAssociationRow, {
@@ -325,7 +320,7 @@ test("an event on a busy task waits in its inbox", async ({
   });
 
   const running = await insert(executionRow, {
-    id: runningId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),

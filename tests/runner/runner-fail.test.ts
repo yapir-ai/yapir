@@ -28,17 +28,14 @@ async function insertClaimedTask(
     projectId: project.id,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: executionId,
     ...override.task,
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret(token),
@@ -103,7 +100,6 @@ test("a failure gives the turn's events back to the task, which retries them", a
     {
       ...task,
       state: "queued",
-      activeExecutionId: executions[1]!.id,
       consecutiveFailures: 1,
       stateChangedAt: clock.now,
     },
@@ -162,7 +158,6 @@ test.describe("a failure rests the task", () => {
         {
           ...task,
           state,
-          activeExecutionId: null,
           consecutiveFailures: consecutiveFailures + 1,
           stateChangedAt: clock.now,
         },
@@ -177,7 +172,7 @@ test("a failure reported after the end of the execution answers how it ended", a
   insert,
 }) => {
   const { task, execution } = await insertClaimedTask(insert, {
-    task: { state: "stopped", activeExecutionId: null },
+    task: { state: "stopped" },
     execution: {
       outcome: "stopped",
       endedAt: new Date("2026-09-01T09:59:30Z"),
