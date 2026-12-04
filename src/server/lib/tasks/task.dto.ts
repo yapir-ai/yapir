@@ -15,7 +15,3 @@ export const activeTaskStates = [
   "queued",
   "running",
 ] as const satisfies TaskState[];
-
-export type ActiveTaskState = (typeof activeTaskStates)[number];
-
-export type RestingTaskState = Exclude<TaskState, ActiveTaskState>;

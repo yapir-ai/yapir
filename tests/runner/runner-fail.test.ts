@@ -7,9 +7,7 @@ import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
 import { taskRow } from "@test/kit/factories/task";
 import { taskEventRow } from "@test/kit/factories/task-event";
-import { workflowRow } from "@test/kit/factories/workflow";
 import type { inserter } from "@test/kit/insert";
-import { executionWorkflow, taskWorkflow } from "@test/kit/lifecycle";
 import { expect, test } from "@test/kit/test";
 
 const token = "execution-token";
@@ -30,17 +28,14 @@ async function insertClaimedTask(
     projectId: project.id,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: executionId,
     ...override.task,
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret(token),
@@ -59,18 +54,13 @@ test("a failure gives the turn's events back to the task, which retries them", a
   insert,
   clock,
 }) => {
-  const { automation, task, execution } = await insertClaimedTask(insert);
+  const { task, execution } = await insertClaimedTask(insert);
 
   const unread = await insert(taskEventRow, {
     taskId: task.id,
     state: "delivered",
     executionId: execution.id,
   });
-
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(execution, [unread]),
-  ]);
 
   const response = await request.post("/api/runner/fail", {
     headers: { authorization: `Bearer ${token}` },
@@ -110,7 +100,6 @@ test("a failure gives the turn's events back to the task, which retries them", a
     {
       ...task,
       state: "queued",
-      activeExecutionId: executions[1]!.id,
       consecutiveFailures: 1,
       stateChangedAt: clock.now,
     },
@@ -137,7 +126,7 @@ test.describe("a failure rests the task", () => {
 
   for (const { name, consecutiveFailures, event, returned, state } of cases) {
     test(name, async ({ request, db, insert, clock }) => {
-      const { automation, task, execution } = await insertClaimedTask(insert, {
+      const { task, execution } = await insertClaimedTask(insert, {
         task: { consecutiveFailures },
       });
 
@@ -146,11 +135,6 @@ test.describe("a failure rests the task", () => {
         state: event,
         executionId: execution.id,
       });
-
-      await insert(workflowRow, [
-        taskWorkflow(task, automation),
-        executionWorkflow(execution, [received]),
-      ]);
 
       await request.post("/api/runner/fail", {
         headers: { authorization: `Bearer ${token}` },
@@ -174,7 +158,6 @@ test.describe("a failure rests the task", () => {
         {
           ...task,
           state,
-          activeExecutionId: null,
           consecutiveFailures: consecutiveFailures + 1,
           stateChangedAt: clock.now,
         },
@@ -188,15 +171,13 @@ test("a failure reported after the end of the execution answers how it ended", a
   db,
   insert,
 }) => {
-  const { automation, task, execution } = await insertClaimedTask(insert, {
-    task: { state: "stopped", activeExecutionId: null },
+  const { task, execution } = await insertClaimedTask(insert, {
+    task: { state: "stopped" },
     execution: {
       outcome: "stopped",
       endedAt: new Date("2026-09-01T09:59:30Z"),
     },
   });
-
-  await insert(workflowRow, taskWorkflow(task, automation));
 
   const response = await request.post("/api/runner/fail", {
     headers: { authorization: `Bearer ${token}` },

@@ -16,7 +16,11 @@ export const runnerRoutes = hono()
     runnerCallPath.claim,
     validator("json", ExecutionClaimRequest),
     async (c) =>
-      c.json(await c.var.container.taskLifecycle.claim(c.req.valid("json")))
+      c.json(
+        await c.var.container.executionClaimOperation.execute(
+          c.req.valid("json")
+        )
+      )
   )
   .post(
     runnerCallPath.pull,

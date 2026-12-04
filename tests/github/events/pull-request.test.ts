@@ -12,9 +12,7 @@ import { repositoryRow } from "@test/kit/factories/repository";
 import { taskRow } from "@test/kit/factories/task";
 import { taskAssociationRow } from "@test/kit/factories/task-association";
 import { taskEventRow } from "@test/kit/factories/task-event";
-import { workflowRow } from "@test/kit/factories/workflow";
 import type { inserter } from "@test/kit/insert";
-import { executionWorkflow, taskWorkflow } from "@test/kit/lifecycle";
 import { holdRowLock, waitForLockWaiters } from "@test/kit/lock";
 import {
   pullRequestOpenedPayload,
@@ -109,7 +107,6 @@ test("an opened pull request starts the automations whose trigger matches", asyn
       automationId: review.id,
       state: "queued",
       consecutiveFailures: 0,
-      activeExecutionId: execution!.id,
       createdAt: clock.now,
       stateChangedAt: clock.now,
     },
@@ -197,8 +194,6 @@ test("a new commit on a pull request starts its task again", async ({
     executionId: finished.id,
   });
 
-  await insert(workflowRow, taskWorkflow(task, automation, [opened]));
-
   await github.send("pull_request", sent, "delivery-2");
 
   const executions = await db.query.executionTable.findMany({
@@ -209,7 +204,6 @@ test("a new commit on a pull request starts its task again", async ({
     {
       ...task,
       state: "queued",
-      activeExecutionId: executions[1]!.id,
       stateChangedAt: clock.now,
     },
   ]);
@@ -260,13 +254,12 @@ test("a new commit on a pull request starts its task again", async ({
 test("a redelivered event starts nothing more", async ({
   db,
   insert,
-  clock,
   github,
 }) => {
   const { connection, repository, project, agent } =
     await insertProject(insert);
 
-  await insert(automationRow, {
+  const automation = await insert(automationRow, {
     agentId: agent.id,
     projectId: project.id,
     ciRepositoryId: repository.id,
@@ -274,24 +267,28 @@ test("a redelivered event starts nothing more", async ({
   });
 
   const sent = pullRequestOpenedPayload(deliveredFor(repository, connection));
+  const task = await insert(taskRow, { automationId: automation.id });
+
+  await insert(taskAssociationRow, {
+    automationId: automation.id,
+    taskId: task.id,
+    externalId: `${repository.externalId}#${sent.number}`,
+  });
+
+  const finished = await insert(executionRow, { taskId: task.id });
+
+  const received = await insert(taskEventRow, {
+    taskId: task.id,
+    eventId: "github:github.com:delivery-1",
+    state: "acknowledged",
+    executionId: finished.id,
+  });
+
   await github.send("pull_request", sent, "delivery-1");
 
-  const delivered = [
-    await db.query.taskTable.findMany(),
-    await db.query.taskAssociationTable.findMany(),
-    await db.query.taskEventTable.findMany(),
-    await db.query.executionTable.findMany(),
-  ];
-
-  await clock.skip(60_000);
-  await github.send("pull_request", sent, "delivery-1");
-
-  expect([
-    await db.query.taskTable.findMany(),
-    await db.query.taskAssociationTable.findMany(),
-    await db.query.taskEventTable.findMany(),
-    await db.query.executionTable.findMany(),
-  ]).toEqual(delivered);
+  expect(await db.query.taskTable.findMany()).toEqual([task]);
+  expect(await db.query.taskEventTable.findMany()).toEqual([received]);
+  expect(await db.query.executionTable.findMany()).toEqual([finished]);
 });
 
 test("an event on a busy task waits in its inbox", async ({
@@ -314,12 +311,9 @@ test("an event on a busy task waits in its inbox", async ({
     deliveredFor(repository, connection)
   );
 
-  const runningId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: runningId,
   });
 
   await insert(taskAssociationRow, {
@@ -329,18 +323,13 @@ test("an event on a busy task waits in its inbox", async ({
   });
 
   const running = await insert(executionRow, {
-    id: runningId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),
     endedAt: null,
     leaseExpiresAt: new Date("2026-09-01T10:02:00Z"),
   });
-
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(running),
-  ]);
 
   await github.send("pull_request", sent, "delivery-2");
 
@@ -379,7 +368,6 @@ test("an automation does not start on the pull request that its agent opened", a
   const sent = pullRequestOpenedPayload(deliveredFor(repository, connection));
   const task = await insert(taskRow, { automationId: automation.id });
   const execution = await insert(executionRow, { taskId: task.id });
-  await insert(workflowRow, taskWorkflow(task, automation));
 
   await insert(effectRow, {
     automationId: automation.id,
@@ -414,7 +402,6 @@ test("an opened pull request that the agent associates at the same time starts n
 
   const sent = pullRequestOpenedPayload(deliveredFor(repository, connection));
   const owner = await insert(taskRow, { automationId: automation.id });
-  await insert(workflowRow, taskWorkflow(owner, automation));
 
   const release = await holdRowLock(db, "automation", automation.id);
   const delivery = github.send("pull_request", sent, "delivery-1");

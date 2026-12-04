@@ -7,9 +7,7 @@ import { executionRow } from "@test/kit/factories/execution";
 import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
 import { taskRow } from "@test/kit/factories/task";
-import { workflowRow } from "@test/kit/factories/workflow";
 import type { inserter } from "@test/kit/insert";
-import { executionWorkflow, taskWorkflow } from "@test/kit/lifecycle";
 import { expect, test } from "@test/kit/test";
 
 const claimIdOf = (instance: Instance, execution: ExecutionSelect) =>
@@ -33,17 +31,14 @@ async function insertQueuedTask(
     instructions: "Work on the back-end repository only.",
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "queued",
-    activeExecutionId: executionId,
     ...override.task,
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
+    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     dispatcher: "local",
@@ -52,11 +47,6 @@ async function insertQueuedTask(
     endedAt: null,
     ...override.execution,
   });
-
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    ...(execution.outcome ? [] : [executionWorkflow(execution)]),
-  ]);
 
   return { agent, automation, project, task, execution };
 }
@@ -120,7 +110,7 @@ test("a claim of a stopped execution answers how it ended", async ({
   insert,
 }) => {
   const { task, execution } = await insertQueuedTask(insert, {
-    task: { state: "stopped", activeExecutionId: null },
+    task: { state: "stopped" },
     execution: {
       outcome: "stopped",
       endedAt: new Date("2026-09-01T09:59:30Z"),
