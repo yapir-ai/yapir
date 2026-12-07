@@ -60,6 +60,16 @@ function PageDescription({ children }: { children: ReactNode }) {
   );
 }
 
+export function PageLead(props: ComponentProps<"p">) {
+  return (
+    <p
+      data-slot="page-lead"
+      className="text-muted-foreground [&_strong]:text-foreground max-w-2xl text-xl leading-snug tracking-tight text-pretty [&_strong]:font-semibold"
+      {...props}
+    />
+  );
+}
+
 export function PageSection({
   title,
   description,

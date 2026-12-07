@@ -58,7 +58,7 @@ const dailyMetrics = (filters: MetricsFilters): ExecutionMetricsQuery => ({
   timeZone: browserTimeZone,
 });
 
-export function usePreloadCostMetrics(
+function usePreloadCostMetrics(
   filters: MetricsFilters,
   groupBy: ExecutionMetricsDimension
 ) {
