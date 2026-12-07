@@ -675,12 +675,12 @@ export const resourceActivityTable = pgTable(
     resourceId: uuid("resource_id")
       .notNull()
       .references(() => resourceTable.id, { onDelete: "cascade" }),
-    eventId: text("event_id").notNull().unique(),
+    eventId: text("event_id").notNull(),
     type: resourceActivityTypeEnum().notNull(),
     actor: jsonb().$type<EventPresentation["actor"]>(),
     at: timestamp({ withTimezone: true }).notNull(),
   },
-  (table) => [index().on(table.resourceId)]
+  (table) => [unique().on(table.resourceId, table.eventId)]
 );
 
 export type ResourceActivitySelect = typeof resourceActivityTable.$inferSelect;

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "9fca76db-ec57-45eb-a956-b5f109e850ae",
+  "id": "8640126c-afc9-4369-87dc-9e11ec15c143",
   "prevIds": ["57f3a5d3-f65b-46fb-a532-03acddbda78a"],
   "footprints": [
     {
@@ -48,7 +48,7 @@
         "n|rel|public.resource_activity",
         "n|type|public.resource_activity",
         "n|rel|public.resource_activity_pkey",
-        "n|rel|public.resource_activity_event_id_key"
+        "n|rel|public.resource_activity_resource_id_event_id_unique"
       ],
       "reads": ["n|sch|public", "n|enum|public.resource_activity_type"]
     },
@@ -75,19 +75,22 @@
       "statementTarget": [
         "index",
         "public",
-        "resource_activity",
-        "resource_activity_resource_id_index"
+        "task_association",
+        "task_association_integration_host_kind_external_id_index"
       ],
       "writes": [
-        "s|idx|public.resource_activity_resource_id_index",
-        "n|idx|public.resource_activity_resource_id_index",
-        "e|idx|public.resource_activity_resource_id_index",
-        "n|rel|public.resource_activity_resource_id_index"
+        "s|idx|public.task_association_integration_host_kind_external_id_index",
+        "n|idx|public.task_association_integration_host_kind_external_id_index",
+        "e|idx|public.task_association_integration_host_kind_external_id_index",
+        "n|rel|public.task_association_integration_host_kind_external_id_index"
       ],
       "reads": [
-        "n|tbl|public.resource_activity",
+        "n|tbl|public.task_association",
         "n|sch|public",
-        "n|col|public.resource_activity.resource_id"
+        "n|col|public.task_association.integration",
+        "n|col|public.task_association.host",
+        "n|col|public.task_association.kind",
+        "n|col|public.task_association.external_id"
       ]
     },
     {
@@ -443,12 +446,33 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "resource_activity",
-        "name": "resource_activity_resource_id_index",
+        "table": "task_association",
+        "name": "task_association_integration_host_kind_external_id_index",
         "nameExplicit": false,
         "columns": [
           {
-            "value": "resource_id",
+            "value": "integration",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "host",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "external_id",
             "isExpression": false,
             "asc": true,
             "nullsFirst": false,
@@ -521,10 +545,10 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "resource",
-        "name": "resource_integration_host_kind_external_id_unique",
+        "table": "resource_activity",
+        "name": "resource_activity_resource_id_event_id_unique",
         "nameExplicit": false,
-        "columns": ["integration", "host", "kind", "external_id"],
+        "columns": ["resource_id", "event_id"],
         "nullsNotDistinct": false,
         "entityType": "uniques"
       }
@@ -533,10 +557,10 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "resource_activity",
-        "name": "resource_activity_event_id_key",
+        "table": "resource",
+        "name": "resource_integration_host_kind_external_id_unique",
         "nameExplicit": false,
-        "columns": ["event_id"],
+        "columns": ["integration", "host", "kind", "external_id"],
         "nullsNotDistinct": false,
         "entityType": "uniques"
       }

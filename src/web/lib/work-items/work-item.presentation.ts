@@ -131,20 +131,29 @@ export function factVerb({ type, count }: WorkFact) {
   }[type];
 }
 
-export function recentCounts(items: WorkItem[], now: number) {
-  const facts = items.flatMap(({ root, changeRequests }) =>
-    [root, ...changeRequests].flatMap((resource) =>
-      resource.activities
+const headlineFacts = [
+  { type: "change_request", activity: "opened" },
+  { type: "change_request", activity: "merged" },
+  { type: "issue", activity: "opened" },
+] as const satisfies {
+  type: WorkResource["type"];
+  activity: ResourceActivityType;
+}[];
+
+export function recentFacts(items: WorkItem[], now: number) {
+  const recent = items.flatMap(({ root, changeRequests }) =>
+    [root, ...changeRequests].flatMap(({ type, activities }) =>
+      activities
         .filter(({ at }) => isRecent(at, now))
-        .map(({ type }) => `${resource.type}:${type}`)
+        .map((activity) => ({ type, activity: activity.type }))
     )
   );
 
-  const count = (key: string) => facts.filter((fact) => fact === key).length;
+  return headlineFacts.flatMap((fact) => {
+    const count = recent.filter(
+      ({ type, activity }) => type === fact.type && activity === fact.activity
+    ).length;
 
-  return {
-    changeRequestsOpened: count("change_request:opened"),
-    changeRequestsMerged: count("change_request:merged"),
-    issuesOpened: count("issue:opened"),
-  };
+    return count > 0 ? [{ ...fact, count }] : [];
+  });
 }

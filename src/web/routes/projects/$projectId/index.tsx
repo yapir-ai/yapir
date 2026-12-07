@@ -41,7 +41,7 @@ import {
   changeRequestNoun,
   isRecent,
   plural,
-  recentCounts,
+  recentFacts,
   workItemTime,
 } from "@web/lib/work-items/work-item.presentation";
 import {
@@ -257,13 +257,7 @@ function Headline({
   noun: string;
   now: number;
 }) {
-  const counts = recentCounts(items, now);
-
-  const facts = [
-    { count: counts.changeRequestsOpened, noun, verb: "opened" },
-    { count: counts.changeRequestsMerged, noun, verb: "merged" },
-    { count: counts.issuesOpened, noun: "issue", verb: "opened" },
-  ].filter(({ count }) => count > 0);
+  const facts = recentFacts(items, now);
 
   if (facts.length === 0) {
     return (
@@ -275,10 +269,12 @@ function Headline({
     <PageLead>
       In the last 24 hours,{" "}
       {facts.map((fact, index) => (
-        <Fragment key={`${fact.noun}:${fact.verb}`}>
+        <Fragment key={`${fact.type}:${fact.activity}`}>
           {index > 0 && (index === facts.length - 1 ? " and " : ", ")}
-          <strong>{plural(fact.count, fact.noun)}</strong>{" "}
-          {fact.count === 1 ? "was" : "were"} {fact.verb}
+          <strong>
+            {plural(fact.count, fact.type === "issue" ? "issue" : noun)}
+          </strong>{" "}
+          {fact.count === 1 ? "was" : "were"} {fact.activity}
         </Fragment>
       ))}
       .

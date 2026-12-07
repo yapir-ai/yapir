@@ -268,3 +268,33 @@ test("dismissing a blocked task removes it from the page and stops it", async ({
     { ...blocked, state: "stopped", stateChangedAt: clock.now },
   ]);
 });
+
+test("opening a blocked work item shows its history and the full error of its task", async ({
+  page,
+  insert,
+  clock,
+}) => {
+  const { project } = await insertBlockedTask(insert);
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+  await page.getByRole("link", { name: "Apply promo codes" }).click();
+
+  await expect(page.getByRole("region", { name: "Apply promo codes" }))
+    .toMatchAriaSnapshot(`
+    - heading "Apply promo codes" [level=2]
+    - text: Open !3
+    - link "Close"
+    - list "History":
+      - listitem:
+        - text: Alice opened !3
+        - time: 3 hr. ago
+    - heading "Yapir tasks" [level=2]
+    - list:
+      - listitem:
+        - link "Review pull requests"
+        - text: Blocked
+        - button "Dismiss"
+        - code: 401 from the model provider The agent stopped.
+  `);
+});

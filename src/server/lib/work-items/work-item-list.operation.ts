@@ -36,14 +36,14 @@ export function workItemListOperation({
     } as const;
 
     return await db.query.resourceTable.findMany({
-      where: { OR: [{ associations: inProject }, { effects: inProject }] },
+      where: { OR: [{ associations: inProject }, { effect: inProject }] },
       with: {
         activities: { orderBy: { at: "asc", id: "asc" } },
         associations: {
           where: inProject,
           orderBy: { createdAt: "asc", taskId: "asc" },
         },
-        effects: { where: inProject },
+        effect: { where: inProject },
       },
       orderBy: { updatedAt: "desc", id: "desc" },
     });
@@ -52,20 +52,17 @@ export function workItemListOperation({
   return { execute };
 }
 
-export function linkWorkItems(resources: WorkResourceRow[]) {
+function linkWorkItems(resources: WorkResourceRow[]): WorkItemGroup[] {
   const issuesByTask = new Map<string, WorkResourceRow[]>();
 
-  for (const resource of resources) {
-    if (resource.type !== "issue") {
+  for (const issue of resources) {
+    if (issue.type !== "issue") {
       continue;
     }
 
-    for (const { taskId } of resource.associations) {
-      if (taskId !== resource.effects[0]?.taskId) {
-        issuesByTask.set(taskId, [
-          ...(issuesByTask.get(taskId) ?? []),
-          resource,
-        ]);
+    for (const { taskId } of issue.associations) {
+      if (taskId !== issue.effect?.taskId) {
+        issuesByTask.set(taskId, [...(issuesByTask.get(taskId) ?? []), issue]);
       }
     }
   }
@@ -73,11 +70,9 @@ export function linkWorkItems(resources: WorkResourceRow[]) {
   const groups = new Map<string, Omit<WorkItemGroup, "updatedAt">>();
 
   for (const resource of resources) {
-    const [effect] = resource.effects;
-
     const issues =
-      effect && resource.type === "change_request"
-        ? issuesByTask.get(effect.taskId)
+      resource.type === "change_request" && resource.effect
+        ? issuesByTask.get(resource.effect.taskId)
         : undefined;
 
     const issue = issues?.length === 1 ? issues[0] : undefined;

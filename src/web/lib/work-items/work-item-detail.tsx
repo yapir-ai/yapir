@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@web/components/ui/card";
+import { CodeBlock, CodeBlockContent } from "@web/components/ui/code-block";
 import { Link as TextLink } from "@web/components/ui/link";
 import { Properties } from "@web/components/ui/properties";
 import { RelativeTime } from "@web/components/ui/relative-time";
@@ -21,10 +22,12 @@ import {
   TimelineLabel,
 } from "@web/components/ui/timeline";
 import { AgentIcon } from "@web/lib/agents/agent-icon";
+import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import type { Repository } from "@web/lib/repositories/repository.collection";
 import { appHotkeys } from "@web/lib/shell/app-hotkeys";
 import { TaskResource } from "@web/lib/tasks/task-resource";
 import { TaskState } from "@web/lib/tasks/task-state";
+import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
 import { X } from "lucide-react";
 import { Suspense } from "react";
 
@@ -136,20 +139,34 @@ function WorkItemTasks({
     workItemTaskListQuery(projectId, taskIds)
   );
 
+  const canWrite = useProjectAccess("write", projectId);
+
   return (
     <Properties title="Yapir tasks">
       <ul className="grid gap-1.5">
-        {rows.map(({ task, automation, agent }) => (
-          <li key={task.id} className="flex items-center gap-2">
-            {agent && <AgentIcon agent={agent} size="xs" />}
-            <TextLink
-              variant="muted"
-              to="/projects/$projectId/tasks/$taskId"
-              params={{ projectId, taskId: task.id }}
-            >
-              {automation?.name ?? "Automation unavailable"}
-            </TextLink>
-            <TaskState state={task.state} />
+        {rows.map(({ task, execution, automation, agent }) => (
+          <li key={task.id} className="grid gap-1.5">
+            <div className="flex items-center gap-2">
+              {agent && <AgentIcon agent={agent} size="xs" />}
+              <TextLink
+                variant="muted"
+                to="/projects/$projectId/tasks/$taskId"
+                params={{ projectId, taskId: task.id }}
+              >
+                {automation?.name ?? "Automation unavailable"}
+              </TextLink>
+              <TaskState state={task.state} />
+              {task.state === "blocked" && canWrite && (
+                <span className="ml-auto">
+                  <TaskStopButton taskId={task.id}>Dismiss</TaskStopButton>
+                </span>
+              )}
+            </div>
+            {task.state === "blocked" && execution?.error && (
+              <CodeBlock variant="destructive" size="sm">
+                <CodeBlockContent wrap>{execution.error}</CodeBlockContent>
+              </CodeBlock>
+            )}
           </li>
         ))}
       </ul>

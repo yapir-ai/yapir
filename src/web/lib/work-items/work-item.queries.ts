@@ -55,6 +55,10 @@ export function workItemTaskListQuery(projectId: string, taskIds: string[]) {
       .from({ task: tasksCollection({ projectId }) })
       .where(({ task }) => inArray(task.id, taskIds))
       .leftJoin(
+        { execution: latestExecutionsCollection },
+        ({ task, execution }) => eq(task.id, execution.taskId)
+      )
+      .leftJoin(
         { automation: automationsCollection(projectId) },
         ({ task, automation }) => eq(task.automationId, automation.id)
       )

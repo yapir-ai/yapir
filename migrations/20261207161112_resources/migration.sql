@@ -4,10 +4,11 @@ CREATE TYPE "resource_type" AS ENUM('issue', 'change_request');--> statement-bre
 CREATE TABLE "resource_activity" (
 	"id" uuid PRIMARY KEY,
 	"resource_id" uuid NOT NULL,
-	"event_id" text NOT NULL UNIQUE,
+	"event_id" text NOT NULL,
 	"type" "resource_activity_type" NOT NULL,
 	"actor" jsonb,
-	"at" timestamp with time zone NOT NULL
+	"at" timestamp with time zone NOT NULL,
+	CONSTRAINT "resource_activity_resource_id_event_id_unique" UNIQUE("resource_id","event_id")
 );
 --> statement-breakpoint
 CREATE TABLE "resource" (
@@ -24,6 +25,6 @@ CREATE TABLE "resource" (
 	CONSTRAINT "resource_integration_host_kind_external_id_unique" UNIQUE("integration","host","kind","external_id")
 );
 --> statement-breakpoint
-CREATE INDEX "resource_activity_resource_id_index" ON "resource_activity" ("resource_id");--> statement-breakpoint
+CREATE INDEX "task_association_integration_host_kind_external_id_index" ON "task_association" ("integration","host","kind","external_id");--> statement-breakpoint
 ALTER TABLE "resource_activity" ADD CONSTRAINT "resource_activity_resource_id_resource_id_fkey" FOREIGN KEY ("resource_id") REFERENCES "resource"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "resource" ADD CONSTRAINT "resource_repository_id_repository_id_fkey" FOREIGN KEY ("repository_id") REFERENCES "repository"("id");

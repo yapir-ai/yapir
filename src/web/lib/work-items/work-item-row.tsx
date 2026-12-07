@@ -104,7 +104,7 @@ export function BlockedTaskRow({
   }
 
   return (
-    <Item size="lg" role="listitem">
+    <Item role="listitem">
       <ItemMedia variant="icon">
         <Workflow aria-hidden="true" />
       </ItemMedia>
@@ -139,7 +139,7 @@ function WorkItemRow({
   );
 
   return (
-    <Item size="lg" variant={selected ? "muted" : "default"} role="listitem">
+    <Item variant={selected ? "muted" : "default"} role="listitem">
       <ItemMedia variant="icon">
         <Icon aria-hidden="true" />
       </ItemMedia>

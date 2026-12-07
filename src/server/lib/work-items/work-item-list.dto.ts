@@ -16,7 +16,7 @@ export type WorkItemListRequestDto = z.infer<typeof WorkItemListRequest>;
 export type WorkResourceRow = ResourceSelect & {
   activities: ResourceActivitySelect[];
   associations: Pick<typeof taskAssociationTable.$inferSelect, "taskId">[];
-  effects: (typeof effectTable.$inferSelect)[];
+  effect: typeof effectTable.$inferSelect | null;
 };
 
 export interface WorkItemGroup {
@@ -33,8 +33,10 @@ export function toResponseDto({
   updatedAt,
 }: WorkItemGroup) {
   const taskIds = [root, ...changeRequests].flatMap(
-    ({ effects, associations }) =>
-      [...effects, ...associations].map(({ taskId }) => taskId)
+    ({ effect, associations }) => [
+      ...(effect ? [effect.taskId] : []),
+      ...associations.map(({ taskId }) => taskId),
+    ]
   );
 
   return {
@@ -66,9 +68,7 @@ function toWorkResource(resource: WorkResourceRow) {
   };
 }
 
-function activitiesOf({ activities, effects }: WorkResourceRow) {
-  const [effect] = effects;
-
+function activitiesOf({ activities, effect }: WorkResourceRow) {
   if (!effect) {
     return activities;
   }

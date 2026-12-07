@@ -134,7 +134,7 @@ export const relations = defineRelations(schema, (r) => ({
         r.taskAssociationTable.externalId,
       ],
     }),
-    effects: r.many.effectTable({
+    effect: r.one.effectTable({
       from: [
         r.resourceTable.integration,
         r.resourceTable.host,
