@@ -18,18 +18,18 @@ const assistantProviders = {
 };
 
 interface AssistantRequestContext {
-  conversationId: string;
+  sessionId: string;
 }
 
-// OpenCode refuses requests without a session ID, which also routes and caches the conversation's requests.
+// OpenCode refuses requests without a session ID, which also routes and caches the session's requests.
 const opencodeSession = ({
-  conversationId,
+  sessionId,
 }: AssistantRequestContext): LanguageModelMiddleware => ({
   specificationVersion: "v4",
   // oxlint-disable-next-line eslint/require-await The middleware contract returns a promise.
   transformParams: async ({ params }) => ({
     ...params,
-    headers: { ...params.headers, "x-opencode-session": conversationId },
+    headers: { ...params.headers, "x-opencode-session": sessionId },
   }),
 });
 
@@ -66,7 +66,7 @@ export function assistantModel({
   db: Db;
   providerCatalogListOperation: ProviderCatalogListOperation;
 }) {
-  async function load(conversationId: string) {
+  async function load(sessionId: string) {
     const defaults = await db.query.defaultsTable.findFirst({
       with: { modelProvider: true },
     });
@@ -101,7 +101,7 @@ export function assistantModel({
       model: middleware
         ? wrapLanguageModel({
             model: languageModel,
-            middleware: middleware({ conversationId }),
+            middleware: middleware({ sessionId }),
           })
         : languageModel,
       // SAFETY: the provider validates the effort, a free value.
