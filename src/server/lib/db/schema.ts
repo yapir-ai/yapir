@@ -626,6 +626,7 @@ export const taskAssociationTable = pgTable(
       foreignColumns: [taskTable.id, taskTable.automationId],
     }).onDelete("cascade"),
     index().on(table.taskId),
+    index().on(table.integration, table.host, table.kind, table.externalId),
   ]
 );
 

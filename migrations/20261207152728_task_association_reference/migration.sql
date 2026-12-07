@@ -1,0 +1,1 @@
+CREATE INDEX "task_association_integration_host_kind_external_id_index" ON "task_association" ("integration","host","kind","external_id");
