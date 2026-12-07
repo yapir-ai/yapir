@@ -7,6 +7,10 @@ import type {
   YapirAuthor,
 } from "@server/lib/events/event-definition";
 import { eventActor } from "@server/lib/events/provider-events";
+import type {
+  ResourceActivityType,
+  ResourceState,
+} from "@server/lib/resources/resource.dto";
 import { z } from "zod";
 
 export const gitlabProvider = { id: "gitlab", label: "GitLab" };
@@ -37,12 +41,32 @@ const labelSchema = z.object({
   title: z.string(),
 });
 
+export const gitlabStateSchema = z.enum([
+  "opened",
+  "closed",
+  "merged",
+  "locked",
+]);
+
+const resourceStates = {
+  opened: "open",
+  locked: "open",
+  closed: "closed",
+  merged: "merged",
+} as const satisfies Record<z.infer<typeof gitlabStateSchema>, ResourceState>;
+
+export const gitlabStatusActivities = new Map<string, ResourceActivityType>([
+  ["open", "opened"],
+  ["close", "closed"],
+  ["reopen", "reopened"],
+]);
+
 const discussionSchema = z.object({
   id: z.number(),
   iid: z.number(),
   title: z.string(),
   description: z.string().nullable(),
-  state: z.string(),
+  state: gitlabStateSchema,
   url: z.string(),
   author_id: z.number(),
   created_at: z.string(),
@@ -92,6 +116,11 @@ export function gitlabIidReference(
 // Issues read as #iid and merge requests as !iid.
 const references = { issue: "#", merge_request: "!" };
 
+const resourceTypes = {
+  issue: "issue",
+  merge_request: "change_request",
+} as const;
+
 export function gitlabResourcePresentation(
   kind: keyof typeof references,
   resource: { iid: number; title: string },
@@ -109,10 +138,19 @@ export function gitlabEvent(host: string, effectService: EffectService) {
     resource: (
       kind: keyof typeof references,
       project: { id: number },
-      resource: { iid: number; title: string; url: string }
+      resource: {
+        iid: number;
+        title: string;
+        url: string;
+        state: z.infer<typeof gitlabStateSchema>;
+      }
     ): EventResource => ({
       reference: gitlabIidReference(host, kind, project.id, resource.iid),
       presentation: gitlabResourcePresentation(kind, resource, resource.url),
+      tracked: {
+        type: resourceTypes[kind],
+        state: resourceStates[resource.state],
+      },
     }),
     // A delivery naming no issue or merge request concerns only itself.
     delivery: (

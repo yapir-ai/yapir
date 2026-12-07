@@ -17,6 +17,7 @@ import type { inserter } from "@test/kit/insert";
 import { executionWorkflow, taskWorkflow } from "@test/kit/lifecycle";
 import { holdRowLock, waitForLockWaiters } from "@test/kit/lock";
 import {
+  pullRequestClosedPayload,
   pullRequestOpenedPayload,
   pullRequestSynchronizePayload,
 } from "@test/kit/payloads/github/pull-request";
@@ -276,11 +277,30 @@ test("a redelivered event starts nothing more", async ({
   const sent = pullRequestOpenedPayload(deliveredFor(repository, connection));
   await github.send("pull_request", sent, "delivery-1");
 
+  const [resource] = await db.query.resourceTable.findMany();
+  const activities = await db.query.resourceActivityTable.findMany();
+
+  expect(activities).toEqual([
+    {
+      id: activities[0]!.id,
+      resourceId: resource!.id,
+      eventId: "github:github.com:delivery-1",
+      type: "opened",
+      actor: {
+        name: sent.sender.login,
+        avatarUrl: `https://github.com/${sent.sender.login}.png`,
+        url: `https://github.com/${sent.sender.login}`,
+      },
+      at: clock.now,
+    },
+  ]);
+
   const delivered = [
     await db.query.taskTable.findMany(),
     await db.query.taskAssociationTable.findMany(),
     await db.query.taskEventTable.findMany(),
     await db.query.executionTable.findMany(),
+    activities,
   ];
 
   await clock.skip(60_000);
@@ -291,6 +311,7 @@ test("a redelivered event starts nothing more", async ({
     await db.query.taskAssociationTable.findMany(),
     await db.query.taskEventTable.findMany(),
     await db.query.executionTable.findMany(),
+    await db.query.resourceActivityTable.findMany(),
   ]).toEqual(delivered);
 });
 
@@ -432,4 +453,91 @@ test("an opened pull request that the agent associates at the same time starts n
   expect(await db.query.taskTable.findMany()).toEqual([
     expect.objectContaining({ id: owner.id }),
   ]);
+});
+
+test("a person merges a pull request that an agent opened", async ({
+  db,
+  insert,
+  clock,
+  github,
+}) => {
+  const { connection, repository, project, agent } =
+    await insertProject(insert);
+
+  const automation = await insert(automationRow, {
+    agentId: agent.id,
+    projectId: project.id,
+    ciRepositoryId: repository.id,
+    triggers: [{ type: "github.pull_request.opened", expression: "true" }],
+  });
+
+  const sent = pullRequestClosedPayload(deliveredFor(repository, connection));
+  const task = await insert(taskRow, { automationId: automation.id });
+  const execution = await insert(executionRow, { taskId: task.id });
+
+  await insert(effectRow, {
+    automationId: automation.id,
+    taskId: task.id,
+    agentId: agent.id,
+    executionId: execution.id,
+    externalId: `${repository.externalId}#${sent.number}`,
+  });
+
+  await github.send("pull_request", sent, "delivery-3");
+
+  const [resource] = await db.query.resourceTable.findMany();
+  const [activity] = await db.query.resourceActivityTable.findMany();
+
+  expect(await db.query.resourceTable.findMany()).toEqual([
+    {
+      id: resource!.id,
+      integration: "github",
+      host: "github.com",
+      kind: "issue",
+      externalId: `${repository.externalId}#${sent.number}`,
+      type: "change_request",
+      repositoryId: repository.id,
+      state: "merged",
+      presentation: {
+        url: sent.pull_request.html_url,
+        label: `#${sent.number}`,
+        title: sent.pull_request.title,
+      },
+      updatedAt: clock.now,
+    },
+  ]);
+
+  expect(await db.query.resourceActivityTable.findMany()).toEqual([
+    {
+      id: activity!.id,
+      resourceId: resource!.id,
+      eventId: "github:github.com:delivery-3",
+      type: "merged",
+      actor: {
+        name: sent.sender.login,
+        avatarUrl: `https://github.com/${sent.sender.login}.png`,
+        url: `https://github.com/${sent.sender.login}`,
+      },
+      at: clock.now,
+    },
+  ]);
+
+  expect(await db.query.taskEventTable.findMany()).toEqual([]);
+});
+
+test("an event on a pull request that no task knows is not recorded", async ({
+  db,
+  insert,
+  github,
+}) => {
+  const { connection, repository } = await insertProject(insert);
+
+  await github.send(
+    "pull_request",
+    pullRequestClosedPayload(deliveredFor(repository, connection)),
+    "delivery-3"
+  );
+
+  expect(await db.query.resourceTable.findMany()).toEqual([]);
+  expect(await db.query.resourceActivityTable.findMany()).toEqual([]);
 });

@@ -1,6 +1,11 @@
 import type { Trigger } from "@server/lib/automations/automation.dto";
 import type { AutomationSelect } from "@server/lib/db/schema";
 import type { RepositoryProvider } from "@server/lib/git/repository-provider";
+import type {
+  ResourceActivityType,
+  ResourceState,
+  ResourceType,
+} from "@server/lib/resources/resource.dto";
 import type { z } from "zod";
 
 export interface ResourceReference {
@@ -34,6 +39,7 @@ export interface EventNotification {
 export interface EventResource {
   reference: ResourceReference;
   presentation: ResourcePresentation;
+  tracked?: { type: ResourceType; state: ResourceState };
 }
 
 // The Yapir agent whose effect is an event, when the provider identifies the effect.
@@ -96,6 +102,7 @@ export interface EventDefinition {
     data: PreparedEvent["data"],
     author: YapirAuthor | null
   ) => EventPresentation;
+  activity?: (data: PreparedEvent["data"]) => ResourceActivityType | undefined;
 }
 
 // An event that triggers can select: received from an integration and matched against automations.

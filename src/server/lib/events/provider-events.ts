@@ -1,3 +1,4 @@
+import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
 import type { z } from "zod";
 
 import type {
@@ -24,6 +25,7 @@ export interface ProviderWebhook<T extends z.ZodType<PreparedEvent["data"]>>
     data: z.infer<T>
   ) => Promise<Omit<PreparedEvent, "type" | "data">>;
   present: (data: z.infer<T>, author: YapirAuthor | null) => EventPresentation;
+  activity?: (data: z.infer<T>) => ResourceActivityType | undefined;
 }
 
 export function providerEvents<T extends z.ZodType<PreparedEvent["data"]>>({
@@ -32,6 +34,7 @@ export function providerEvents<T extends z.ZodType<PreparedEvent["data"]>>({
   schema,
   prepare,
   present,
+  activity,
   ...metadata
 }: ProviderWebhook<T>): TriggerEventDefinition[] {
   const name = type.slice(type.indexOf(".") + 1);
@@ -51,6 +54,7 @@ export function providerEvents<T extends z.ZodType<PreparedEvent["data"]>>({
       return { ...(await prepare(id, data)), type: event.type, data };
     },
     present: (data, author) => present(schema.parse(data), author),
+    activity: activity && ((data) => activity(schema.parse(data))),
   }));
 }
 

@@ -1,0 +1,545 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9fca76db-ec57-45eb-a956-b5f109e850ae",
+  "prevIds": ["57f3a5d3-f65b-46fb-a532-03acddbda78a"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "resource_activity_type"],
+      "writes": [
+        "s|enum|public.resource_activity_type",
+        "n|enum|public.resource_activity_type",
+        "e|enum|public.resource_activity_type",
+        "n|type|public.resource_activity_type"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "resource_state"],
+      "writes": [
+        "s|enum|public.resource_state",
+        "n|enum|public.resource_state",
+        "e|enum|public.resource_state",
+        "n|type|public.resource_state"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "resource_type"],
+      "writes": [
+        "s|enum|public.resource_type",
+        "n|enum|public.resource_type",
+        "e|enum|public.resource_type",
+        "n|type|public.resource_type"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "resource_activity"],
+      "writes": [
+        "s|tbl|public.resource_activity",
+        "n|tbl|public.resource_activity",
+        "e|tbl|public.resource_activity",
+        "n|rel|public.resource_activity",
+        "n|type|public.resource_activity",
+        "n|rel|public.resource_activity_pkey",
+        "n|rel|public.resource_activity_event_id_key"
+      ],
+      "reads": ["n|sch|public", "n|enum|public.resource_activity_type"]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "resource"],
+      "writes": [
+        "s|tbl|public.resource",
+        "n|tbl|public.resource",
+        "e|tbl|public.resource",
+        "n|rel|public.resource",
+        "n|type|public.resource",
+        "n|rel|public.resource_pkey",
+        "n|rel|public.resource_integration_host_kind_external_id_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.resource_type",
+        "n|enum|public.resource_state"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "resource_activity",
+        "resource_activity_resource_id_index"
+      ],
+      "writes": [
+        "s|idx|public.resource_activity_resource_id_index",
+        "n|idx|public.resource_activity_resource_id_index",
+        "e|idx|public.resource_activity_resource_id_index",
+        "n|rel|public.resource_activity_resource_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.resource_activity",
+        "n|sch|public",
+        "n|col|public.resource_activity.resource_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "resource_activity"],
+      "writes": [
+        "s|fk|public.resource_activity.resource_activity_resource_id_resource_id_fkey",
+        "n|fk|public.resource_activity.resource_activity_resource_id_resource_id_fkey",
+        "e|fk|public.resource_activity.resource_activity_resource_id_resource_id_fkey",
+        "n|con|public.resource_activity.resource_activity_resource_id_resource_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource_activity",
+        "n|sch|public",
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|col|public.resource_activity.resource_id",
+        "n|col|public.resource.id",
+        "e|uniqueness|public.resource.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "resource"],
+      "writes": [
+        "s|fk|public.resource.resource_repository_id_repository_id_fkey",
+        "n|fk|public.resource.resource_repository_id_repository_id_fkey",
+        "e|fk|public.resource.resource_repository_id_repository_id_fkey",
+        "n|con|public.resource.resource_repository_id_repository_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.resource",
+        "n|sch|public",
+        "n|tbl|public.repository",
+        "n|sch|public",
+        "n|col|public.resource.repository_id",
+        "n|col|public.repository.id",
+        "e|uniqueness|public.repository.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource_activity",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource_activity_type",
+        "values": [
+          "opened",
+          "approved",
+          "changes_requested",
+          "commented",
+          "merged",
+          "closed",
+          "reopened"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource_state",
+        "values": ["open", "merged", "closed"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "resource_type",
+        "values": ["issue", "change_request"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "resource_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "event_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "type",
+        "type": "resource_activity_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "actor",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "integration",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "host",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "external_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "type",
+        "type": "resource_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "repository_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "state",
+        "type": "resource_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "presentation",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "resource_activity_resource_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "resource_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "resource_activity_resource_id_resource_id_fkey",
+        "nameExplicit": false,
+        "columns": ["resource_id"],
+        "schemaTo": "public",
+        "tableTo": "resource",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_repository_id_repository_id_fkey",
+        "nameExplicit": false,
+        "columns": ["repository_id"],
+        "schemaTo": "public",
+        "tableTo": "repository",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "resource_activity_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_pkey",
+        "columns": ["id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource",
+        "name": "resource_integration_host_kind_external_id_unique",
+        "nameExplicit": false,
+        "columns": ["integration", "host", "kind", "external_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "resource_activity_event_id_key",
+        "nameExplicit": false,
+        "columns": ["event_id"],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}
