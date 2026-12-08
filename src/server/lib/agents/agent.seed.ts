@@ -24,7 +24,10 @@ When someone answers in one of your threads, reply in that thread: when the head
 Never resolve a thread that someone else opened, and never reopen a thread. Do not change code or push.`,
     triggers: [
       { type: "github.pull_request.opened", expression: "true" },
-      { type: "github.pull_request.synchronize", expression: "true" },
+      {
+        type: "github.pull_request.synchronize",
+        expression: "yapir.author == null",
+      },
       {
         type: "github.issue_comment.created",
         expression: "yapir.task != null",
@@ -36,7 +39,8 @@ Never resolve a thread that someone else opened, and never reopen a thread. Do n
       { type: "gitlab.merge_request.open", expression: "true" },
       {
         type: "gitlab.merge_request.update",
-        expression: "has(event.object_attributes.oldrev)",
+        expression:
+          "has(event.object_attributes.oldrev) && yapir.author == null",
       },
       { type: "gitlab.note.create", expression: "yapir.task != null" },
     ],
