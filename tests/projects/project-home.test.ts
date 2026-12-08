@@ -84,7 +84,7 @@ async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
   return { project, repository, agent, automation, blocked };
 }
 
-test("shows the work of the last 24 hours, the blocked work, and the open and done work items", async ({
+test("shows the work of the last 24 hours, the blocked work, the open and done work items, and the cost", async ({
   page,
   insert,
   clock,
@@ -101,6 +101,7 @@ test("shows the work of the last 24 hours, the blocked work, and the open and do
     id: "01960000-0000-7000-8000-000000000702",
     taskId: implemented.id,
     agentId: agent.id,
+    cost: 1.25,
   });
 
   await insert(resourceRow, {
@@ -240,6 +241,10 @@ test("shows the work of the last 24 hours, the blocked work, and the open and do
         - link "Export the report"
         - paragraph: "#1 → !2 · acme/shop · Merged by Bob"
         - time: 2 hr. ago
+    - text: Cost
+    - link "View metrics"
+    - term: Last 30 days
+    - definition: $1.25
   `);
 });
 

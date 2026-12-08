@@ -25,6 +25,7 @@ import { useSessionUser } from "@web/lib/auth/session";
 import { automationListQuery } from "@web/lib/automations/automation.queries";
 import type { SoftDeleteMetadata } from "@web/lib/db/collection";
 import { toastFailure } from "@web/lib/errors";
+import { CostSummary } from "@web/lib/metrics/metrics-summary";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
 import { ProjectIcon } from "@web/lib/projects/project-icon";
@@ -67,7 +68,7 @@ export const Route = createFileRoute("/projects/$projectId/")({
     ]),
   staticData: {
     description:
-      "Home of a project: what was opened and merged in the last 24 hours, the blocked tasks, and the open and done work items. A work item is an issue or a change request, with the change requests that agents opened for it and what people and agents did on them.",
+      "Home of a project: what was opened and merged in the last 24 hours, the blocked tasks, the open and done work items, and the cost of the last 30 days by automation. A work item is an issue or a change request, with the change requests that agents opened for it and what people and agents did on them.",
   },
   component: ProjectHomePage,
 });
@@ -243,6 +244,9 @@ function ProjectWork({ projectId }: { projectId: string }) {
             />
           </aside>
         )}
+      </div>
+      <div className="max-w-3xl">
+        <CostSummary filters={{ projectId }} groupBy="automationId" />
       </div>
     </div>
   );
