@@ -35,7 +35,7 @@ export function changeRequestNoun(
     : "change request";
 }
 
-export const plural = (count: number, noun: string) =>
+const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export const resourceStates = {
@@ -129,31 +129,4 @@ export function factVerb({ type, count }: WorkFact) {
     closed: "closed",
     reopened: "reopened",
   }[type];
-}
-
-const headlineFacts = [
-  { type: "change_request", activity: "opened" },
-  { type: "change_request", activity: "merged" },
-  { type: "issue", activity: "opened" },
-] as const satisfies {
-  type: WorkResource["type"];
-  activity: ResourceActivityType;
-}[];
-
-export function recentFacts(items: WorkItem[], now: number) {
-  const recent = items.flatMap(({ root, changeRequests }) =>
-    [root, ...changeRequests].flatMap(({ type, activities }) =>
-      activities
-        .filter(({ at }) => isRecent(at, now))
-        .map((activity) => ({ type, activity: activity.type }))
-    )
-  );
-
-  return headlineFacts.flatMap((fact) => {
-    const count = recent.filter(
-      ({ type, activity }) => type === fact.type && activity === fact.activity
-    ).length;
-
-    return count > 0 ? [{ ...fact, count }] : [];
-  });
 }

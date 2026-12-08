@@ -14,18 +14,13 @@ import {
 } from "@web/components/ui/empty";
 import { ItemGroup } from "@web/components/ui/item";
 import { Link as TextLink } from "@web/components/ui/link";
-import {
-  Page,
-  PageHeader,
-  PageLead,
-  PageSection,
-} from "@web/components/ui/page";
+import { Page, PageHeader, PageSection } from "@web/components/ui/page";
 import { useNow } from "@web/hooks/use-now";
 import { useSessionUser } from "@web/lib/auth/session";
 import { automationListQuery } from "@web/lib/automations/automation.queries";
 import type { SoftDeleteMetadata } from "@web/lib/db/collection";
 import { toastFailure } from "@web/lib/errors";
-import { CostSummary } from "@web/lib/metrics/metrics-summary";
+import { CostSummary, MetricsStrip } from "@web/lib/metrics/metrics-summary";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
 import { ProjectIcon } from "@web/lib/projects/project-icon";
@@ -41,8 +36,6 @@ import type { WorkItem } from "@web/lib/work-items/work-item.collection";
 import {
   changeRequestNoun,
   isRecent,
-  plural,
-  recentFacts,
   workItemTime,
 } from "@web/lib/work-items/work-item.presentation";
 import {
@@ -52,7 +45,7 @@ import {
 } from "@web/lib/work-items/work-item.queries";
 import { WorkItemsRouteSearch } from "@web/lib/work-items/work-item.route";
 import { GitPullRequestArrow, Trash2, Workflow } from "lucide-react";
-import { Fragment, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 const openPageSize = 10;
@@ -68,7 +61,7 @@ export const Route = createFileRoute("/projects/$projectId/")({
     ]),
   staticData: {
     description:
-      "Home of a project: what was opened and merged in the last 24 hours, the blocked tasks, the open and done work items, and the cost of the last 30 days by automation. A work item is an issue or a change request, with the change requests that agents opened for it and what people and agents did on them.",
+      "Home of a project: the cost, the executions, and the change requests and comments of its agents over the last 30 days, the blocked tasks, the open and done work items, and the cost by automation. A work item is an issue or a change request, with the change requests that agents opened for it and what people and agents did on them.",
   },
   component: ProjectHomePage,
 });
@@ -187,11 +180,10 @@ function ProjectWork({ projectId }: { projectId: string }) {
 
   return (
     <div className="grid gap-8">
-      {items.length > 0 ? (
-        <Headline items={items} noun={noun} now={now} />
-      ) : (
-        <NoWorkItems noun={noun} />
-      )}
+      <div className="max-w-3xl">
+        <MetricsStrip filters={{ projectId }} />
+      </div>
+      {items.length === 0 && <NoWorkItems noun={noun} />}
       <div
         className={
           selected
@@ -249,40 +241,6 @@ function ProjectWork({ projectId }: { projectId: string }) {
         <CostSummary filters={{ projectId }} groupBy="automationId" />
       </div>
     </div>
-  );
-}
-
-function Headline({
-  items,
-  noun,
-  now,
-}: {
-  items: WorkItem[];
-  noun: string;
-  now: number;
-}) {
-  const facts = recentFacts(items, now);
-
-  if (facts.length === 0) {
-    return (
-      <PageLead>Nothing was opened or merged in the last 24 hours.</PageLead>
-    );
-  }
-
-  return (
-    <PageLead>
-      In the last 24 hours,{" "}
-      {facts.map((fact, index) => (
-        <Fragment key={`${fact.type}:${fact.activity}`}>
-          {index > 0 && (index === facts.length - 1 ? " and " : ", ")}
-          <strong>
-            {plural(fact.count, fact.type === "issue" ? "issue" : noun)}
-          </strong>{" "}
-          {fact.count === 1 ? "was" : "were"} {fact.activity}
-        </Fragment>
-      ))}
-      .
-    </PageLead>
   );
 }
 

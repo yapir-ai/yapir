@@ -84,7 +84,7 @@ async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
   return { project, repository, agent, automation, blocked };
 }
 
-test("shows the work of the last 24 hours, the blocked work, the open and done work items, and the cost", async ({
+test("shows the metrics of the last 30 days, the blocked work, the open and done work items, and the cost by automation", async ({
   page,
   insert,
   clock,
@@ -211,14 +211,17 @@ test("shows the work of the last 24 hours, the blocked work, the open and done w
   await page.goto(`/projects/${project.id}`);
 
   await expect(page.getByRole("main")).toMatchAriaSnapshot(`
-    - paragraph:
-      - text: In the last 24 hours,
-      - strong: 2 merge requests
-      - text: were opened,
-      - strong: 1 merge request
-      - text: was merged and
-      - strong: 1 issue
-      - text: was opened.
+    - heading "Last 30 days" [level=2]
+    - link "View metrics"
+    - term: Cost
+    - definition: $1.25
+    - term: Executions
+    - definition: "3"
+    - term:
+      - text: Change requests
+    - definition: "1"
+    - term: Comments
+    - definition: "0"
     - heading "Needs attention" [level=2]
     - list "Needs attention":
       - /children: equal
