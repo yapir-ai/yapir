@@ -37,10 +37,13 @@ interface ToolPart {
 
 type TranscriptPart = ({ type: "text" | "reasoning" } & Excerpt) | ToolPart;
 
-const excerpt = (text: string, maxLength: number): Excerpt => ({
-  text: text.slice(0, maxLength),
-  omitted: Math.max(text.length - maxLength, 0),
-});
+const lonelyHighSurrogate = /[\uD800-\uDBFF]$/u;
+
+function excerpt(text: string, maxLength: number): Excerpt {
+  const kept = text.slice(0, maxLength).replace(lonelyHighSurrogate, "");
+
+  return { text: kept, omitted: text.length - kept.length };
+}
 
 function toolOutput(part: DynamicToolUIPart) {
   if (part.state === "output-available") {

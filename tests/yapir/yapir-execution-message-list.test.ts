@@ -115,3 +115,37 @@ test("a transcript read with tool outputs gives their excerpts", async ({
     ],
   });
 });
+
+test("a transcript excerpt never cuts a character in two", async ({
+  insert,
+  mcp,
+}) => {
+  const { execution } = await insertRunningExecution(insert, {
+    capabilities: [{ name: "yapir.tasks.read", unscoped: false }],
+  });
+
+  const message = await insert(executionMessageRow, {
+    executionId: execution.id,
+    message: {
+      id: "01960000-0000-7000-8000-000000001002",
+      role: "assistant",
+      parts: [{ type: "text", text: "😀".repeat(10) }],
+    },
+  });
+
+  expect(
+    await mcp.call(executionToken, "yapir_execution_message_list", {
+      maxPartLength: 5,
+    })
+  ).toEqual({
+    items: [
+      {
+        id: message.id,
+        executionId: execution.id,
+        createdAt: message.createdAt.toISOString(),
+        role: "assistant",
+        parts: [{ type: "text", text: "😀😀", omitted: 16 }],
+      },
+    ],
+  });
+});
