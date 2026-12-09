@@ -148,6 +148,11 @@ export const relations = defineRelations(schema, (r) => ({
         r.effectTable.externalId,
       ],
     }),
+    repository: r.one.repositoryTable({
+      from: r.resourceTable.repositoryId,
+      to: r.repositoryTable.id,
+      optional: false,
+    }),
   },
 }));
 

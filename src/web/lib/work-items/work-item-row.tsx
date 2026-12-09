@@ -16,7 +16,6 @@ import {
   executionStates,
 } from "@web/lib/executions/execution-state";
 import type { Execution } from "@web/lib/executions/execution.collection";
-import type { Repository } from "@web/lib/repositories/repository.collection";
 import { TaskState } from "@web/lib/tasks/task-state";
 import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
 import type { Task } from "@web/lib/tasks/task.presentation";
@@ -34,7 +33,6 @@ import {
 
 interface RowContext {
   projectId: string;
-  repositories: Repository[];
   selected: boolean;
 }
 
@@ -132,17 +130,12 @@ export function BlockedTaskRow({
 
 function WorkItemRow({
   projectId,
-  repositories,
   selected,
   item,
   actions,
   children,
 }: RowContext & { item: WorkItem; actions: ReactNode; children: ReactNode }) {
   const Icon = resourceIcons[item.root.type][item.root.state];
-
-  const repository = repositories.find(
-    ({ id }) => id === item.root.repositoryId
-  );
 
   return (
     <Item variant={selected ? "muted" : "default"} role="listitem">
@@ -162,7 +155,7 @@ function WorkItemRow({
         </ItemTitle>
         <ItemDescription>
           {workItemReferences(item)}
-          {repository && ` · ${repository.path}`}
+          {` · ${item.root.repository.path}`}
           {children}
         </ItemDescription>
       </ItemContent>

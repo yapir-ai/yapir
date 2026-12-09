@@ -45,6 +45,7 @@ export function workItemListOperation({
           orderBy: { createdAt: "asc", taskId: "asc" },
         },
         effect: { where: inProject },
+        repository: true,
       },
       orderBy: { createdAt: "asc", id: "asc" },
     });
