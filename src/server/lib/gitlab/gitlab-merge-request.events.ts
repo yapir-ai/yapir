@@ -4,6 +4,7 @@ import type { TriggerEventDefinition } from "@server/lib/events/event-definition
 import type { EventFilterService } from "@server/lib/events/event-filter.service";
 import { providerEvents } from "@server/lib/events/provider-events";
 import { gitHostEventCandidates } from "@server/lib/git/git-host-event-candidates";
+import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
 import { z } from "zod";
 
 import {
@@ -17,6 +18,8 @@ import {
   gitlabProvider,
   gitlabReference,
   gitlabResourcePresentation,
+  gitlabStateSchema,
+  gitlabStatusActivities,
   gitlabUserSchema,
 } from "./gitlab-event";
 
@@ -58,7 +61,7 @@ const pipelineSchema = z.object({
       title: z.string(),
       source_branch: z.string(),
       target_branch: z.string(),
-      state: z.string(),
+      state: gitlabStateSchema,
       url: z.string(),
     })
     .nullable(),
@@ -72,6 +75,13 @@ const pipelineSchema = z.object({
     })
   ),
 });
+
+const mergeRequestActivities = new Map<string, ResourceActivityType>([
+  ...gitlabStatusActivities,
+  ["approval", "approved"],
+  ["approved", "approved"],
+  ["merge", "merged"],
+]);
 
 // A Yapir agent opens a merge request with its tool, and pushes through the Git proxy.
 function authoredResource(
@@ -149,6 +159,8 @@ export function gitlabMergeRequestEvents({
         ),
         url: mergeRequest.url,
       }),
+      activity: ({ object_attributes: { action } }) =>
+        mergeRequestActivities.get(action),
     }),
     ...providerEvents({
       ...metadata,

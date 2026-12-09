@@ -8,6 +8,7 @@ import type {
   YapirAuthor,
 } from "@server/lib/events/event-definition";
 import { eventActor } from "@server/lib/events/provider-events";
+import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
 import { z } from "zod";
 
 export const githubProvider = { id: "github", label: "GitHub" };
@@ -38,7 +39,7 @@ export const githubIssueSchema = z.object({
   number: z.number(),
   title: z.string(),
   body: z.string().nullable(),
-  state: z.string(),
+  state: z.enum(["open", "closed"]),
   state_reason: z.string().nullish(),
   html_url: z.string(),
   user: githubUserSchema,
@@ -58,7 +59,7 @@ export const githubPullRequestSchema = z.object({
   number: z.number(),
   title: z.string(),
   body: z.string().nullable(),
-  state: z.string(),
+  state: z.enum(["open", "closed"]),
   draft: z.boolean().optional(),
   merged: z.boolean().nullish(),
   html_url: z.string(),
@@ -107,6 +108,12 @@ export const githubReviewCommentSchema = githubCommentSchema.extend({
 // The fields an edit changed, with their previous values.
 export const githubChangesSchema = z.record(z.string(), z.json()).optional();
 
+export const githubStatusActivities = new Map<string, ResourceActivityType>([
+  ["opened", "opened"],
+  ["closed", "closed"],
+  ["reopened", "reopened"],
+]);
+
 export function githubActions(name: string) {
   return emitterEventNames.flatMap((event) =>
     event.startsWith(`${name}.`) ? [event.slice(name.length + 1)] : []
@@ -142,14 +149,36 @@ export function githubResourcePresentation(resource: {
   };
 }
 
-export function githubEventResource(
+function githubEventResource(
   repository: z.infer<typeof githubRepositorySchema>,
-  issue: { number: number; title: string; html_url: string }
+  issue: { number: number; title: string; html_url: string },
+  tracked: EventResource["tracked"]
 ): EventResource {
   return {
     reference: githubIssueReference(repository.id, issue.number),
     presentation: githubResourcePresentation(issue),
+    tracked,
   };
+}
+
+export function githubIssueEventResource(
+  repository: z.infer<typeof githubRepositorySchema>,
+  issue: z.infer<typeof githubIssueSchema>
+) {
+  return githubEventResource(repository, issue, {
+    type: issue.pull_request ? "change_request" : "issue",
+    state: issue.pull_request?.merged_at ? "merged" : issue.state,
+  });
+}
+
+export function githubPullRequestEventResource(
+  repository: z.infer<typeof githubRepositorySchema>,
+  pullRequest: z.infer<typeof githubPullRequestSchema>
+) {
+  return githubEventResource(repository, pullRequest, {
+    type: "change_request",
+    state: pullRequest.merged_at ? "merged" : pullRequest.state,
+  });
 }
 
 // A delivery naming no issue or pull request concerns only itself.

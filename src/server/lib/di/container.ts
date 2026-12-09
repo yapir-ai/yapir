@@ -150,6 +150,7 @@ import { webhookListOperation } from "@server/lib/webhooks/webhook-list.operatio
 import { webhookRestoreOperation } from "@server/lib/webhooks/webhook-restore.operation";
 import { webhookUpdateOperation } from "@server/lib/webhooks/webhook-update.operation";
 import { webhookEvents } from "@server/lib/webhooks/webhook.event";
+import { workItemListOperation } from "@server/lib/work-items/work-item-list.operation";
 import { yapirCapabilities } from "@server/lib/yapir/yapir.capabilities";
 import { activity, workflowEngine } from "@workflow";
 import type { Resolver } from "awilix";
@@ -449,6 +450,7 @@ function createServices(
     taskPurgeOperation: asFunction(taskPurgeOperation),
     taskSessionInfoOperation: asFunction(taskSessionInfoOperation),
     taskSessionUpdateOperation: asFunction(taskSessionUpdateOperation),
+    workItemListOperation: asFunction(workItemListOperation),
     eventListOperation: asFunction(eventListOperation),
     eventCatalogListOperation: asFunction(eventCatalogListOperation),
     capabilityListOperation: asFunction(capabilityListOperation),

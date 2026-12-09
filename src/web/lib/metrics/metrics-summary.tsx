@@ -2,17 +2,20 @@ import { useDbClient, useLiveSuspenseQuery } from "@tanstack/react-db";
 import type { LiveQueryOptions } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@web/components/ui/button";
+import { ChartContainer } from "@web/components/ui/chart";
+import { PageSection } from "@web/components/ui/page";
 import { Stat, StatList } from "@web/components/ui/stat";
 import { SectionCard } from "@web/lib/metrics/section-card";
 import { changeRequestKinds, commentKinds } from "@web/lib/tasks/effect-kind";
 import { costLabel } from "@web/lib/tasks/task.presentation";
 import { Suspense } from "react";
+import { Area, AreaChart } from "recharts";
 
 import { MetricsChart } from "./metrics-chart";
 import { rankGroups } from "./metrics-dimension";
 import type { ExecutionMetricsDimension } from "./metrics-dimension";
 import type { ExecutionMetricsQuery } from "./metrics.collection";
-import { browserTimeZone } from "./metrics.presentation";
+import { browserTimeZone, windowPeriods } from "./metrics.presentation";
 import {
   effectMetricsQuery,
   executionMetricsQuery,
@@ -30,6 +33,53 @@ export function MetricsSummary({ filters }: { filters: MetricsFilters }) {
         <MetricsStats filters={filters} />
       </Suspense>
     </SectionCard>
+  );
+}
+
+export function MetricsStrip({ filters }: { filters: MetricsFilters }) {
+  return (
+    <PageSection
+      title="Last 30 days"
+      action={<MetricsLink filters={filters} />}
+    >
+      <Suspense>
+        <MetricsStats filters={filters} />
+      </Suspense>
+    </PageSection>
+  );
+}
+
+function CostSparkline({ filters }: { filters: MetricsFilters }) {
+  const { data: rows } = useLiveSuspenseQuery(
+    executionMetricsQuery(dailyMetrics(filters))
+  );
+
+  const data = windowPeriods("day").map((date) => ({
+    date,
+    cost: rows.find((row) => row.date === date)?.cost ?? 0,
+  }));
+
+  return (
+    <ChartContainer
+      config={{ cost: { label: "Cost", color: "var(--chart-1)" } }}
+      className="aspect-auto h-6 w-20"
+      initialDimension={{ width: 80, height: 24 }}
+    >
+      <AreaChart
+        accessibilityLayer={false}
+        data={data}
+        margin={{ top: 2, right: 0, bottom: 0, left: 0 }}
+      >
+        <Area
+          dataKey="cost"
+          type="monotone"
+          stroke="var(--color-cost)"
+          fill="var(--color-cost)"
+          fillOpacity={0.15}
+          isAnimationActive={false}
+        />
+      </AreaChart>
+    </ChartContainer>
   );
 }
 
@@ -58,7 +108,7 @@ const dailyMetrics = (filters: MetricsFilters): ExecutionMetricsQuery => ({
   timeZone: browserTimeZone,
 });
 
-export function usePreloadCostMetrics(
+function usePreloadCostMetrics(
   filters: MetricsFilters,
   groupBy: ExecutionMetricsDimension
 ) {
@@ -125,7 +175,10 @@ function MetricsLink({
 }
 
 function MetricsStats({ filters }: { filters: MetricsFilters }) {
-  usePreloadMetrics(effectMetricsQuery({ ...filters, groupBy: ["kind"] }));
+  usePreloadMetrics(
+    effectMetricsQuery({ ...filters, groupBy: ["kind"] }),
+    executionMetricsQuery(dailyMetrics(filters))
+  );
 
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 
@@ -140,7 +193,12 @@ function MetricsStats({ filters }: { filters: MetricsFilters }) {
 
   return (
     <StatList>
-      <Stat label="Cost">{costLabel(totals.cost)}</Stat>
+      <Stat label="Cost">
+        <div className="flex items-end gap-3">
+          {costLabel(totals.cost)}
+          <CostSparkline filters={filters} />
+        </div>
+      </Stat>
       <Stat label="Executions">{totals.executions}</Stat>
       <Stat
         label="Change requests"

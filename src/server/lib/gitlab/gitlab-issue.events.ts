@@ -17,6 +17,7 @@ import {
   gitlabProvider,
   gitlabReference,
   gitlabResourcePresentation,
+  gitlabStatusActivities,
   gitlabUserSchema,
 } from "./gitlab-event";
 
@@ -105,6 +106,8 @@ export function gitlabIssueEvents({
         resource: gitlabResourcePresentation("issue", issue, issue.url),
         url: issue.url,
       }),
+      activity: ({ object_attributes: { action } }) =>
+        gitlabStatusActivities.get(action),
     }),
     ...providerEvents({
       ...metadata,
@@ -141,6 +144,8 @@ export function gitlabIssueEvents({
         excerpt: note.note,
         url: note.url,
       }),
+      activity: ({ object_attributes: { action } }) =>
+        action === "create" ? "commented" : undefined,
     }),
   ];
 }

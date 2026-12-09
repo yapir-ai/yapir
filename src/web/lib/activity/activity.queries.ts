@@ -11,18 +11,17 @@ import { tasksCollection } from "@web/lib/tasks/task.collection";
 
 const activityListSize = 5;
 
-export function needsAttentionQuery(projectId?: string) {
+export function needsAttentionQuery() {
   return executionRowsQuery(
-    executionListCollection({ projectId, outcome: ["failed"], latest: "true" }),
-    activityListSize,
-    projectId
+    executionListCollection({ outcome: ["failed"], latest: "true" }),
+    activityListSize
   );
 }
 
-export function runningNowQuery(projectId?: string) {
+export function runningNowQuery(projectId?: string, size = activityListSize) {
   return executionRowsQuery(
     executionListCollection({ projectId, active: "true" }),
-    activityListSize,
+    size,
     projectId
   );
 }

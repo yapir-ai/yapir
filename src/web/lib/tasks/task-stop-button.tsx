@@ -6,10 +6,24 @@ import { toastError } from "@web/lib/errors";
 import { parseResponse } from "hono/client";
 import { CircleStop } from "lucide-react";
 import { useTransition } from "react";
+import type { ReactNode } from "react";
 
 import { refetchTask } from "./task-refresh";
 
-export function TaskStopButton({ taskId }: { taskId: string }) {
+const stopLabel = (
+  <>
+    <CircleStop data-icon="inline-start" />
+    Stop execution
+  </>
+);
+
+export function TaskStopButton({
+  taskId,
+  children = stopLabel,
+}: {
+  taskId: string;
+  children?: ReactNode;
+}) {
   const queryClient =
     useDbClient().requireDependency<QueryClient>("queryClient");
 
@@ -26,8 +40,7 @@ export function TaskStopButton({ taskId }: { taskId: string }) {
 
   return (
     <Button variant="outline" size="sm" disabled={isPending} onClick={stop}>
-      <CircleStop data-icon="inline-start" />
-      Stop execution
+      {children}
     </Button>
   );
 }

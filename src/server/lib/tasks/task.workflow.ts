@@ -39,6 +39,10 @@ export class Task extends Workflow {
   }
 
   stop(stoppedById: string) {
+    if (this.state === "blocked") {
+      this.become("stopped");
+    }
+
     this.execution?.stop(stoppedById);
   }
 

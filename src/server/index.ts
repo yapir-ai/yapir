@@ -37,6 +37,7 @@ import { capabilityRoutes } from "./lib/tools/capability.routes";
 import { userRoutes } from "./lib/users/user.routes";
 import { webhookDeliveryRoutes } from "./lib/webhooks/webhook-delivery.routes";
 import { webhookRoutes } from "./lib/webhooks/webhook.routes";
+import { workItemRoutes } from "./lib/work-items/work-item.routes";
 
 const authenticatedRoutes = hono()
   .use(authenticatedMiddleware)
@@ -61,6 +62,7 @@ const authenticatedRoutes = hono()
   .route("/capabilities", capabilityRoutes)
   .route("/dispatchers", dispatcherRoutes)
   .route("/tasks", taskRoutes)
+  .route("/work-items", workItemRoutes)
   .route("/executions", executionRoutes)
   .route("/execution-messages", executionMessageRoutes)
   .route("/metrics", metricsRoutes);

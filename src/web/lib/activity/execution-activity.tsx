@@ -31,9 +31,9 @@ import type { ReactNode } from "react";
 
 import { needsAttentionQuery, runningNowQuery } from "./activity.queries";
 
-export function ExecutionActivity({ projectId }: { projectId?: string }) {
-  const { data: running } = useLiveSuspenseQuery(runningNowQuery(projectId));
-  const { data: failed } = useLiveSuspenseQuery(needsAttentionQuery(projectId));
+export function ExecutionActivity() {
+  const { data: running } = useLiveSuspenseQuery(runningNowQuery());
+  const { data: failed } = useLiveSuspenseQuery(needsAttentionQuery());
 
   if (running.length === 0 && failed.length === 0) {
     return (
@@ -60,12 +60,7 @@ export function ExecutionActivity({ projectId }: { projectId?: string }) {
                     role="listitem"
                     className="flex items-center gap-2"
                   >
-                    <TaskItem
-                      task={task}
-                      agent={agent}
-                      project={project}
-                      showProject={!projectId}
-                    >
+                    <TaskItem task={task} agent={agent} project={project}>
                       <RunningState execution={execution} />
                     </TaskItem>
                     <StopAction execution={execution} projectId={project.id} />
@@ -88,7 +83,6 @@ export function ExecutionActivity({ projectId }: { projectId?: string }) {
                       task={task}
                       agent={agent}
                       project={project}
-                      showProject={!projectId}
                       detail={execution.error?.split("\n")[0]}
                     >
                       <FailedState execution={execution} />
@@ -107,14 +101,12 @@ function TaskItem({
   task,
   agent,
   project,
-  showProject,
   detail,
   children,
 }: {
   task: Task;
   agent: Pick<AgentResponseDto, "id" | "name">;
   project: Pick<Project, "id" | "name">;
-  showProject: boolean;
   detail?: string;
   children: ReactNode;
 }) {
@@ -136,19 +128,15 @@ function TaskItem({
           <Link to="/agents/$agentId" params={{ agentId: agent.id }}>
             {agent.name}
           </Link>
-          {showProject && (
-            <>
-              {" in "}
-              <Link
-                to="/projects/$projectId"
-                params={{ projectId: project.id }}
-                className="inline-flex items-center gap-1 align-bottom"
-              >
-                <ProjectIcon project={project} size="2xs" />
-                {project.name}
-              </Link>
-            </>
-          )}
+          {" in "}
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: project.id }}
+            className="inline-flex items-center gap-1 align-bottom"
+          >
+            <ProjectIcon project={project} size="2xs" />
+            {project.name}
+          </Link>
           {detail && ` · ${detail}`}
         </ItemDescription>
       </ItemContent>
