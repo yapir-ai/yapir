@@ -1,9 +1,5 @@
 import type { Db } from "@server/lib/db";
-import {
-  repositoryTable,
-  resourceActivityTable,
-  resourceTable,
-} from "@server/lib/db/schema";
+import { resourceActivityTable, resourceTable } from "@server/lib/db/schema";
 import type { ResourceActivitySelect } from "@server/lib/db/schema";
 import type { PreparedEvent } from "@server/lib/events/event-definition";
 import { and, eq, lt, lte, notExists } from "drizzle-orm";
@@ -25,22 +21,19 @@ export async function observeResources(
   event: PreparedEvent,
   activity: Activity | undefined
 ) {
+  const repository = await db.query.repositoryTable.findFirst({
+    columns: { id: true },
+    where: { host: event.source.host, externalId: event.source.externalId },
+  });
+
+  if (!repository) {
+    return;
+  }
+
+  const superseded = activity && stateChanges.has(activity.type) ? lte : lt;
+
   for (const { reference, presentation, tracked } of event.resources) {
     if (!tracked) {
-      continue;
-    }
-
-    const [repository] = await db
-      .select({ id: repositoryTable.id })
-      .from(repositoryTable)
-      .where(
-        and(
-          eq(repositoryTable.host, event.source.host),
-          eq(repositoryTable.externalId, event.source.externalId)
-        )
-      );
-
-    if (!repository) {
       continue;
     }
 
@@ -62,10 +55,7 @@ export async function observeResources(
         ],
         set: { ...tracked, presentation },
         setWhere: and(
-          (activity && stateChanges.has(activity.type) ? lte : lt)(
-            resourceTable.updatedAt,
-            tracked.updatedAt
-          ),
+          superseded(resourceTable.updatedAt, tracked.updatedAt),
           notExists(
             db
               .select({ id: resourceActivityTable.id })
