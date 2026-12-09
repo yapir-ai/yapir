@@ -19,6 +19,7 @@ export function tasksCollection({ projectId, search, state }: TaskListScope) {
   return collection(`tasks:${JSON.stringify(scope)}`, {
     queryKey: ["tasks", ...scope],
     syncMode: "on-demand",
+    refetchInterval: 15_000,
     autoIndex: "eager",
     defaultIndexType: BTreeIndex,
     queryFn: async ({ signal, meta }) =>
