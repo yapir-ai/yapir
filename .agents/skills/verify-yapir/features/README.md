@@ -22,7 +22,7 @@ This folder is the maintained source for the verification of the user-facing beh
 - Start each recipe from the baseline, plus the preconditions of the recipe.
 - The recipes use the shell variables `R=<instance ID>` and `C="bun instance cli $R"`. Set them first.
 - A `snapshot` right after a `goto` can show an empty page while it loads. Snapshot again until the page shows its content. If execution containers start or stop during a `goto`, Chromium can abort module fetches with `net::ERR_NETWORK_CHANGED` and show a blank page: run `bun instance browser $R reload`, then snapshot again.
-- Target elements by ARIA role and accessible name: `role=<role>[name="<name>"]`.
+- Target elements by ARIA role and accessible name: `role=<role>[name="<name>"]`. A quoted name matches the full name only: use a regex, such as `name=/^Anthropic/`, for a part of the name.
 - Comboboxes open on a click. Type to filter the options, then click the option.
 - Leave an edited form with its submit button, or click **Cancel** and then **Discard changes** in the `Discard unsaved changes?` dialog. A `goto` from an edited form opens a `beforeunload` dialog: run `bun instance browser $R dialog-accept`.
 - Read IDs from the URL that a click prints (`Page URL`) or from the CLI output.
@@ -45,7 +45,7 @@ Each feature file starts with an H1 title and one paragraph on the user-visible 
 
 ## Features
 
-- [Projects](./projects.md): create, edit, delete and restore a project, from the UI and the CLI.
+- [Projects](./projects.md): create, edit, delete and restore a project, from the UI and the CLI, and read its home.
 - [Model providers](./model-providers.md): add, edit, delete and restore a model provider from the catalog.
 - [Agents](./agents.md): create, edit, delete and restore an agent with a harness, a model provider and a model.
 - [Automations](./automations.md): create, edit, enable, delete and restore an automation of an agent in a project.

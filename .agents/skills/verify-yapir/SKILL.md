@@ -39,7 +39,7 @@ Run it first when anything looks wrong. It is read-only:
 bun instance doctor <id>
 ```
 
-Each line is `ok` or `FAIL`. It checks that the process group lives, serves this checkout and owns the port, that the API, the browser session and the CLI API key work, that the runner image is built and that a container reaches the server. Exit code `1` means: do not drive this instance. Read `/tmp/yapir-instances/<id>/vite.log`, then run `down` and `up` again.
+It checks that the process group lives, serves this checkout and owns the port, that the API, the browser session and the CLI API key work, that the runner image is built and that a container reaches the server. Each check line is `ok` or `FAIL`. The last line, `info`, gives the commit that the instance launched at. Exit code `1` means: do not drive this instance. Read `/tmp/yapir-instances/<id>/vite.log`, then run `down` and `up` again.
 
 The dev server builds the runner image `yapir-runner:local-<port>` from `src/server/Dockerfile` when it starts. The first build on a machine takes some minutes, and `local runner image built` fails until it ends: wait, and run `doctor` again. Later builds come from the Docker cache.
 
