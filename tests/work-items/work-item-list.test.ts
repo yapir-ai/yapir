@@ -29,6 +29,13 @@ async function insertTask(insert: ReturnType<typeof inserter>) {
   return { project, repository, agent, automation, task, execution };
 }
 
+const playground = {
+  id: "01960000-0000-7000-8000-000000000201",
+  provider: "github",
+  host: "github.com",
+  path: "yapir-ai/playground",
+};
+
 const alice = { name: "Alice" };
 const bob = { name: "Bob" };
 const bot = { name: "yapir-bot[bot]" };
@@ -150,7 +157,7 @@ test("lists an issue with the change request that an agent opened for it, and wh
           id: issue.id,
           type: "issue",
           state: "closed",
-          repositoryId: repository.id,
+          repository: playground,
           label: "#1",
           title: "Export the report",
           url: "https://github.com/yapir-ai/playground/issues/1",
@@ -164,7 +171,7 @@ test("lists an issue with the change request that an agent opened for it, and wh
             id: changeRequest.id,
             type: "change_request",
             state: "merged",
-            repositoryId: repository.id,
+            repository: playground,
             label: "#2",
             title: "Add the report export",
             url: "https://github.com/yapir-ai/playground/pull/2",
@@ -231,7 +238,7 @@ test("lists a change request whose task is associated with no issue as a work it
           id: changeRequest.id,
           type: "change_request",
           state: "open",
-          repositoryId: repository.id,
+          repository: playground,
           label: "#2",
           activities: [
             {

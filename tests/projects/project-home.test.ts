@@ -1,4 +1,8 @@
-import { resourceTable, taskTable } from "@server/lib/db/schema";
+import {
+  projectRepositoryTable,
+  resourceTable,
+  taskTable,
+} from "@server/lib/db/schema";
 import type { AutomationSelect, TaskSelect } from "@server/lib/db/schema";
 import { hashSecret } from "@server/lib/executions/execution-secret";
 import { agentRow } from "@test/kit/factories/agent";
@@ -379,6 +383,33 @@ test("opening a blocked work item shows its history and the full error of its ta
         - button "Dismiss"
         - code: 401 from the model provider The agent stopped.
   `);
+});
+
+test("keeps the repository of a work item after the repository leaves the project", async ({
+  page,
+  db,
+  insert,
+  clock,
+}) => {
+  const { project } = await insertBlockedTask(insert, {}, { state: "idle" });
+
+  await db.delete(projectRepositoryTable);
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+
+  await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
+    - listitem:
+      - paragraph: "!3 · acme/shop · Opened by Alice"
+  `);
+
+  await page.getByRole("link", { name: "Apply promo codes" }).click();
+
+  await expect(
+    page
+      .getByRole("region", { name: "Apply promo codes" })
+      .getByTitle("gitlab.com · !3")
+  ).toBeVisible();
 });
 
 test("shows the work of a project whose automations were deleted", async ({
