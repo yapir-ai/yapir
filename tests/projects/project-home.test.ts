@@ -1,4 +1,5 @@
-import type { AutomationSelect } from "@server/lib/db/schema";
+import { resourceTable, taskTable } from "@server/lib/db/schema";
+import type { AutomationSelect, TaskSelect } from "@server/lib/db/schema";
 import { hashSecret } from "@server/lib/executions/execution-secret";
 import { agentRow } from "@test/kit/factories/agent";
 import { automationRow } from "@test/kit/factories/automation";
@@ -14,12 +15,14 @@ import { taskRow } from "@test/kit/factories/task";
 import { taskAssociationRow } from "@test/kit/factories/task-association";
 import type { inserter } from "@test/kit/insert";
 import { expect, test } from "@test/kit/test";
+import { eq } from "drizzle-orm";
 
 const gitlab = { integration: "gitlab", host: "gitlab.com" };
 
 async function insertBlockedTask(
   insert: ReturnType<typeof inserter>,
-  automationOverride: Partial<AutomationSelect> = {}
+  automationOverride: Partial<AutomationSelect> = {},
+  taskOverride: Partial<TaskSelect> = {}
 ) {
   const project = await insert(projectRow);
 
@@ -48,6 +51,7 @@ async function insertBlockedTask(
     state: "blocked",
     consecutiveFailures: 3,
     stateChangedAt: new Date("2026-09-01T08:00:00Z"),
+    ...taskOverride,
   });
 
   await insert(executionRow, {
@@ -244,6 +248,78 @@ test("shows the metrics of the last 30 days, the blocked work, and the open and 
         - link "Export the report"
         - paragraph: "#1 → !2 · acme/shop · Merged by Bob"
         - time: 2 hr. ago
+  `);
+});
+
+test("shows a new activity of a work item without a reload", async ({
+  page,
+  db,
+  insert,
+  clock,
+}) => {
+  const { project } = await insertBlockedTask(insert, {}, { state: "idle" });
+
+  await page.clock.install({ time: clock.now });
+  await page.goto(`/projects/${project.id}`);
+
+  await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
+    - listitem:
+      - paragraph: "!3 · acme/shop · Opened by Alice"
+  `);
+
+  const [promo] = await db.query.resourceTable.findMany();
+
+  await db
+    .update(resourceTable)
+    .set({ state: "merged" })
+    .where(eq(resourceTable.id, promo.id));
+
+  await insert(resourceActivityRow, {
+    id: "01960000-0000-7000-8000-000000000924",
+    resourceId: promo.id,
+    eventId: "gitlab:gitlab.com:delivery-5",
+    type: "merged",
+    actor: { name: "Bob" },
+    at: clock.now,
+  });
+
+  await page.clock.runFor(15_000);
+
+  await expect(page.getByRole("list", { name: "Done" })).toMatchAriaSnapshot(`
+    - listitem:
+      - paragraph: "!3 · acme/shop · Merged by Bob"
+  `);
+});
+
+test("shows a task that became blocked without a reload", async ({
+  page,
+  db,
+  insert,
+  clock,
+}) => {
+  const { project, blocked } = await insertBlockedTask(
+    insert,
+    {},
+    { state: "idle" }
+  );
+
+  await page.clock.install({ time: clock.now });
+  await page.goto(`/projects/${project.id}`);
+
+  await expect(page.getByRole("heading", { name: "Open" })).toBeVisible();
+
+  await db
+    .update(taskTable)
+    .set({ state: "blocked", stateChangedAt: clock.now })
+    .where(eq(taskTable.id, blocked.id));
+
+  await page.clock.runFor(15_000);
+
+  await expect(page.getByRole("list", { name: "Needs attention" }))
+    .toMatchAriaSnapshot(`
+    - listitem:
+      - link "Apply promo codes"
+      - paragraph: "!3 · acme/shop · Reviewer failed · 401 from the model provider"
   `);
 });
 
