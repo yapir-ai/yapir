@@ -84,22 +84,10 @@ function ProjectHomePage() {
       {project.deletedAt ? (
         <DeletedProject projectId={projectId} />
       ) : (
-        <ProjectContent projectId={projectId} />
+        <ProjectWork projectId={projectId} />
       )}
     </Page>
   );
-}
-
-function ProjectContent({ projectId }: { projectId: string }) {
-  const { data: automations } = useLiveSuspenseQuery(
-    automationListQuery(projectId)
-  );
-
-  if (automations.length === 0) {
-    return <NoAutomations projectId={projectId} />;
-  }
-
-  return <ProjectWork projectId={projectId} />;
 }
 
 function ProjectRepositories({ projectId }: { projectId: string }) {
@@ -127,6 +115,11 @@ function ProjectRepositories({ projectId }: { projectId: string }) {
 function ProjectWork({ projectId }: { projectId: string }) {
   const { item: selectedId } = Route.useSearch();
   const now = useNow(false);
+
+  const { data: automations } = useLiveSuspenseQuery(
+    automationListQuery(projectId)
+  );
+
   const { data: items } = useLiveSuspenseQuery(workItemListQuery(projectId));
 
   const { data: blocked } = useLiveSuspenseQuery(
@@ -142,6 +135,11 @@ function ProjectWork({ projectId }: { projectId: string }) {
   );
 
   const canWrite = useProjectAccess("write", projectId);
+
+  if (automations.length === 0 && items.length === 0 && blocked.length === 0) {
+    return <NoAutomations projectId={projectId} />;
+  }
+
   const selected = items.find(({ id }) => id === selectedId);
 
   const itemsByTask = new Map(
