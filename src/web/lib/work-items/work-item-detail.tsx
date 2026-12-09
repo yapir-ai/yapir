@@ -22,7 +22,6 @@ import {
 } from "@web/components/ui/timeline";
 import { AgentIcon } from "@web/lib/agents/agent-icon";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
-import type { Repository } from "@web/lib/repositories/repository.collection";
 import { TaskResource } from "@web/lib/tasks/task-resource";
 import { TaskState } from "@web/lib/tasks/task-state";
 import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
@@ -42,11 +41,9 @@ import { workItemTaskListQuery } from "./work-item.queries";
 export function WorkItemDetail({
   projectId,
   item,
-  repositories,
 }: {
   projectId: string;
   item: WorkItem;
-  repositories: Repository[];
 }) {
   const Icon = resourceIcons[item.root.type][item.root.state];
   const facts = workItemFacts(item);
@@ -63,22 +60,16 @@ export function WorkItemDetail({
               <Icon aria-hidden="true" />
               {resourceStates[item.root.state]}
             </Status>
-            {[item.root, ...item.changeRequests].map((resource) => {
-              const repository = repositories.find(
-                ({ id }) => id === resource.repositoryId
-              );
-
-              return (
-                <TaskResource
-                  key={resource.id}
-                  provider={repository?.provider ?? ""}
-                  host={repository?.host ?? ""}
-                  label={resource.label}
-                  url={resource.url}
-                  variant="muted"
-                />
-              );
-            })}
+            {[item.root, ...item.changeRequests].map((resource) => (
+              <TaskResource
+                key={resource.id}
+                provider={resource.repository.provider}
+                host={resource.repository.host}
+                label={resource.label}
+                url={resource.url}
+                variant="muted"
+              />
+            ))}
           </div>
         </CardDescription>
         <CardAction>

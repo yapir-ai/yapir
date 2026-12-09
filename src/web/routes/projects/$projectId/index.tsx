@@ -130,10 +130,6 @@ function ProjectWork({ projectId }: { projectId: string }) {
     runningNowQuery(projectId, paginationMaxLimit)
   );
 
-  const { data: repositories } = useLiveSuspenseQuery(
-    projectRepositoryListQuery(projectId)
-  );
-
   const canWrite = useProjectAccess("write", projectId);
 
   if (automations.length === 0 && items.length === 0 && blocked.length === 0) {
@@ -171,7 +167,6 @@ function ProjectWork({ projectId }: { projectId: string }) {
     <WorkItemActivityRow
       key={item.id}
       projectId={projectId}
-      repositories={repositories}
       selected={item === selected}
       item={item}
       active={item.taskIds
@@ -201,7 +196,6 @@ function ProjectWork({ projectId }: { projectId: string }) {
                   <BlockedTaskRow
                     key={row.task.id}
                     projectId={projectId}
-                    repositories={repositories}
                     selected={row.item !== undefined && row.item === selected}
                     canWrite={canWrite}
                     {...row}
@@ -229,11 +223,7 @@ function ProjectWork({ projectId }: { projectId: string }) {
         </div>
         {selected && (
           <aside className="sticky top-4">
-            <WorkItemDetail
-              projectId={projectId}
-              item={selected}
-              repositories={repositories}
-            />
+            <WorkItemDetail projectId={projectId} item={selected} />
           </aside>
         )}
       </div>

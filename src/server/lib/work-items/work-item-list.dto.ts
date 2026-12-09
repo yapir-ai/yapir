@@ -1,10 +1,12 @@
 import type {
+  RepositorySelect,
   ResourceActivitySelect,
   ResourceSelect,
   effectTable,
   taskAssociationTable,
 } from "@server/lib/db/schema";
 import { PaginationRequest } from "@server/lib/pagination/pagination.dto";
+import { toResponseDto as toRepositoryResponseDto } from "@server/lib/repositories/repository.dto";
 import { z } from "zod";
 
 export const WorkItemListRequest = PaginationRequest.extend({
@@ -22,6 +24,7 @@ export type WorkResourceRow = ResourceSelect & {
   activities: WorkActivity[];
   associations: Pick<typeof taskAssociationTable.$inferSelect, "taskId">[];
   effect: typeof effectTable.$inferSelect | null;
+  repository: RepositorySelect;
 };
 
 export interface WorkItemGroup {
@@ -58,7 +61,7 @@ function toWorkResource(resource: WorkResourceRow) {
     id: resource.id,
     type: resource.type,
     state: resource.state,
-    repositoryId: resource.repositoryId,
+    repository: toRepositoryResponseDto(resource.repository),
     label,
     title,
     url,
