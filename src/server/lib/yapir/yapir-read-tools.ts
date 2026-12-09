@@ -5,6 +5,8 @@ import { AutomationListRequest } from "@server/lib/automations/automation-list.d
 import { automationListOperation } from "@server/lib/automations/automation-list.operation";
 import type { Clock } from "@server/lib/clock/clock";
 import type { Db } from "@server/lib/db";
+import { EventCatalogInfoParams } from "@server/lib/events/event-catalog-info.dto";
+import { eventCatalogInfoOperation } from "@server/lib/events/event-catalog-info.operation";
 import { eventCatalogListOperation } from "@server/lib/events/event-catalog-list.operation";
 import type {
   EventRegistry,
@@ -213,11 +215,19 @@ export const configurationReadTools = {
       await projectListOperation(services).execute(request),
   }),
   eventCatalogList: readTool({
-    description: `List the event types triggers can select: label, payload JSON Schema, and the capabilities an automation gets with a trigger on it. ${celContextDescription}`,
+    description:
+      "List the event types triggers can select: label and the capabilities an automation gets with a trigger on it, without the payload JSON Schema. Then read the schema of only the types you need with the event catalog Info tool.",
     inputSchema: z.object({}),
     scoped: catalog,
     execute: async (services) =>
       await eventCatalogListOperation(services).execute(),
+  }),
+  eventCatalogInfo: readTool({
+    description: `Read an event type of the event catalog, with its payload JSON Schema. List the event types first. ${celContextDescription}`,
+    inputSchema: EventCatalogInfoParams,
+    scoped: catalog,
+    execute: async (services, request) =>
+      await eventCatalogInfoOperation(services).execute(request),
   }),
   capabilityList: readTool({
     description: "List the tool capabilities an automation can grant.",

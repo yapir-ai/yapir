@@ -50,6 +50,7 @@ import { effectListOperation } from "@server/lib/effects/effect-list.operation";
 import { effectService } from "@server/lib/effects/effect.service";
 import { apiEnvSchema } from "@server/lib/env";
 import type { ApiEnv } from "@server/lib/env";
+import { eventCatalogInfoOperation } from "@server/lib/events/event-catalog-info.operation";
 import { eventCatalogListOperation } from "@server/lib/events/event-catalog-list.operation";
 import type {
   EventRegistry,
@@ -425,6 +426,7 @@ function createServices(
     workItemListOperation: asFunction(workItemListOperation),
     eventListOperation: asFunction(eventListOperation),
     eventCatalogListOperation: asFunction(eventCatalogListOperation),
+    eventCatalogInfoOperation: asFunction(eventCatalogInfoOperation),
     capabilityListOperation: asFunction(capabilityListOperation),
     effectListOperation: asFunction(effectListOperation),
     projectListOperation: asFunction(projectListOperation),

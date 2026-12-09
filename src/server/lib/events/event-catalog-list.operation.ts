@@ -1,5 +1,4 @@
-import { z } from "zod";
-
+import { toResponseDto } from "./event-catalog.dto";
 import type { TriggerEventRegistry } from "./event-definition";
 
 export function eventCatalogListOperation({
@@ -8,16 +7,7 @@ export function eventCatalogListOperation({
   triggerEventRegistry: Promise<TriggerEventRegistry>;
 }) {
   async function execute() {
-    return [...(await triggerEventRegistry).values()].map((definition) => ({
-      type: definition.type,
-      provider: definition.provider,
-      resource: definition.resource,
-      label: definition.label,
-      schema: z.toJSONSchema(definition.schema),
-      capabilities: definition.capabilities,
-      gitHost: definition.gitHost,
-      webhookId: definition.webhookId,
-    }));
+    return [...(await triggerEventRegistry).values()].map(toResponseDto);
   }
 
   return { execute };

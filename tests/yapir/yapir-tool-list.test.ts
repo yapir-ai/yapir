@@ -19,6 +19,7 @@ const configurationTools = [
   "yapir_skill_list",
   "yapir_project_list",
   "yapir_event_catalog_list",
+  "yapir_event_catalog_info",
   "yapir_capability_list",
 ];
 

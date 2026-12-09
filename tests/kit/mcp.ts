@@ -8,6 +8,7 @@ import { z } from "zod";
 // A Yapir tool returns its JSON result as one text.
 const ToolResult = z.object({
   content: z.tuple([z.object({ type: z.literal("text"), text: z.string() })]),
+  isError: z.boolean().optional(),
 });
 
 // The MCP server of the executions, as an agent sees it with its execution token.
@@ -46,7 +47,12 @@ export function mcp(baseURL: string) {
     return await withClient(token, async (client) => {
       const {
         content: [{ text }],
+        isError,
       } = ToolResult.parse(await client.callTool({ name, arguments: input }));
+
+      if (isError) {
+        throw new Error(text);
+      }
 
       return z.json().parse(JSON.parse(text));
     });
