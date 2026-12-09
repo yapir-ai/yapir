@@ -29,7 +29,6 @@ test("an execution that no runner claimed in time fails, and the task retries it
   });
 
   const unclaimed = await insert(executionRow, {
-    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     leaseExpiresAt: new Date(clock.now.getTime() - 1000),
@@ -97,7 +96,6 @@ test("an expiry that waits for a pull leaves the execution that the pull renewed
   });
 
   const running = await insert(executionRow, {
-    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),

@@ -345,7 +345,6 @@ test("an event on a busy task waits in its inbox", async ({
   });
 
   const running = await insert(executionRow, {
-    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),

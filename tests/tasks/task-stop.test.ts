@@ -42,7 +42,6 @@ async function insertTask(
   });
 
   const execution = await insert(executionRow, {
-    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),
