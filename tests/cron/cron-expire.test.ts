@@ -6,8 +6,6 @@ import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
 import { taskRow } from "@test/kit/factories/task";
 import { taskEventRow } from "@test/kit/factories/task-event";
-import { workflowRow } from "@test/kit/factories/workflow";
-import { executionWorkflow, taskWorkflow } from "@test/kit/lifecycle";
 import { holdRowLock, waitForLockWaiters } from "@test/kit/lock";
 import { expect, test } from "@test/kit/test";
 
@@ -25,16 +23,12 @@ test("an execution that no runner claimed in time fails, and the task retries it
     projectId: project.id,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "queued",
-    activeExecutionId: executionId,
   });
 
   const unclaimed = await insert(executionRow, {
-    id: executionId,
     taskId: task.id,
     outcome: null,
     leaseExpiresAt: new Date(clock.now.getTime() - 1000),
@@ -44,11 +38,6 @@ test("an execution that no runner claimed in time fails, and the task retries it
   });
 
   const pending = await insert(taskEventRow, { taskId: task.id });
-
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(unclaimed, [pending]),
-  ]);
 
   await clock.tick();
 
@@ -79,7 +68,6 @@ test("an execution that no runner claimed in time fails, and the task retries it
   expect(await db.query.taskTable.findMany()).toEqual([
     {
       ...task,
-      activeExecutionId: executions[1]!.id,
       consecutiveFailures: 1,
     },
   ]);
@@ -102,16 +90,12 @@ test("an expiry that waits for a pull leaves the execution that the pull renewed
     projectId: project.id,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000702";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: executionId,
   });
 
   const running = await insert(executionRow, {
-    id: executionId,
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret("execution-token"),
@@ -120,12 +104,7 @@ test("an expiry that waits for a pull leaves the execution that the pull renewed
     endedAt: null,
   });
 
-  await insert(workflowRow, [
-    taskWorkflow(task, automation),
-    executionWorkflow(running),
-  ]);
-
-  const release = await holdRowLock(db, "workflow", task.id);
+  const release = await holdRowLock(db, "task", task.id);
 
   const pull = request.post("/api/runner/pull", {
     headers: { authorization: "Bearer execution-token" },

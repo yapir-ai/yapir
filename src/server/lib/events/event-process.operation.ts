@@ -1,7 +1,7 @@
 import type { Clock } from "@server/lib/clock/clock";
 import type { Db } from "@server/lib/db";
 import { observeResources } from "@server/lib/resources/resource-observe";
-import type { TaskLifecycle } from "@server/lib/tasks/task-lifecycle";
+import type { TaskLifecycle } from "@server/lib/tasks/task.lifecycle";
 import type { TaskService } from "@server/lib/tasks/task.service";
 
 import type {

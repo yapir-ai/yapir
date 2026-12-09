@@ -34,16 +34,12 @@ export async function insertRunningExecution(
     capabilities,
   });
 
-  const executionId = "01960000-0000-7000-8000-000000000701";
-
   const task = await insert(taskRow, {
     automationId: automation.id,
     state: "running",
-    activeExecutionId: executionId,
   });
 
   const execution = await insert(executionRow, {
-    id: executionId,
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret(executionToken),

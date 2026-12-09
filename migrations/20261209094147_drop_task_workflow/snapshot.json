@@ -1,0 +1,113 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "18018d05-c127-4cfa-b2cf-da7349ddcea4",
+  "prevIds": ["697cf372-1018-457e-a537-14f9cb20776b"],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "workflow"],
+      "writes": [
+        "s|tbl|public.workflow",
+        "n|tbl|public.workflow",
+        "e|tbl|public.workflow",
+        "n|rel|public.workflow",
+        "n|type|public.workflow"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": ["table", "public", "task"],
+      "writes": [
+        "s|ck|public.task.task_active_attempt",
+        "n|ck|public.task.task_active_attempt",
+        "e|ck|public.task.task_active_attempt",
+        "n|con|public.task.task_active_attempt"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "e|col|public.task.state",
+        "e|col|public.task.active_execution_id"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "task", "active_execution_id"],
+      "writes": [
+        "s|col|public.task.active_execution_id",
+        "n|col|public.task.active_execution_id",
+        "e|col|public.task.active_execution_id"
+      ],
+      "reads": ["n|tbl|public.task", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"workflow\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"task\",\"active_execution_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"type\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"root_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"parent_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"fields\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"journal\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"result\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"wake_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"workflow\",\"created_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"workflow_root_id_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"workflow_wake_at_index\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"workflow\",\"workflow_root_id_workflow_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"workflow\",\"workflow_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"task\",\"task_active_attempt\"]"
+    }
+  ]
+}

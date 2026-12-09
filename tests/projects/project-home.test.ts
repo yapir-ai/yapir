@@ -11,9 +11,7 @@ import { resourceRow } from "@test/kit/factories/resource";
 import { resourceActivityRow } from "@test/kit/factories/resource-activity";
 import { taskRow } from "@test/kit/factories/task";
 import { taskAssociationRow } from "@test/kit/factories/task-association";
-import { workflowRow } from "@test/kit/factories/workflow";
 import type { inserter } from "@test/kit/insert";
-import { taskWorkflow } from "@test/kit/lifecycle";
 import { expect, test } from "@test/kit/test";
 
 const gitlab = { integration: "gitlab", host: "gitlab.com" };
@@ -53,8 +51,6 @@ async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
     agentId: agent.id,
     error: "401 from the model provider\nThe agent stopped.",
   });
-
-  await insert(workflowRow, taskWorkflow(blocked, automation));
 
   const promo = await insert(resourceRow, {
     ...gitlab,
@@ -168,7 +164,6 @@ test("shows the metrics of the last 30 days, the blocked work, and the open and 
     id: "01960000-0000-7000-8000-000000000603",
     automationId: automation.id,
     state: "running",
-    activeExecutionId: "01960000-0000-7000-8000-000000000703",
   });
 
   await insert(executionRow, {

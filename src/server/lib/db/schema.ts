@@ -460,20 +460,12 @@ export const taskTable = pgTable(
       .references(() => automationTable.id),
     state: taskStateEnum().notNull(),
     consecutiveFailures: integer("consecutive_failures").notNull().default(0),
-    // No foreign key: it would close a cycle with execution.task_id.
-    activeExecutionId: uuid("active_execution_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     stateChangedAt: timestamp("state_changed_at", {
       withTimezone: true,
     }).notNull(),
   },
-  (table) => [
-    unique().on(table.id, table.automationId),
-    check(
-      "task_active_attempt",
-      sql`(${table.state} in ('queued', 'running')) = (${table.activeExecutionId} is not null)`
-    ),
-  ]
+  (table) => [unique().on(table.id, table.automationId)]
 );
 
 export type TaskSelect = typeof taskTable.$inferSelect;
@@ -684,5 +676,3 @@ export const resourceActivityTable = pgTable(
 );
 
 export type ResourceActivitySelect = typeof resourceActivityTable.$inferSelect;
-
-export { workflowTable } from "@workflow/schema";
