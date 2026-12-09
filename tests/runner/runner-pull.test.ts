@@ -8,6 +8,7 @@ import { projectRow } from "@test/kit/factories/project";
 import { taskRow } from "@test/kit/factories/task";
 import { taskEventRow } from "@test/kit/factories/task-event";
 import type { inserter } from "@test/kit/insert";
+import { holdRowLock, waitForLockWaiters } from "@test/kit/lock";
 import { expect, test } from "@test/kit/test";
 
 const token = "execution-token";
@@ -35,7 +36,6 @@ async function insertClaimedTask(
   });
 
   const execution = await insert(executionRow, {
-    id: "01960000-0000-7000-8000-000000000702",
     taskId: task.id,
     outcome: null,
     tokenHash: hashSecret(token),
@@ -106,4 +106,33 @@ test("a pull after the end of the execution answers how it ended", async ({
   expect(await response.json()).toEqual({ attempt: "stopped" });
   expect(await db.query.taskTable.findMany()).toEqual([task]);
   expect(await db.query.executionTable.findMany()).toEqual([execution]);
+});
+
+test("a pull that waits for the task renews the lease from the time it runs", async ({
+  request,
+  db,
+  insert,
+  clock,
+}) => {
+  const { task, execution } = await insertClaimedTask(insert);
+
+  const release = await holdRowLock(db, "task", task.id);
+
+  const pull = request.post("/api/runner/pull", {
+    headers: { authorization: `Bearer ${token}` },
+    data: {},
+  });
+
+  await waitForLockWaiters(db, 1);
+  await clock.skip(90_000);
+  await release();
+
+  expect(await (await pull).json()).toEqual({ attempt: "running", events: [] });
+
+  expect(await db.query.executionTable.findMany()).toEqual([
+    {
+      ...execution,
+      leaseExpiresAt: new Date(clock.now.getTime() + 2 * 60_000),
+    },
+  ]);
 });

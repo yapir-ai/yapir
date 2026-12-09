@@ -242,6 +242,7 @@ export function taskLifecycle({
 
     const automation = await tx.query.automationTable.findFirst({
       columns: { dispatcher: true },
+      with: { ciRepository: { columns: { path: true } } },
       where: { id: task.automationId },
     });
 
@@ -258,7 +259,11 @@ export function taskLifecycle({
     await setTask(change, { state: "queued" });
 
     afterCommit.push(
-      async () => await executionDispatchService.dispatch(execution!)
+      async () =>
+        await executionDispatchService.dispatch(
+          execution!,
+          automation!.ciRepository
+        )
     );
   }
 
@@ -366,7 +371,6 @@ export function taskLifecycle({
     target: Target,
     run: (change: Change) => Promise<Result>
   ) {
-    const { now } = clock;
     const afterCommit: Change["afterCommit"] = [];
 
     const result = await db.transaction(async (tx) => {
@@ -377,7 +381,7 @@ export function taskLifecycle({
               tx,
               target.automationId,
               target.resources,
-              now
+              clock.now
             );
 
       const [task] = await tx
@@ -390,7 +394,7 @@ export function taskLifecycle({
         throw notFound("TASK_NOT_FOUND");
       }
 
-      return await run({ tx, task, now, afterCommit });
+      return await run({ tx, task, now: clock.now, afterCommit });
     });
 
     for (const call of afterCommit) {
