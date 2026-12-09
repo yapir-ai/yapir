@@ -43,7 +43,8 @@ Preconditions:
 - For a delivery that porthole does not have, build the payload and run `bun instance webhook $R <github | gitlab> <GitHub event> --file <payload.json>` (`--file` signs for `github` and `gitlab` only, not `jira`). The GitHub event is the header `X-GitHub-Event`, such as `issues`; GitLab reads the kind from the payload. The payload must have the shape that the Git host sends: the schemas are in `src/server/lib/github/` and `src/server/lib/gitlab/`.
 - `github.push`, `gitlab.push` and `gitlab.tag_push` are registered event types in Yapir. Use an event outside the catalog (such as `star`) to test the unregistered-event early return.
 - `cronDispatch` claims at most one tick per UTC minute (`cron_tick`). Calling `bun instance scheduled $R` twice in the same UTC minute returns `200 ok` as a no-op; pass a later Unix ms timestamp to trigger another minute.
-- An event of an automation's own action does not trigger the same automation.
+- An event of an automation's own action does not trigger the same automation. In a CEL condition, `yapir.author` is the Yapir agent whose action the event reports, or `null`: the `Reviewer` preset uses `yapir.author == null` to skip the pushes of agents.
+- Yapir keeps one event for each delivery ID, and the replay keeps the delivery ID of porthole: a second replay of the same delivery gets `204` and adds no event and no Task.
 - `requests` shows no request from a cron tick: the traces of the cron have no request of the instance as their root.
 - `automation update` replaces the whole `triggers` array.
 - The state of a Task is in `task list --id <taskId>`; the outcome of each attempt is in `execution list --task-id <taskId>`.

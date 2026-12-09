@@ -38,4 +38,5 @@ Preconditions:
 - `execution-message list` gives the newest message first.
 - The model of a `claude-code` agent on the Anthropic endpoint of a provider is not in the **Model** combobox of the UI when the catalog of the provider lists its OpenAI models. Type its ID, or create the agent with the CLI.
 - The container runs with `--rm` and Docker removes it as soon as the execution stops: read `docker logs yapir-<execution ID>` while it runs, not after `exec` returns. The agent session stays in the Docker volume `yapir-state-<taskId>`, which a resumed execution mounts again.
+- The exit code `0` of `exec` proves that the Task rests `idle`, not that the execution succeeded: a failed execution with no waiting event also leaves the Task `idle`. Check the line `execution <id> succeeded`.
 - `exec` waits up to 15 min. A failing execution with pending events auto-retries up to 3 consecutive failures before the Task rests `blocked` (`exec` then prints the final `failed` error and exits `1`). Check `vite.log` and `execution list --task-id <taskId>`.
