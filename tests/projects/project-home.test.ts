@@ -86,7 +86,7 @@ async function insertBlockedTask(
     presentation: { label: "!3" },
   });
 
-  return { project, repository, agent, automation, blocked };
+  return { project, repository, agent, automation, blocked, promo };
 }
 
 test("shows the metrics of the last 30 days, the blocked work, and the open and done work items", async ({
@@ -257,7 +257,11 @@ test("shows a new activity of a work item without a reload", async ({
   insert,
   clock,
 }) => {
-  const { project } = await insertBlockedTask(insert, {}, { state: "idle" });
+  const { project, promo } = await insertBlockedTask(
+    insert,
+    {},
+    { state: "idle" }
+  );
 
   await page.clock.install({ time: clock.now });
   await page.goto(`/projects/${project.id}`);
@@ -266,8 +270,6 @@ test("shows a new activity of a work item without a reload", async ({
     - listitem:
       - paragraph: "!3 · acme/shop · Opened by Alice"
   `);
-
-  const [promo] = await db.query.resourceTable.findMany();
 
   await db
     .update(resourceTable)
