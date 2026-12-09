@@ -1,3 +1,4 @@
+import type { AutomationSelect } from "@server/lib/db/schema";
 import { hashSecret } from "@server/lib/executions/execution-secret";
 import { agentRow } from "@test/kit/factories/agent";
 import { automationRow } from "@test/kit/factories/automation";
@@ -16,7 +17,10 @@ import { expect, test } from "@test/kit/test";
 
 const gitlab = { integration: "gitlab", host: "gitlab.com" };
 
-async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
+async function insertBlockedTask(
+  insert: ReturnType<typeof inserter>,
+  automationOverride: Partial<AutomationSelect> = {}
+) {
   const project = await insert(projectRow);
 
   const repository = await insert(repositoryRow, {
@@ -36,6 +40,7 @@ async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
   const automation = await insert(automationRow, {
     agentId: agent.id,
     projectId: project.id,
+    ...automationOverride,
   });
 
   const blocked = await insert(taskRow, {
@@ -296,4 +301,43 @@ test("opening a blocked work item shows its history and the full error of its ta
         - button "Dismiss"
         - code: 401 from the model provider The agent stopped.
   `);
+});
+
+test("shows the work of a project whose automations were deleted", async ({
+  page,
+  insert,
+  clock,
+}) => {
+  const { project } = await insertBlockedTask(insert, {
+    deletedAt: new Date("2026-09-01T09:00:00Z"),
+  });
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+
+  await expect(page.getByRole("list", { name: "Needs attention" }))
+    .toMatchAriaSnapshot(`
+    - listitem:
+      - link "Apply promo codes"
+      - paragraph: "!3 · acme/shop · Reviewer failed · 401 from the model provider"
+  `);
+
+  await expect(page.getByText("No automations yet")).toBeHidden();
+});
+
+test("leads to the creation of an automation when a project has no automation and no work", async ({
+  page,
+  insert,
+}) => {
+  const project = await insert(projectRow);
+
+  await page.goto(`/projects/${project.id}`);
+
+  await expect(page.getByText("No automations yet")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Start from an agent" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Create automation" })
+  ).toBeVisible();
 });
