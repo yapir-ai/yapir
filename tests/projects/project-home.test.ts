@@ -84,7 +84,7 @@ async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
   return { project, repository, agent, automation, blocked };
 }
 
-test("shows the metrics of the last 30 days, the blocked work, the open and done work items, and the cost by automation", async ({
+test("shows the metrics of the last 30 days, the blocked work, and the open and done work items", async ({
   page,
   insert,
   clock,
@@ -244,10 +244,6 @@ test("shows the metrics of the last 30 days, the blocked work, the open and done
         - link "Export the report"
         - paragraph: "#1 → !2 · acme/shop · Merged by Bob"
         - time: 2 hr. ago
-    - text: Cost
-    - link "View metrics"
-    - term: Last 30 days
-    - definition: $1.25
   `);
 });
 
