@@ -85,12 +85,14 @@ for (const closedFirst of [true, false]) {
     });
 
     const deliveries = [
-      async () => github.send("issues", closed, "delivery-2"),
-      async () => github.send("issues", edited, "delivery-3"),
-    ];
+      [closed, "delivery-2"],
+      [edited, "delivery-3"],
+    ] as const;
 
-    for (const deliver of closedFirst ? deliveries : deliveries.toReversed()) {
-      await deliver();
+    for (const [payload, delivery] of closedFirst
+      ? deliveries
+      : deliveries.toReversed()) {
+      await github.send("issues", payload, delivery);
     }
 
     const [resource] = await db.query.resourceTable.findMany();

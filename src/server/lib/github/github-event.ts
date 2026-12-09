@@ -168,6 +168,7 @@ export function githubIssueEventResource(
   return githubEventResource(repository, issue, {
     type: issue.pull_request ? "change_request" : "issue",
     state: issue.pull_request?.merged_at ? "merged" : issue.state,
+    updatedAt: new Date(issue.updated_at),
   });
 }
 
@@ -178,6 +179,7 @@ export function githubPullRequestEventResource(
   return githubEventResource(repository, pullRequest, {
     type: "change_request",
     state: pullRequest.merged_at ? "merged" : pullRequest.state,
+    updatedAt: new Date(pullRequest.updated_at),
   });
 }
 

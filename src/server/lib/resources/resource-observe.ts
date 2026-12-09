@@ -1,19 +1,23 @@
 import type { Db } from "@server/lib/db";
 import {
-  effectTable,
   repositoryTable,
   resourceActivityTable,
   resourceTable,
-  taskAssociationTable,
 } from "@server/lib/db/schema";
 import type { ResourceActivitySelect } from "@server/lib/db/schema";
-import type {
-  PreparedEvent,
-  ResourceReference,
-} from "@server/lib/events/event-definition";
-import { and, eq, exists, notExists, or, sql } from "drizzle-orm";
+import type { PreparedEvent } from "@server/lib/events/event-definition";
+import { and, eq, lt, lte, notExists } from "drizzle-orm";
+
+import type { ResourceActivityType } from "./resource.dto";
 
 type Activity = Pick<ResourceActivitySelect, "type" | "actor">;
+
+const stateChanges = new Set<ResourceActivityType>([
+  "opened",
+  "merged",
+  "closed",
+  "reopened",
+]);
 
 export async function observeResources(
   db: Db,
@@ -26,17 +30,21 @@ export async function observeResources(
       continue;
     }
 
-    const repository = await knownResourceRepository(
-      db,
-      event.source,
-      reference
-    );
+    const [repository] = await db
+      .select({ id: repositoryTable.id })
+      .from(repositoryTable)
+      .where(
+        and(
+          eq(repositoryTable.host, event.source.host),
+          eq(repositoryTable.externalId, event.source.externalId)
+        )
+      );
 
     if (!repository) {
       continue;
     }
 
-    const [resource] = await db
+    await db
       .insert(resourceTable)
       .values({
         ...reference,
@@ -52,70 +60,43 @@ export async function observeResources(
           resourceTable.kind,
           resourceTable.externalId,
         ],
-        set: {
-          state: sql`case when ${resourceTable.state} = 'merged' then ${resourceTable.state} else excluded.state end`,
-          presentation,
-        },
-        setWhere: notExists(
-          db
-            .select({ id: resourceActivityTable.id })
-            .from(resourceActivityTable)
-            .where(
-              and(
-                eq(resourceActivityTable.resourceId, resourceTable.id),
-                eq(resourceActivityTable.eventId, event.id)
+        set: { ...tracked, presentation },
+        setWhere: and(
+          (activity && stateChanges.has(activity.type) ? lte : lt)(
+            resourceTable.updatedAt,
+            tracked.updatedAt
+          ),
+          notExists(
+            db
+              .select({ id: resourceActivityTable.id })
+              .from(resourceActivityTable)
+              .where(
+                and(
+                  eq(resourceActivityTable.resourceId, resourceTable.id),
+                  eq(resourceActivityTable.eventId, event.id)
+                )
               )
-            )
-        ),
-      })
-      .returning({ id: resourceTable.id });
-
-    if (resource && activity) {
-      await db
-        .insert(resourceActivityTable)
-        .values({
-          ...activity,
-          resourceId: resource.id,
-          eventId: event.id,
-          at,
-        })
-        .onConflictDoNothing();
-    }
-  }
-}
-
-async function knownResourceRepository(
-  db: Db,
-  source: ResourceReference,
-  reference: ResourceReference
-) {
-  const referencing = (
-    table: typeof effectTable | typeof taskAssociationTable
-  ) =>
-    exists(
-      db
-        .select({ kind: table.kind })
-        .from(table)
-        .where(
-          and(
-            eq(table.integration, reference.integration),
-            eq(table.host, reference.host),
-            eq(table.kind, reference.kind),
-            eq(table.externalId, reference.externalId)
           )
-        )
-    );
+        ),
+      });
 
-  const [repository] = await db
-    .select({ id: repositoryTable.id })
-    .from(repositoryTable)
-    .where(
-      and(
-        eq(repositoryTable.host, source.host),
-        eq(repositoryTable.externalId, source.externalId),
-        or(referencing(effectTable), referencing(taskAssociationTable))
-      )
-    );
+    if (!activity) {
+      continue;
+    }
 
-  return repository;
+    const resource = await db.query.resourceTable.findFirst({
+      columns: { id: true },
+      where: reference,
+    });
+
+    await db
+      .insert(resourceActivityTable)
+      .values({
+        ...activity,
+        resourceId: resource!.id,
+        eventId: event.id,
+        at,
+      })
+      .onConflictDoNothing();
+  }
 }

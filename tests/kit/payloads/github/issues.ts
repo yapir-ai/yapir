@@ -8,7 +8,7 @@ type IssuesClosedPayload = EmitterWebhookEvent<"issues.closed">["payload"];
 
 type IssuesEditedPayload = EmitterWebhookEvent<"issues.edited">["payload"];
 
-export const issue: IssuesOpenedPayload["issue"] = {
+export const issue = {
   url: "https://api.github.com/repos/octo-org/octo-repo/issues/206",
   repository_url: "https://api.github.com/repos/octo-org/octo-repo",
   labels_url:
@@ -52,15 +52,15 @@ export const issue: IssuesOpenedPayload["issue"] = {
     "https://api.github.com/repos/octo-org/octo-repo/issues/206/timeline",
   performed_via_github_app: null,
   state_reason: null,
-};
+} satisfies IssuesOpenedPayload["issue"];
 
-const closedIssue = {
+const closedIssue: IssuesClosedPayload["issue"] = {
   ...issue,
   state: "closed",
   updated_at: "2026-11-12T14:33:52Z",
   closed_at: "2026-11-12T14:33:51Z",
   state_reason: "completed",
-} as const;
+};
 
 export function issuesOpenedPayload(
   override?: Partial<IssuesOpenedPayload>

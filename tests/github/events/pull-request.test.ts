@@ -491,6 +491,7 @@ test("a person merges a pull request that an agent opened", async ({
         title: sent.pull_request.title,
       },
       createdAt: clock.now,
+      updatedAt: new Date(sent.pull_request.updated_at),
     },
   ]);
 
@@ -551,21 +552,4 @@ test("a redelivered event does not bring back the state that it carried", async 
 
   expect(await db.query.resourceTable.findMany()).toEqual([closed]);
   expect(await db.query.resourceActivityTable.findMany()).toEqual([opened]);
-});
-
-test("an event on a pull request that no task knows is not recorded", async ({
-  db,
-  insert,
-  github,
-}) => {
-  const { connection, repository } = await insertProject(insert);
-
-  await github.send(
-    "pull_request",
-    pullRequestClosedPayload(deliveredFor(repository, connection)),
-    "delivery-3"
-  );
-
-  expect(await db.query.resourceTable.findMany()).toEqual([]);
-  expect(await db.query.resourceActivityTable.findMany()).toEqual([]);
 });
