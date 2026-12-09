@@ -10,6 +10,7 @@ import { ConnectionTypeSchema } from "@server/lib/connections/connection.dto";
 import type { ConnectionSettings } from "@server/lib/connections/connection.dto";
 import type {
   EventNotificationData,
+  EventPresentation,
   ResourcePresentation,
 } from "@server/lib/events/event-definition";
 import { TaskEventStateSchema } from "@server/lib/events/task-event.dto";
@@ -17,6 +18,11 @@ import type { DispatcherName } from "@server/lib/executions/dispatcher.dto";
 import { ExecutionOutcomeSchema } from "@server/lib/executions/execution.dto";
 import type { HarnessName } from "@server/lib/executions/harness.dto";
 import type { McpTool } from "@server/lib/mcp-servers/mcp-server.dto";
+import {
+  ResourceActivityTypeSchema,
+  ResourceStateSchema,
+  ResourceTypeSchema,
+} from "@server/lib/resources/resource.dto";
 import { TaskStateSchema } from "@server/lib/tasks/task.dto";
 import { WebhookAuthSchema } from "@server/lib/webhooks/webhook.dto";
 import type { UIMessage } from "ai";
@@ -612,5 +618,61 @@ export const taskAssociationTable = pgTable(
       foreignColumns: [taskTable.id, taskTable.automationId],
     }).onDelete("cascade"),
     index().on(table.taskId),
+    index().on(table.integration, table.host, table.kind, table.externalId),
   ]
 );
+
+export const resourceTypeEnum = pgEnum(
+  "resource_type",
+  ResourceTypeSchema.enum
+);
+
+export const resourceStateEnum = pgEnum(
+  "resource_state",
+  ResourceStateSchema.enum
+);
+
+export const resourceTable = pgTable(
+  "resource",
+  {
+    id: uuid().primaryKey().$defaultFn(uuidv7),
+    integration: text().notNull(),
+    host: text().notNull(),
+    kind: text().notNull(),
+    externalId: text("external_id").notNull(),
+    type: resourceTypeEnum().notNull(),
+    repositoryId: uuid("repository_id")
+      .notNull()
+      .references(() => repositoryTable.id),
+    state: resourceStateEnum().notNull(),
+    presentation: jsonb().$type<ResourcePresentation>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique().on(table.integration, table.host, table.kind, table.externalId),
+  ]
+);
+
+export type ResourceSelect = typeof resourceTable.$inferSelect;
+
+export const resourceActivityTypeEnum = pgEnum(
+  "resource_activity_type",
+  ResourceActivityTypeSchema.enum
+);
+
+export const resourceActivityTable = pgTable(
+  "resource_activity",
+  {
+    id: uuid().primaryKey().$defaultFn(uuidv7),
+    resourceId: uuid("resource_id")
+      .notNull()
+      .references(() => resourceTable.id, { onDelete: "cascade" }),
+    eventId: text("event_id").notNull(),
+    type: resourceActivityTypeEnum().notNull(),
+    actor: jsonb().$type<EventPresentation["actor"]>(),
+    at: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [unique().on(table.resourceId, table.eventId)]
+);
+
+export type ResourceActivitySelect = typeof resourceActivityTable.$inferSelect;

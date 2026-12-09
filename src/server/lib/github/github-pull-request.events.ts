@@ -4,6 +4,7 @@ import type { TriggerEventDefinition } from "@server/lib/events/event-definition
 import type { EventFilterService } from "@server/lib/events/event-filter.service";
 import { providerEvents } from "@server/lib/events/provider-events";
 import { gitHostEventCandidates } from "@server/lib/git/git-host-event-candidates";
+import { ResourceActivityTypeSchema } from "@server/lib/resources/resource.dto";
 import { z } from "zod";
 
 import {
@@ -12,16 +13,17 @@ import {
   githubChangesSchema,
   githubDeliveryResource,
   githubEvent,
-  githubEventResource,
   githubLabelSchema,
   githubIssueReference,
   githubProvider,
+  githubPullRequestEventResource,
   githubPullRequestResource,
   githubPullRequestSchema,
   githubRefSchema,
   githubReference,
   githubRepositorySchema,
   githubResourcePresentation,
+  githubStatusActivities,
   githubReviewCommentSchema,
   githubReviewSchema,
   githubUserSchema,
@@ -39,6 +41,12 @@ const pullRequestSchema = z.object({
   repository: githubRepositorySchema,
   sender: githubUserSchema,
 });
+
+const reviewVerdictSchema = ResourceActivityTypeSchema.extract([
+  "approved",
+  "changes_requested",
+  "commented",
+]);
 
 const reviewSchema = z.object({
   action: z.string(),
@@ -109,7 +117,7 @@ export function githubPullRequestEvents({
         await event(
           id,
           repository,
-          [githubEventResource(repository, pull_request)],
+          [githubPullRequestEventResource(repository, pull_request)],
           {
             opened: githubIssueReference(repository.id, pull_request.number),
             synchronize: after ? githubReference("commit", after) : undefined,
@@ -120,6 +128,10 @@ export function githubPullRequestEvents({
         resource: githubResourcePresentation(pull_request),
         url: pull_request.html_url,
       }),
+      activity: ({ action, pull_request }) =>
+        action === "closed" && pull_request.merged_at
+          ? "merged"
+          : githubStatusActivities.get(action),
     }),
     ...providerEvents({
       ...metadata,
@@ -131,7 +143,7 @@ export function githubPullRequestEvents({
         await event(
           id,
           repository,
-          [githubEventResource(repository, pull_request)],
+          [githubPullRequestEventResource(repository, pull_request)],
           action === "submitted"
             ? githubReference("review", review.id)
             : undefined
@@ -143,6 +155,15 @@ export function githubPullRequestEvents({
         excerpt: review.body ?? undefined,
         url: review.html_url,
       }),
+      activity({ action, review }) {
+        if (action !== "submitted") {
+          return;
+        }
+
+        const verdict = reviewVerdictSchema.safeParse(review.state).data;
+
+        return verdict === "commented" && !review.body ? undefined : verdict;
+      },
     }),
     ...providerEvents({
       ...metadata,
@@ -157,7 +178,7 @@ export function githubPullRequestEvents({
         await event(
           id,
           repository,
-          [githubEventResource(repository, pull_request)],
+          [githubPullRequestEventResource(repository, pull_request)],
           action === "created"
             ? githubReference("review_comment", comment.id)
             : undefined
@@ -168,6 +189,8 @@ export function githubPullRequestEvents({
         excerpt: comment.body,
         url: comment.html_url,
       }),
+      activity: ({ action }) =>
+        action === "created" ? "commented" : undefined,
     }),
     ...providerEvents({
       ...metadata,

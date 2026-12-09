@@ -36,6 +36,7 @@ import { deletedWebhooksQuery } from "./automation-catalog.queries";
 import { CapabilityPicker, TriggerPicker } from "./automation-pickers";
 import { AutomationTriggerForm, emptyTrigger } from "./automation.form";
 import { CronNextRuns } from "./cron-next-runs";
+import { TriggerExpressionFill } from "./trigger-expression-fill";
 
 type Picker =
   | { kind: "trigger"; index: number | null }
@@ -142,7 +143,11 @@ export const AutomationConfigurationFields = withFieldGroup({
                 label="CEL condition"
                 description="A true condition starts a task. Read the payload in event."
                 example="yapir.task != null"
+                placeholder="Write CEL, or describe the condition and generate it"
                 multiline
+                addon={
+                  <TriggerExpressionFill type={values.triggers[index]!.type} />
+                }
               />
             </AssistantNudgeField>
           )}

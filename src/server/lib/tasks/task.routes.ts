@@ -49,7 +49,7 @@ export const taskRoutes = hono()
     describeRoute({
       operationId: "taskStop",
       summary:
-        "Stop the task's active execution: the events that it did not finish wait for the task's next event, which starts a new execution with them. No-op when the task has no active execution",
+        "Stop the task's active execution, or dismiss a blocked task: it becomes stopped. The events that are not finished wait for the next event of the task, which starts a new execution with them. Nothing changes when the task is idle or stopped",
     }),
     validator("param", TaskStopParams),
     async (c) => {

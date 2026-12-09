@@ -28,6 +28,8 @@ Yapir coordinates agents and humans around connected tools, with software develo
 
 **Task association**: An explicit relationship between a task and an external resource, such as an issue, change request, or discussion, that identifies the task concerned by later events. _Avoid_: Continuity link
 
+**Work item**: An issue or a change request that the tasks of a project are associated with, together with the change requests opened for it and the activity of people and agents on them. The home page of a project shows its work items. _Avoid_: Ticket, task, resource
+
 **Scoped tool**: An operation made available to an execution with its targets and actions constrained to the work concerned, such as a comment tool bound to the associated change request. _Avoid_: Unrestricted connection access
 
 **Session**: The conversational context that a harness keeps across the turns and executions of a task. _Avoid_: Task, execution

@@ -131,6 +131,41 @@ test("stopping a task without an active execution changes nothing", async ({
   expect(await db.query.executionTable.findMany()).toEqual([execution]);
 });
 
+test("stopping a blocked task dismisses it and keeps its pending events for the next execution", async ({
+  page,
+  db,
+  insert,
+  clock,
+}) => {
+  const { task, execution } = await insertTask(insert, {
+    task: {
+      state: "blocked",
+      consecutiveFailures: 3,
+    },
+    execution: {
+      outcome: "failed",
+      endedAt: new Date("2026-09-01T09:59:30Z"),
+    },
+  });
+
+  const pending = await insert(taskEventRow, {
+    taskId: task.id,
+    eventId: "yapir:manual:01960000-0000-7000-8000-000000000802",
+    notification: manualRun,
+  });
+
+  const response = await page.request.post(`/api/tasks/${task.id}/stop`);
+
+  expect(response.status()).toBe(204);
+
+  expect(await db.query.taskTable.findMany()).toEqual([
+    { ...task, state: "stopped", stateChangedAt: clock.now },
+  ]);
+
+  expect(await db.query.executionTable.findMany()).toEqual([execution]);
+  expect(await db.query.taskEventTable.findMany()).toEqual([pending]);
+});
+
 test("a stop that waits for a failure that retries stops the retry", async ({
   page,
   request,

@@ -108,6 +108,47 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
+  taskAssociationTable: {
+    task: r.one.taskTable({
+      from: r.taskAssociationTable.taskId,
+      to: r.taskTable.id,
+      optional: false,
+    }),
+  },
+  resourceTable: {
+    activities: r.many.resourceActivityTable({
+      from: r.resourceTable.id,
+      to: r.resourceActivityTable.resourceId,
+    }),
+    associations: r.many.taskAssociationTable({
+      from: [
+        r.resourceTable.integration,
+        r.resourceTable.host,
+        r.resourceTable.kind,
+        r.resourceTable.externalId,
+      ],
+      to: [
+        r.taskAssociationTable.integration,
+        r.taskAssociationTable.host,
+        r.taskAssociationTable.kind,
+        r.taskAssociationTable.externalId,
+      ],
+    }),
+    effect: r.one.effectTable({
+      from: [
+        r.resourceTable.integration,
+        r.resourceTable.host,
+        r.resourceTable.kind,
+        r.resourceTable.externalId,
+      ],
+      to: [
+        r.effectTable.integration,
+        r.effectTable.host,
+        r.effectTable.kind,
+        r.effectTable.externalId,
+      ],
+    }),
+  },
 }));
 
 export type Db = NodePgDatabase<typeof relations>;

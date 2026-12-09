@@ -24,12 +24,18 @@ export function automationValidator({
   capabilityRegistry: Promise<CapabilityRegistry>;
   dispatchers: Promise<Dispatchers>;
 }) {
-  async function validateTrigger(trigger: Trigger) {
-    const definition = (await triggerEventRegistry).get(trigger.type);
+  async function requireEvent(type: string) {
+    const definition = (await triggerEventRegistry).get(type);
 
     if (!definition) {
       throw badRequest("UNKNOWN_EVENT_TYPE");
     }
+
+    return definition;
+  }
+
+  async function validateTrigger(trigger: Trigger) {
+    const definition = await requireEvent(trigger.type);
 
     const reason = definition.filter.check(trigger);
 
@@ -117,7 +123,7 @@ export function automationValidator({
     }
   }
 
-  return { validate, validateTrigger };
+  return { validate, validateTrigger, requireEvent };
 }
 
 export type AutomationValidator = ReturnType<typeof automationValidator>;

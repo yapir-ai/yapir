@@ -1,7 +1,11 @@
+import type { Clock } from "@server/lib/clock/clock";
+import type { Db } from "@server/lib/db";
+import { observeResources } from "@server/lib/resources/resource-observe";
 import type { TaskLifecycle } from "@server/lib/tasks/task.lifecycle";
 import type { TaskService } from "@server/lib/tasks/task.service";
 
 import type {
+  EventDefinition,
   EventNotification,
   EventRegistry,
   EventTarget,
@@ -10,10 +14,14 @@ import type {
 } from "./event-definition";
 
 export function eventProcessOperation({
+  db,
+  clock,
   eventRegistry,
   taskService,
   taskLifecycle,
 }: {
+  db: Db;
+  clock: Clock;
   eventRegistry: Promise<EventRegistry>;
   taskService: TaskService;
   taskLifecycle: TaskLifecycle;
@@ -38,7 +46,20 @@ export function eventProcessOperation({
       accepted.push({ taskId, eventId: event.id });
     }
 
+    await observeResources(db, clock.now, event, activity(definition, event));
+
     return accepted;
+  }
+
+  function activity(definition: EventDefinition, event: PreparedEvent) {
+    const type = definition.activity?.(event.data);
+
+    return (
+      type && {
+        type,
+        actor: definition.present(event.data, event.author).actor,
+      }
+    );
   }
 
   async function triggered(

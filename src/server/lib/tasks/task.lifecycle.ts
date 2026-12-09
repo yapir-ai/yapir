@@ -199,14 +199,14 @@ export function taskLifecycle({
     await inTask({ taskId }, async (change) => {
       const execution = await activeExecution(change);
 
-      if (!execution) {
+      if (execution) {
+        await interrupt(change, execution, {
+          outcome: "stopped",
+          stoppedById: userId,
+        });
+      } else if (change.task.state !== "blocked") {
         return;
       }
-
-      await interrupt(change, execution, {
-        outcome: "stopped",
-        stoppedById: userId,
-      });
 
       await setTask(change, { state: "stopped" });
     });

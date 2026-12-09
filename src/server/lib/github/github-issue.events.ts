@@ -12,7 +12,7 @@ import {
   githubChangesSchema,
   githubCommentSchema,
   githubEvent,
-  githubEventResource,
+  githubIssueEventResource,
   githubIssueResource,
   githubIssueSchema,
   githubLabelSchema,
@@ -20,6 +20,7 @@ import {
   githubReference,
   githubRepositorySchema,
   githubResourcePresentation,
+  githubStatusActivities,
   githubUserSchema,
 } from "./github-event";
 
@@ -68,12 +69,15 @@ export function githubIssueEvents({
       schema: issuesSchema,
       capabilities: ["github.issues.read"],
       prepare: async (id, { repository, issue }) =>
-        await event(id, repository, [githubEventResource(repository, issue)]),
+        await event(id, repository, [
+          githubIssueEventResource(repository, issue),
+        ]),
       present: ({ issue, sender }, author) => ({
         actor: githubActor(sender, author),
         resource: githubResourcePresentation(issue),
         url: issue.html_url,
       }),
+      activity: ({ action }) => githubStatusActivities.get(action),
     }),
     ...providerEvents({
       ...metadata,
@@ -87,7 +91,7 @@ export function githubIssueEvents({
         await event(
           id,
           repository,
-          [githubEventResource(repository, issue)],
+          [githubIssueEventResource(repository, issue)],
           action === "created"
             ? githubReference("issue_comment", comment.id)
             : undefined
@@ -98,6 +102,8 @@ export function githubIssueEvents({
         excerpt: comment.body,
         url: comment.html_url,
       }),
+      activity: ({ action }) =>
+        action === "created" ? "commented" : undefined,
     }),
   ];
 }

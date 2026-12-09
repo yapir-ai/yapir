@@ -18,6 +18,7 @@ import { automationUpdateOperation } from "@server/lib/automations/automation-up
 import { automationService } from "@server/lib/automations/automation.service";
 import { automationValidator } from "@server/lib/automations/automation.validator";
 import { manualEvent } from "@server/lib/automations/manual.event";
+import { triggerExpressionCreateOperation } from "@server/lib/automations/trigger-expression-create.operation";
 import type { Clock } from "@server/lib/clock/clock";
 import { connectionCreateOperation } from "@server/lib/connections/connection-create.operation";
 import { connectionDeleteOperation } from "@server/lib/connections/connection-delete.operation";
@@ -146,6 +147,7 @@ import { webhookListOperation } from "@server/lib/webhooks/webhook-list.operatio
 import { webhookRestoreOperation } from "@server/lib/webhooks/webhook-restore.operation";
 import { webhookUpdateOperation } from "@server/lib/webhooks/webhook-update.operation";
 import { webhookEvents } from "@server/lib/webhooks/webhook.event";
+import { workItemListOperation } from "@server/lib/work-items/work-item-list.operation";
 import { yapirCapabilities } from "@server/lib/yapir/yapir.capabilities";
 import type { Resolver } from "awilix";
 import type { Files } from "files-sdk";
@@ -410,6 +412,9 @@ function createServices(
     automationListOperation: asFunction(automationListOperation),
     automationInfoOperation: asFunction(automationInfoOperation),
     automationUpdateOperation: asFunction(automationUpdateOperation),
+    triggerExpressionCreateOperation: asFunction(
+      triggerExpressionCreateOperation
+    ),
     automationService: asFunction(automationService),
     automationValidator: asFunction(automationValidator),
     taskListOperation: asFunction(taskListOperation),
@@ -417,6 +422,7 @@ function createServices(
     taskStopOperation: asFunction(taskStopOperation),
     taskSessionInfoOperation: asFunction(taskSessionInfoOperation),
     taskSessionUpdateOperation: asFunction(taskSessionUpdateOperation),
+    workItemListOperation: asFunction(workItemListOperation),
     eventListOperation: asFunction(eventListOperation),
     eventCatalogListOperation: asFunction(eventCatalogListOperation),
     capabilityListOperation: asFunction(capabilityListOperation),

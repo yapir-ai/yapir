@@ -1,0 +1,299 @@
+import { hashSecret } from "@server/lib/executions/execution-secret";
+import { agentRow } from "@test/kit/factories/agent";
+import { automationRow } from "@test/kit/factories/automation";
+import { effectRow } from "@test/kit/factories/effect";
+import { executionRow } from "@test/kit/factories/execution";
+import { modelProviderRow } from "@test/kit/factories/model-provider";
+import { projectRow } from "@test/kit/factories/project";
+import { projectRepositoryRow } from "@test/kit/factories/project-repository";
+import { repositoryRow } from "@test/kit/factories/repository";
+import { resourceRow } from "@test/kit/factories/resource";
+import { resourceActivityRow } from "@test/kit/factories/resource-activity";
+import { taskRow } from "@test/kit/factories/task";
+import { taskAssociationRow } from "@test/kit/factories/task-association";
+import type { inserter } from "@test/kit/insert";
+import { expect, test } from "@test/kit/test";
+
+const gitlab = { integration: "gitlab", host: "gitlab.com" };
+
+async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
+  const project = await insert(projectRow);
+
+  const repository = await insert(repositoryRow, {
+    provider: "gitlab",
+    host: "gitlab.com",
+    path: "acme/shop",
+  });
+
+  await insert(projectRepositoryRow, {
+    projectId: project.id,
+    repositoryId: repository.id,
+  });
+
+  const modelProvider = await insert(modelProviderRow);
+  const agent = await insert(agentRow, { modelProviderId: modelProvider.id });
+
+  const automation = await insert(automationRow, {
+    agentId: agent.id,
+    projectId: project.id,
+  });
+
+  const blocked = await insert(taskRow, {
+    automationId: automation.id,
+    state: "blocked",
+    consecutiveFailures: 3,
+    stateChangedAt: new Date("2026-09-01T08:00:00Z"),
+  });
+
+  await insert(executionRow, {
+    taskId: blocked.id,
+    outcome: "failed",
+    agentId: agent.id,
+    error: "401 from the model provider\nThe agent stopped.",
+  });
+
+  const promo = await insert(resourceRow, {
+    ...gitlab,
+    repositoryId: repository.id,
+    kind: "merge_request",
+    externalId: "4101#3",
+    presentation: { label: "!3", title: "Apply promo codes" },
+    createdAt: new Date("2026-09-01T07:00:00Z"),
+  });
+
+  await insert(resourceActivityRow, {
+    resourceId: promo.id,
+    eventId: "gitlab:gitlab.com:delivery-3",
+    actor: { name: "Alice" },
+    at: new Date("2026-09-01T07:00:00Z"),
+  });
+
+  await insert(taskAssociationRow, {
+    ...gitlab,
+    automationId: automation.id,
+    taskId: blocked.id,
+    kind: "merge_request",
+    externalId: "4101#3",
+    presentation: { label: "!3" },
+  });
+
+  return { project, repository, agent, automation, blocked };
+}
+
+test("shows the metrics of the last 30 days, the blocked work, and the open and done work items", async ({
+  page,
+  insert,
+  clock,
+}) => {
+  const { project, repository, agent, automation } =
+    await insertBlockedTask(insert);
+
+  const implemented = await insert(taskRow, {
+    id: "01960000-0000-7000-8000-000000000602",
+    automationId: automation.id,
+  });
+
+  const opener = await insert(executionRow, {
+    id: "01960000-0000-7000-8000-000000000702",
+    taskId: implemented.id,
+    agentId: agent.id,
+    cost: 1.25,
+  });
+
+  await insert(resourceRow, {
+    ...gitlab,
+    id: "01960000-0000-7000-8000-000000000911",
+    repositoryId: repository.id,
+    externalId: "4101#1",
+    type: "issue",
+    state: "closed",
+    presentation: { label: "#1", title: "Export the report" },
+    createdAt: new Date("2026-09-01T08:00:00Z"),
+  });
+
+  const export_ = await insert(resourceRow, {
+    ...gitlab,
+    id: "01960000-0000-7000-8000-000000000912",
+    repositoryId: repository.id,
+    kind: "merge_request",
+    externalId: "4101#2",
+    state: "merged",
+    presentation: { label: "!2", title: "Add the report export" },
+    createdAt: new Date("2026-09-01T08:00:00Z"),
+  });
+
+  await insert(taskAssociationRow, [
+    {
+      ...gitlab,
+      automationId: automation.id,
+      taskId: implemented.id,
+      externalId: "4101#1",
+      presentation: { label: "#1" },
+    },
+    {
+      ...gitlab,
+      automationId: automation.id,
+      taskId: implemented.id,
+      kind: "merge_request",
+      externalId: "4101#2",
+      presentation: { label: "!2" },
+    },
+  ]);
+
+  await insert(effectRow, {
+    ...gitlab,
+    automationId: automation.id,
+    taskId: implemented.id,
+    agentId: agent.id,
+    executionId: opener.id,
+    kind: "merge_request",
+    externalId: "4101#2",
+    createdAt: new Date("2026-08-31T12:00:00Z"),
+  });
+
+  await insert(resourceActivityRow, {
+    id: "01960000-0000-7000-8000-000000000922",
+    resourceId: export_.id,
+    eventId: "gitlab:gitlab.com:delivery-2",
+    type: "merged",
+    actor: { name: "Bob" },
+    at: new Date("2026-09-01T08:00:00Z"),
+  });
+
+  const running = await insert(taskRow, {
+    id: "01960000-0000-7000-8000-000000000603",
+    automationId: automation.id,
+    state: "running",
+  });
+
+  await insert(executionRow, {
+    id: "01960000-0000-7000-8000-000000000703",
+    taskId: running.id,
+    outcome: null,
+    agentId: agent.id,
+    tokenHash: hashSecret("execution-token"),
+    leaseExpiresAt: new Date("2026-09-01T10:05:00Z"),
+    endedAt: null,
+  });
+
+  const refund = await insert(resourceRow, {
+    ...gitlab,
+    id: "01960000-0000-7000-8000-000000000913",
+    repositoryId: repository.id,
+    externalId: "4101#4",
+    type: "issue",
+    presentation: { label: "#4", title: "Refund twice" },
+    createdAt: new Date("2026-09-01T09:00:00Z"),
+  });
+
+  await insert(resourceActivityRow, {
+    id: "01960000-0000-7000-8000-000000000923",
+    resourceId: refund.id,
+    eventId: "gitlab:gitlab.com:delivery-4",
+    actor: { name: "Alice" },
+    at: new Date("2026-09-01T09:00:00Z"),
+  });
+
+  await insert(taskAssociationRow, {
+    ...gitlab,
+    automationId: automation.id,
+    taskId: running.id,
+    externalId: "4101#4",
+    presentation: { label: "#4" },
+  });
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+
+  await expect(page.getByRole("main")).toMatchAriaSnapshot(`
+    - heading "Last 30 days" [level=2]
+    - link "View metrics"
+    - term: Cost
+    - definition: $1.25
+    - term: Executions
+    - definition: "3"
+    - term:
+      - text: Change requests
+    - definition: "1"
+    - term: Comments
+    - definition: "0"
+    - heading "Needs attention" [level=2]
+    - list "Needs attention":
+      - /children: equal
+      - listitem:
+        - link "Apply promo codes"
+        - paragraph: "!3 · acme/shop · Reviewer failed · 401 from the model provider"
+        - time: 2 hr. ago
+        - button "Dismiss"
+    - heading "Open" [level=2]
+    - list "Open":
+      - /children: equal
+      - listitem:
+        - link "Refund twice"
+        - paragraph: "#4 · acme/shop · Opened by Alice · Reviewer running"
+        - time: 1 hr. ago
+    - heading "Done" [level=2]
+    - list "Done":
+      - /children: equal
+      - listitem:
+        - link "Export the report"
+        - paragraph: "#1 → !2 · acme/shop · Merged by Bob"
+        - time: 2 hr. ago
+  `);
+});
+
+test("dismissing a blocked task removes it from the page and stops it", async ({
+  page,
+  db,
+  insert,
+  clock,
+}) => {
+  const { project, blocked } = await insertBlockedTask(insert);
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+
+  const attention = page.getByRole("list", { name: "Needs attention" });
+  await attention.getByRole("button", { name: "Dismiss" }).click();
+
+  await expect(attention).toBeHidden();
+
+  await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
+    - listitem:
+      - link "Apply promo codes"
+  `);
+
+  expect(await db.query.taskTable.findMany()).toEqual([
+    { ...blocked, state: "stopped", stateChangedAt: clock.now },
+  ]);
+});
+
+test("opening a blocked work item shows its history and the full error of its task", async ({
+  page,
+  insert,
+  clock,
+}) => {
+  const { project } = await insertBlockedTask(insert);
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+  await page.getByRole("link", { name: "Apply promo codes" }).click();
+
+  await expect(page.getByRole("region", { name: "Apply promo codes" }))
+    .toMatchAriaSnapshot(`
+    - heading "Apply promo codes" [level=2]
+    - text: Open !3
+    - link "Close"
+    - list "History":
+      - listitem:
+        - text: Alice opened !3
+        - time: 3 hr. ago
+    - heading "Yapir tasks" [level=2]
+    - list:
+      - listitem:
+        - link "Review pull requests"
+        - text: Blocked
+        - button "Dismiss"
+        - code: 401 from the model provider The agent stopped.
+  `);
+});

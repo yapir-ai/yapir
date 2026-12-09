@@ -2,6 +2,7 @@ import { useDbClient, useLiveSuspenseQuery } from "@tanstack/react-db";
 import type { LiveQueryOptions } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@web/components/ui/button";
+import { PageSection } from "@web/components/ui/page";
 import { Stat, StatList } from "@web/components/ui/stat";
 import { SectionCard } from "@web/lib/metrics/section-card";
 import { changeRequestKinds, commentKinds } from "@web/lib/tasks/effect-kind";
@@ -33,6 +34,19 @@ export function MetricsSummary({ filters }: { filters: MetricsFilters }) {
   );
 }
 
+export function MetricsStrip({ filters }: { filters: MetricsFilters }) {
+  return (
+    <PageSection
+      title="Last 30 days"
+      action={<MetricsLink filters={filters} />}
+    >
+      <Suspense>
+        <MetricsStats filters={filters} />
+      </Suspense>
+    </PageSection>
+  );
+}
+
 export function CostSummary({
   filters,
   groupBy,
@@ -58,7 +72,7 @@ const dailyMetrics = (filters: MetricsFilters): ExecutionMetricsQuery => ({
   timeZone: browserTimeZone,
 });
 
-export function usePreloadCostMetrics(
+function usePreloadCostMetrics(
   filters: MetricsFilters,
   groupBy: ExecutionMetricsDimension
 ) {
