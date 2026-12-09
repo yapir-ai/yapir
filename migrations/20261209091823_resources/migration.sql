@@ -21,7 +21,7 @@ CREATE TABLE "resource" (
 	"repository_id" uuid NOT NULL,
 	"state" "resource_state" NOT NULL,
 	"presentation" jsonb NOT NULL,
-	"updated_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "resource_integration_host_kind_external_id_unique" UNIQUE("integration","host","kind","external_id")
 );
 --> statement-breakpoint

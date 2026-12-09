@@ -1,3 +1,4 @@
+import type { ResourceSelect } from "@server/lib/db/schema";
 import { agentRow } from "@test/kit/factories/agent";
 import { automationRow } from "@test/kit/factories/automation";
 import { effectRow } from "@test/kit/factories/effect";
@@ -10,15 +11,17 @@ import { repositoryRow } from "@test/kit/factories/repository";
 import { resourceRow } from "@test/kit/factories/resource";
 import { resourceActivityRow } from "@test/kit/factories/resource-activity";
 import { taskRow } from "@test/kit/factories/task";
+import type { inserter } from "@test/kit/insert";
 import { pullRequestReviewSubmittedPayload } from "@test/kit/payloads/github/pull-request-review";
 import { expect, test } from "@test/kit/test";
 
-test("a submitted review shows its verdict on the pull request", async ({
-  db,
-  insert,
-  clock,
-  github,
-}) => {
+type Review = ReturnType<typeof pullRequestReviewSubmittedPayload>["review"];
+
+async function insertKnownPullRequest(
+  insert: ReturnType<typeof inserter>,
+  review: Partial<Review>,
+  state: ResourceSelect["state"]
+) {
   const connection = await insert(githubConnectionRow);
   const repository = await insert(repositoryRow);
   const project = await insert(projectRow, { ciRepositoryId: repository.id });
@@ -40,6 +43,7 @@ test("a submitted review shows its verdict on the pull request", async ({
   const delivered = pullRequestReviewSubmittedPayload();
 
   const sent = pullRequestReviewSubmittedPayload({
+    review: { ...delivered.review, ...review },
     repository: {
       ...delivered.repository,
       id: Number(repository.externalId),
@@ -66,11 +70,27 @@ test("a submitted review shows its verdict on the pull request", async ({
   const resource = await insert(resourceRow, {
     repositoryId: repository.id,
     externalId,
+    state,
   });
 
   const opened = await insert(resourceActivityRow, {
     resourceId: resource.id,
   });
+
+  return { sent, resource, opened };
+}
+
+test("a submitted review shows its verdict on the pull request", async ({
+  db,
+  insert,
+  clock,
+  github,
+}) => {
+  const { sent, resource, opened } = await insertKnownPullRequest(
+    insert,
+    {},
+    "open"
+  );
 
   await github.send("pull_request_review", sent, "delivery-4");
 
@@ -86,7 +106,6 @@ test("a submitted review shows its verdict on the pull request", async ({
         label: `#${sent.pull_request.number}`,
         title: sent.pull_request.title,
       },
-      updatedAt: clock.now,
     },
   ]);
 
@@ -105,4 +124,31 @@ test("a submitted review shows its verdict on the pull request", async ({
       at: clock.now,
     },
   ]);
+});
+
+test("a review that only groups inline comments, delivered after the merge, adds no comment and keeps the pull request merged", async ({
+  db,
+  insert,
+  github,
+}) => {
+  const { sent, resource, opened } = await insertKnownPullRequest(
+    insert,
+    { state: "commented", body: null },
+    "merged"
+  );
+
+  await github.send("pull_request_review", sent, "delivery-4");
+
+  expect(await db.query.resourceTable.findMany()).toEqual([
+    {
+      ...resource,
+      presentation: {
+        url: sent.pull_request.html_url,
+        label: `#${sent.pull_request.number}`,
+        title: sent.pull_request.title,
+      },
+    },
+  ]);
+
+  expect(await db.query.resourceActivityTable.findMany()).toEqual([opened]);
 });

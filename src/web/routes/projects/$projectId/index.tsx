@@ -1,4 +1,5 @@
 import { isOrganizationAdmin } from "@server/lib/auth/access";
+import { paginationMaxLimit } from "@server/lib/pagination/pagination.dto";
 import { useLiveSuspenseQuery } from "@tanstack/react-db";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DeletedBadge } from "@web/components/soft-delete-controls";
@@ -16,6 +17,7 @@ import { ItemGroup } from "@web/components/ui/item";
 import { Link as TextLink } from "@web/components/ui/link";
 import { Page, PageHeader, PageSection } from "@web/components/ui/page";
 import { useNow } from "@web/hooks/use-now";
+import { runningNowQuery } from "@web/lib/activity/activity.queries";
 import { useSessionUser } from "@web/lib/auth/session";
 import { automationListQuery } from "@web/lib/automations/automation.queries";
 import type { SoftDeleteMetadata } from "@web/lib/db/collection";
@@ -33,14 +35,9 @@ import {
   WorkItemActivityRow,
 } from "@web/lib/work-items/work-item-row";
 import type { WorkItem } from "@web/lib/work-items/work-item.collection";
-import {
-  changeRequestNoun,
-  isRecent,
-  workItemTime,
-} from "@web/lib/work-items/work-item.presentation";
+import { isRecent } from "@web/lib/work-items/work-item.presentation";
 import {
   blockedTaskListQuery,
-  runningTaskListQuery,
   workItemListQuery,
 } from "@web/lib/work-items/work-item.queries";
 import { WorkItemsRouteSearch } from "@web/lib/work-items/work-item.route";
@@ -57,7 +54,9 @@ export const Route = createFileRoute("/projects/$projectId/")({
       context.dbClient.preloadLiveQuery(automationListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(workItemListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(blockedTaskListQuery(params.projectId)),
-      context.dbClient.preloadLiveQuery(runningTaskListQuery(params.projectId)),
+      context.dbClient.preloadLiveQuery(
+        runningNowQuery(params.projectId, paginationMaxLimit)
+      ),
     ]),
   staticData: {
     description:
@@ -135,7 +134,7 @@ function ProjectWork({ projectId }: { projectId: string }) {
   );
 
   const { data: running } = useLiveSuspenseQuery(
-    runningTaskListQuery(projectId)
+    runningNowQuery(projectId, paginationMaxLimit)
   );
 
   const { data: repositories } = useLiveSuspenseQuery(
@@ -143,16 +142,17 @@ function ProjectWork({ projectId }: { projectId: string }) {
   );
 
   const canWrite = useProjectAccess("write", projectId);
-  const noun = changeRequestNoun(repositories);
   const selected = items.find(({ id }) => id === selectedId);
 
   const itemsByTask = new Map(
-    items.flatMap((item) => item.taskIds.map((taskId) => [taskId, item]))
+    items
+      .toReversed()
+      .flatMap((item) => item.taskIds.map((taskId) => [taskId, item]))
   );
 
-  const runningAgents = new Map(
+  const activeByTask = new Map(
     running.flatMap(({ execution, agent }) =>
-      agent ? [[execution.taskId, agent.name]] : []
+      agent ? [[execution.taskId, { execution, agent }]] : []
     )
   );
 
@@ -165,6 +165,10 @@ function ProjectWork({ projectId }: { projectId: string }) {
     (item) => !attention.some((row) => row.item === item)
   );
 
+  const open = listed.filter(({ root }) => root.state === "open");
+  const done = listed.filter(({ root }) => root.state !== "open");
+  const recent = done.filter((item) => isRecent(item.updatedAt, now));
+
   const activityRow = (item: WorkItem) => (
     <WorkItemActivityRow
       key={item.id}
@@ -172,18 +176,18 @@ function ProjectWork({ projectId }: { projectId: string }) {
       repositories={repositories}
       selected={item === selected}
       item={item}
-      runningAgent={item.taskIds
-        .map((taskId) => runningAgents.get(taskId))
+      active={item.taskIds
+        .map((taskId) => activeByTask.get(taskId))
         .find(Boolean)}
     />
   );
 
   return (
     <div className="grid gap-8">
-      <div className="max-w-3xl">
+      <div className="grid max-w-3xl gap-8">
         <MetricsStrip filters={{ projectId }} />
+        {items.length === 0 && <NoWorkItems />}
       </div>
-      {items.length === 0 && <NoWorkItems noun={noun} />}
       <div
         className={
           selected
@@ -210,19 +214,17 @@ function ProjectWork({ projectId }: { projectId: string }) {
           )}
           <WorkItemSection
             title="Open"
-            items={listed.filter(({ root }) => root.state === "open")}
-            shown={(open) => open.slice(0, openPageSize)}
-            more={() => "Show more"}
+            items={open}
+            initial={openPageSize}
+            more="Show more"
           >
             {activityRow}
           </WorkItemSection>
           <WorkItemSection
             title="Done"
-            items={listed.filter(({ root }) => root.state !== "open")}
-            shown={(done) =>
-              done.filter((item) => isRecent(workItemTime(item), now))
-            }
-            more={(hidden) => `Show ${hidden} earlier`}
+            items={done}
+            initial={recent.length}
+            more={`Show ${done.length - recent.length} earlier`}
           >
             {activityRow}
           </WorkItemSection>
@@ -247,19 +249,18 @@ function ProjectWork({ projectId }: { projectId: string }) {
 function WorkItemSection({
   title,
   items,
-  shown,
+  initial,
   more,
   children,
 }: {
   title: string;
   items: WorkItem[];
-  shown: (items: WorkItem[]) => WorkItem[];
-  more: (hidden: number) => string;
+  initial: number;
+  more: string;
   children: (item: WorkItem) => ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? items : shown(items);
-  const hidden = items.length - visible.length;
+  const visible = expanded ? items : items.slice(0, initial);
 
   if (items.length === 0) {
     return null;
@@ -267,22 +268,24 @@ function WorkItemSection({
 
   return (
     <PageSection title={title}>
-      <ItemGroup aria-label={title}>{visible.map(children)}</ItemGroup>
-      {hidden > 0 && (
+      {visible.length > 0 && (
+        <ItemGroup aria-label={title}>{visible.map(children)}</ItemGroup>
+      )}
+      {visible.length < items.length && (
         <Button
           variant="ghost"
           size="sm"
           className="justify-self-start"
           onClick={() => setExpanded(true)}
         >
-          {more(hidden)}
+          {more}
         </Button>
       )}
     </PageSection>
   );
 }
 
-function NoWorkItems({ noun }: { noun: string }) {
+function NoWorkItems() {
   return (
     <Empty variant="outline">
       <EmptyHeader>
@@ -291,9 +294,9 @@ function NoWorkItems({ noun }: { noun: string }) {
         </EmptyMedia>
         <EmptyTitle>No work items yet</EmptyTitle>
         <EmptyDescription>
-          When an agent of this project works on an issue or opens a {noun}, the
-          issue and its {noun}s show here, with what people and agents do on
-          them.
+          When an agent of this project works on an issue or opens a change
+          request, the issue and its change requests show here, with what people
+          and agents do on them.
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

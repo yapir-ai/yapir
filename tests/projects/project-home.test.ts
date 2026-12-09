@@ -62,7 +62,7 @@ async function insertBlockedTask(insert: ReturnType<typeof inserter>) {
     kind: "merge_request",
     externalId: "4101#3",
     presentation: { label: "!3", title: "Apply promo codes" },
-    updatedAt: new Date("2026-09-01T07:00:00Z"),
+    createdAt: new Date("2026-09-01T07:00:00Z"),
   });
 
   await insert(resourceActivityRow, {
@@ -112,7 +112,7 @@ test("shows the metrics of the last 30 days, the blocked work, the open and done
     type: "issue",
     state: "closed",
     presentation: { label: "#1", title: "Export the report" },
-    updatedAt: new Date("2026-09-01T08:00:00Z"),
+    createdAt: new Date("2026-09-01T08:00:00Z"),
   });
 
   const export_ = await insert(resourceRow, {
@@ -123,7 +123,7 @@ test("shows the metrics of the last 30 days, the blocked work, the open and done
     externalId: "4101#2",
     state: "merged",
     presentation: { label: "!2", title: "Add the report export" },
-    updatedAt: new Date("2026-09-01T08:00:00Z"),
+    createdAt: new Date("2026-09-01T08:00:00Z"),
   });
 
   await insert(taskAssociationRow, [
@@ -188,7 +188,7 @@ test("shows the metrics of the last 30 days, the blocked work, the open and done
     externalId: "4101#4",
     type: "issue",
     presentation: { label: "#4", title: "Refund twice" },
-    updatedAt: new Date("2026-09-01T09:00:00Z"),
+    createdAt: new Date("2026-09-01T09:00:00Z"),
   });
 
   await insert(resourceActivityRow, {

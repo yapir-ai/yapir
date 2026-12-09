@@ -15,7 +15,6 @@ export function workItemsCollection(projectId: string) {
   return collection(`work-items:${projectId}`, {
     queryKey: ["work-items", projectId],
     syncMode: "eager",
-    refetchInterval: 15_000,
     queryFn: async ({ signal }) =>
       await readListWindow(
         async (page) =>

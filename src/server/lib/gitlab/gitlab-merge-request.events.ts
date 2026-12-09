@@ -79,6 +79,7 @@ const pipelineSchema = z.object({
 const mergeRequestActivities = new Map<string, ResourceActivityType>([
   ...gitlabStatusActivities,
   ["approval", "approved"],
+  ["approved", "approved"],
   ["merge", "merged"],
 ]);
 

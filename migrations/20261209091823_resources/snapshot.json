@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "9",
   "dialect": "postgres",
-  "id": "8640126c-afc9-4369-87dc-9e11ec15c143",
+  "id": "697cf372-1018-457e-a537-14f9cb20776b",
   "prevIds": ["57f3a5d3-f65b-46fb-a532-03acddbda78a"],
   "footprints": [
     {
@@ -431,7 +431,7 @@
       "row": {
         "schema": "public",
         "table": "resource",
-        "name": "updated_at",
+        "name": "created_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
         "notNull": true,

@@ -13,8 +13,13 @@ export const WorkItemListRequest = PaginationRequest.extend({
 
 export type WorkItemListRequestDto = z.infer<typeof WorkItemListRequest>;
 
+export type WorkActivity = Pick<
+  ResourceActivitySelect,
+  "type" | "actor" | "at"
+>;
+
 export type WorkResourceRow = ResourceSelect & {
-  activities: ResourceActivitySelect[];
+  activities: WorkActivity[];
   associations: Pick<typeof taskAssociationTable.$inferSelect, "taskId">[];
   effect: typeof effectTable.$inferSelect | null;
 };
@@ -24,8 +29,6 @@ export interface WorkItemGroup {
   changeRequests: WorkResourceRow[];
   updatedAt: Date;
 }
-
-type Activity = Pick<ResourceActivitySelect, "type" | "actor" | "at">;
 
 export function toResponseDto({
   root,
@@ -59,28 +62,10 @@ function toWorkResource(resource: WorkResourceRow) {
     label,
     title,
     url,
-    updatedAt: resource.updatedAt.toISOString(),
-    activities: activitiesOf(resource).map(({ type, actor, at }) => ({
+    activities: resource.activities.map(({ type, actor, at }) => ({
       type,
       actor,
       at: at.toISOString(),
     })),
   };
-}
-
-function activitiesOf({ activities, effect }: WorkResourceRow) {
-  if (!effect) {
-    return activities;
-  }
-
-  const opened: Activity = {
-    type: "opened",
-    actor: { name: effect.agentName, agentId: effect.agentId },
-    at: effect.createdAt,
-  };
-
-  return [
-    opened,
-    ...activities.filter(({ type }) => type !== "opened"),
-  ].toSorted((a, b) => a.at.getTime() - b.at.getTime());
 }

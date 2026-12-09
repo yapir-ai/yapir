@@ -1,5 +1,4 @@
 import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
-import type { Repository } from "@web/lib/repositories/repository.collection";
 import {
   CircleCheck,
   CircleDot,
@@ -11,29 +10,12 @@ import type { LucideIcon } from "lucide-react";
 
 import type { WorkItem, WorkResource } from "./work-item.collection";
 
-export type WorkFact = WorkResource["activities"][number] & {
+type WorkFact = WorkResource["activities"][number] & {
   resource: WorkResource;
   count: number;
 };
 
 const day = 86_400_000;
-
-const changeRequestNouns = {
-  github: "pull request",
-  gitlab: "merge request",
-} as const satisfies Record<Repository["provider"], string>;
-
-export function changeRequestNoun(
-  repositories: Pick<Repository, "provider">[]
-) {
-  const [provider, ...others] = new Set(
-    repositories.map((repository) => repository.provider)
-  );
-
-  return provider && others.length === 0
-    ? changeRequestNouns[provider]
-    : "change request";
-}
 
 const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -92,10 +74,6 @@ export function workItemFacts({ root, changeRequests }: WorkItem) {
   }
 
   return facts;
-}
-
-export function workItemTime(item: WorkItem) {
-  return workItemFacts(item).at(-1)?.at ?? item.updatedAt;
 }
 
 export const isRecent = (at: string, now: number) => Date.parse(at) > now - day;

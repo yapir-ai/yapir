@@ -99,10 +99,6 @@ const definitions = {
     hotkey: ["P", "S"],
     meta: { name: "Go to Settings", group: "Project" },
   },
-  "workItem.close": {
-    hotkey: "Escape",
-    meta: { name: "Close the work item", group: "Project" },
-  },
 } as const;
 
 export const appHotkeys = defineAppHotkeys(definitions);

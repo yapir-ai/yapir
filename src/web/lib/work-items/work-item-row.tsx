@@ -1,4 +1,5 @@
 import type { AgentResponseDto } from "@server/lib/agents/agent.dto";
+import { attemptState } from "@server/lib/executions/execution.dto";
 import {
   Item,
   ItemActions,
@@ -9,13 +10,17 @@ import {
   ItemTitle,
 } from "@web/components/ui/item";
 import { RelativeTime } from "@web/components/ui/relative-time";
-import { Status } from "@web/components/ui/status";
 import type { Automation } from "@web/lib/automations/automation.collection";
+import {
+  ExecutionState,
+  executionStates,
+} from "@web/lib/executions/execution-state";
 import type { Execution } from "@web/lib/executions/execution.collection";
 import type { Repository } from "@web/lib/repositories/repository.collection";
+import { TaskState } from "@web/lib/tasks/task-state";
 import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
 import type { Task } from "@web/lib/tasks/task.presentation";
-import { CircleAlert, CircleDot, Workflow } from "lucide-react";
+import { Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { WorkItem } from "./work-item.collection";
@@ -24,7 +29,6 @@ import {
   resourceIcons,
   workItemFacts,
   workItemReferences,
-  workItemTime,
   workItemTitle,
 } from "./work-item.presentation";
 
@@ -36,25 +40,28 @@ interface RowContext {
 
 export function WorkItemActivityRow({
   item,
-  runningAgent,
+  active,
   ...context
-}: RowContext & { item: WorkItem; runningAgent?: string }) {
+}: RowContext & {
+  item: WorkItem;
+  active?: { execution: Execution; agent: Pick<AgentResponseDto, "name"> };
+}) {
   const fact = workItemFacts(item).at(-1);
+  const state = active && attemptState(active.execution);
 
   return (
     <WorkItemRow
       {...context}
       item={item}
-      actions={<RelativeTime date={workItemTime(item)} />}
+      actions={<RelativeTime date={item.updatedAt} />}
     >
       {fact && <> · {factSummary(fact)}</>}
-      {runningAgent && (
+      {state && (
         <>
           {" · "}
-          <Status tone="info" live className="align-bottom">
-            <CircleDot aria-hidden="true" />
-            {runningAgent} running
-          </Status>
+          <ExecutionState state={state} className="align-bottom">
+            {active.agent.name} {executionStates[state].label.toLowerCase()}
+          </ExecutionState>
         </>
       )}
     </WorkItemRow>
@@ -79,10 +86,9 @@ export function BlockedTaskRow({
 }) {
   const failure = (
     <>
-      <Status tone="destructive" className="align-bottom">
-        <CircleAlert aria-hidden="true" />
+      <TaskState state="blocked" className="align-bottom">
         {agent?.name ?? "Agent"} failed
-      </Status>
+      </TaskState>
       {execution?.error && ` · ${execution.error.split("\n")[0]}`}
     </>
   );

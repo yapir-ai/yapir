@@ -9,6 +9,8 @@ import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
 import { projectRepositoryRow } from "@test/kit/factories/project-repository";
 import { repositoryRow } from "@test/kit/factories/repository";
+import { resourceRow } from "@test/kit/factories/resource";
+import { resourceActivityRow } from "@test/kit/factories/resource-activity";
 import { taskRow } from "@test/kit/factories/task";
 import { taskAssociationRow } from "@test/kit/factories/task-association";
 import { taskEventRow } from "@test/kit/factories/task-event";
@@ -300,6 +302,7 @@ test("a redelivered event starts nothing more", async ({
     await db.query.taskAssociationTable.findMany(),
     await db.query.taskEventTable.findMany(),
     await db.query.executionTable.findMany(),
+    [resource],
     activities,
   ];
 
@@ -311,6 +314,7 @@ test("a redelivered event starts nothing more", async ({
     await db.query.taskAssociationTable.findMany(),
     await db.query.taskEventTable.findMany(),
     await db.query.executionTable.findMany(),
+    await db.query.resourceTable.findMany(),
     await db.query.resourceActivityTable.findMany(),
   ]).toEqual(delivered);
 });
@@ -503,7 +507,7 @@ test("a person merges a pull request that an agent opened", async ({
         label: `#${sent.number}`,
         title: sent.pull_request.title,
       },
-      updatedAt: clock.now,
+      createdAt: clock.now,
     },
   ]);
 
@@ -523,6 +527,47 @@ test("a person merges a pull request that an agent opened", async ({
   ]);
 
   expect(await db.query.taskEventTable.findMany()).toEqual([]);
+});
+
+test("a redelivered event does not bring back the state that it carried", async ({
+  db,
+  insert,
+  github,
+}) => {
+  const { connection, repository, project, agent } =
+    await insertProject(insert);
+
+  const automation = await insert(automationRow, {
+    agentId: agent.id,
+    projectId: project.id,
+    ciRepositoryId: repository.id,
+  });
+
+  const sent = pullRequestOpenedPayload(deliveredFor(repository, connection));
+  const externalId = `${repository.externalId}#${sent.number}`;
+  const task = await insert(taskRow, { automationId: automation.id });
+
+  await insert(taskAssociationRow, {
+    automationId: automation.id,
+    taskId: task.id,
+    externalId,
+  });
+
+  const closed = await insert(resourceRow, {
+    repositoryId: repository.id,
+    externalId,
+    state: "closed",
+  });
+
+  const opened = await insert(resourceActivityRow, {
+    resourceId: closed.id,
+    eventId: "github:github.com:delivery-1",
+  });
+
+  await github.send("pull_request", sent, "delivery-1");
+
+  expect(await db.query.resourceTable.findMany()).toEqual([closed]);
+  expect(await db.query.resourceActivityTable.findMany()).toEqual([opened]);
 });
 
 test("an event on a pull request that no task knows is not recorded", async ({

@@ -155,10 +155,15 @@ export function githubPullRequestEvents({
         excerpt: review.body ?? undefined,
         url: review.html_url,
       }),
-      activity: ({ action, review }) =>
-        action === "submitted"
-          ? reviewVerdictSchema.safeParse(review.state).data
-          : undefined,
+      activity({ action, review }) {
+        if (action !== "submitted") {
+          return;
+        }
+
+        const verdict = reviewVerdictSchema.safeParse(review.state).data;
+
+        return verdict === "commented" && !review.body ? undefined : verdict;
+      },
     }),
     ...providerEvents({
       ...metadata,

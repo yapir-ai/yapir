@@ -654,7 +654,7 @@ export const resourceTable = pgTable(
       .references(() => repositoryTable.id),
     state: resourceStateEnum().notNull(),
     presentation: jsonb().$type<ResourcePresentation>().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [
     unique().on(table.integration, table.host, table.kind, table.externalId),

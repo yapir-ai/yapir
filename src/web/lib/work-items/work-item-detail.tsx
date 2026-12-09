@@ -1,6 +1,5 @@
 import { useLiveSuspenseQuery } from "@tanstack/react-db";
-import { useHotkey } from "@tanstack/react-hotkeys";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@web/components/ui/button";
 import {
   Card,
@@ -24,7 +23,6 @@ import {
 import { AgentIcon } from "@web/lib/agents/agent-icon";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import type { Repository } from "@web/lib/repositories/repository.collection";
-import { appHotkeys } from "@web/lib/shell/app-hotkeys";
 import { TaskResource } from "@web/lib/tasks/task-resource";
 import { TaskState } from "@web/lib/tasks/task-state";
 import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
@@ -50,13 +48,6 @@ export function WorkItemDetail({
   item: WorkItem;
   repositories: Repository[];
 }) {
-  const navigate = useNavigate();
-  const close = { to: "/projects/$projectId", params: { projectId } } as const;
-
-  useHotkey(appHotkeys["workItem.close"], () => {
-    void navigate({ ...close, resetScroll: false });
-  });
-
   const Icon = resourceIcons[item.root.type][item.root.state];
   const facts = workItemFacts(item);
 
@@ -92,7 +83,8 @@ export function WorkItemDetail({
         </CardDescription>
         <CardAction>
           <Link
-            {...close}
+            to="/projects/$projectId"
+            params={{ projectId }}
             resetScroll={false}
             aria-label="Close"
             className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
@@ -111,7 +103,18 @@ export function WorkItemDetail({
                 time={<RelativeTime date={fact.at} />}
               >
                 <span>
-                  <TimelineLabel>{fact.actor?.name ?? "Someone"}</TimelineLabel>{" "}
+                  <TimelineLabel>
+                    {fact.actor?.agentId ? (
+                      <TextLink
+                        to="/agents/$agentId"
+                        params={{ agentId: fact.actor.agentId }}
+                      >
+                        {fact.actor.name}
+                      </TextLink>
+                    ) : (
+                      (fact.actor?.name ?? "Someone")
+                    )}
+                  </TimelineLabel>{" "}
                   {factVerb(fact)} {fact.resource.label}
                 </span>
               </TimelineItem>
@@ -142,7 +145,7 @@ function WorkItemTasks({
   const canWrite = useProjectAccess("write", projectId);
 
   return (
-    <Properties title="Yapir tasks">
+    <Properties title="Yapir tasks" className="min-w-0 flex-1">
       <ul className="grid gap-1.5">
         {rows.map(({ task, execution, automation, agent }) => (
           <li key={task.id} className="grid gap-1.5">

@@ -2,6 +2,7 @@ import type { CurrentUser } from "@server/lib/auth/current-user";
 import type { Db } from "@server/lib/db";
 
 import type {
+  WorkActivity,
   WorkItemGroup,
   WorkItemListRequestDto,
   WorkResourceRow,
@@ -35,22 +36,48 @@ export function workItemListOperation({
       },
     } as const;
 
-    return await db.query.resourceTable.findMany({
+    const resources = await db.query.resourceTable.findMany({
       where: { OR: [{ associations: inProject }, { effect: inProject }] },
       with: {
-        activities: { orderBy: { at: "asc", id: "asc" } },
+        activities: true,
         associations: {
           where: inProject,
           orderBy: { createdAt: "asc", taskId: "asc" },
         },
         effect: { where: inProject },
       },
-      orderBy: { updatedAt: "desc", id: "desc" },
+      orderBy: { createdAt: "asc", id: "asc" },
     });
+
+    return resources.map((resource) => ({
+      ...resource,
+      activities: activitiesOf(resource),
+    }));
   }
 
   return { execute };
 }
+
+function activitiesOf({
+  activities,
+  effect,
+}: Pick<WorkResourceRow, "activities" | "effect">) {
+  const known: WorkActivity[] = effect
+    ? [
+        {
+          type: "opened",
+          actor: { name: effect.agentName, agentId: effect.agentId },
+          at: effect.createdAt,
+        },
+        ...activities.filter(({ type }) => type !== "opened"),
+      ]
+    : activities;
+
+  return known.toSorted((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+const changedAt = ({ activities, createdAt }: WorkResourceRow) =>
+  (activities.at(-1)?.at ?? createdAt).getTime();
 
 function linkWorkItems(resources: WorkResourceRow[]): WorkItemGroup[] {
   const issuesByTask = new Map<string, WorkResourceRow[]>();
@@ -90,11 +117,7 @@ function linkWorkItems(resources: WorkResourceRow[]): WorkItemGroup[] {
     .map((group) => ({
       ...group,
       updatedAt: new Date(
-        Math.max(
-          ...[group.root, ...group.changeRequests].map(({ updatedAt }) =>
-            updatedAt.getTime()
-          )
-        )
+        Math.max(...[group.root, ...group.changeRequests].map(changedAt))
       ),
     }))
     .toSorted(

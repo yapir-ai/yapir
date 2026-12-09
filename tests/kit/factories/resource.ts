@@ -16,7 +16,7 @@ export function resourceRow({
     repositoryId,
     state: "open",
     presentation: { label: "#3" },
-    updatedAt: new Date("2026-08-31T09:20:00Z"),
+    createdAt: new Date("2026-08-31T09:20:00Z"),
     ...override,
   };
 }

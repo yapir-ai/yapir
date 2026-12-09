@@ -11,7 +11,7 @@ import type {
   PreparedEvent,
   ResourceReference,
 } from "@server/lib/events/event-definition";
-import { and, eq, exists, or } from "drizzle-orm";
+import { and, eq, exists, notExists, or, sql } from "drizzle-orm";
 
 type Activity = Pick<ResourceActivitySelect, "type" | "actor">;
 
@@ -43,7 +43,7 @@ export async function observeResources(
         ...tracked,
         repositoryId: repository.id,
         presentation,
-        updatedAt: at,
+        createdAt: at,
       })
       .onConflictDoUpdate({
         target: [
@@ -52,16 +52,30 @@ export async function observeResources(
           resourceTable.kind,
           resourceTable.externalId,
         ],
-        set: { state: tracked.state, presentation, updatedAt: at },
+        set: {
+          state: sql`case when ${resourceTable.state} = 'merged' then ${resourceTable.state} else excluded.state end`,
+          presentation,
+        },
+        setWhere: notExists(
+          db
+            .select({ id: resourceActivityTable.id })
+            .from(resourceActivityTable)
+            .where(
+              and(
+                eq(resourceActivityTable.resourceId, resourceTable.id),
+                eq(resourceActivityTable.eventId, event.id)
+              )
+            )
+        ),
       })
       .returning({ id: resourceTable.id });
 
-    if (activity) {
+    if (resource && activity) {
       await db
         .insert(resourceActivityTable)
         .values({
           ...activity,
-          resourceId: resource!.id,
+          resourceId: resource.id,
           eventId: event.id,
           at,
         })

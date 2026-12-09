@@ -43,7 +43,7 @@ export function MetricsStrip({ filters }: { filters: MetricsFilters }) {
       action={<MetricsLink filters={filters} />}
     >
       <Suspense>
-        <MetricsStats filters={filters} sparkline />
+        <MetricsStats filters={filters} />
       </Suspense>
     </PageSection>
   );
@@ -63,6 +63,7 @@ function CostSparkline({ filters }: { filters: MetricsFilters }) {
     <ChartContainer
       config={{ cost: { label: "Cost", color: "var(--chart-1)" } }}
       className="aspect-auto h-6 w-20"
+      initialDimension={{ width: 80, height: 24 }}
     >
       <AreaChart
         accessibilityLayer={false}
@@ -173,14 +174,11 @@ function MetricsLink({
   );
 }
 
-function MetricsStats({
-  filters,
-  sparkline,
-}: {
-  filters: MetricsFilters;
-  sparkline?: boolean;
-}) {
-  usePreloadMetrics(effectMetricsQuery({ ...filters, groupBy: ["kind"] }));
+function MetricsStats({ filters }: { filters: MetricsFilters }) {
+  usePreloadMetrics(
+    effectMetricsQuery({ ...filters, groupBy: ["kind"] }),
+    executionMetricsQuery(dailyMetrics(filters))
+  );
 
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 
@@ -196,10 +194,10 @@ function MetricsStats({
   return (
     <StatList>
       <Stat label="Cost">
-        <span className="flex items-end gap-3">
+        <div className="flex items-end gap-3">
           {costLabel(totals.cost)}
-          {sparkline && <CostSparkline filters={filters} />}
-        </span>
+          <CostSparkline filters={filters} />
+        </div>
       </Stat>
       <Stat label="Executions">{totals.executions}</Stat>
       <Stat

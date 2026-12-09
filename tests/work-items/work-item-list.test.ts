@@ -51,13 +51,12 @@ test("lists an issue with the change request that an agent opened for it, and wh
       title: "Export the report",
       url: "https://github.com/yapir-ai/playground/issues/1",
     },
-    updatedAt: new Date("2026-08-31T09:05:00Z"),
+    createdAt: new Date("2026-08-31T09:05:00Z"),
   });
 
   const changeRequest = await insert(resourceRow, {
     id: "01960000-0000-7000-8000-000000000911",
     repositoryId: repository.id,
-    kind: "pull_request",
     externalId: "1001#2",
     type: "change_request",
     state: "merged",
@@ -66,7 +65,7 @@ test("lists an issue with the change request that an agent opened for it, and wh
       title: "Add the report export",
       url: "https://github.com/yapir-ai/playground/pull/2",
     },
-    updatedAt: new Date("2026-08-31T09:40:00Z"),
+    createdAt: new Date("2026-08-31T09:40:00Z"),
   });
 
   await insert(resourceActivityRow, [
@@ -123,7 +122,6 @@ test("lists an issue with the change request that an agent opened for it, and wh
     {
       automationId: automation.id,
       taskId: task.id,
-      kind: "pull_request",
       externalId: "1001#2",
       presentation: { label: "#2" },
     },
@@ -134,7 +132,6 @@ test("lists an issue with the change request that an agent opened for it, and wh
     taskId: task.id,
     agentId: agent.id,
     executionId: execution.id,
-    kind: "pull_request",
     externalId: "1001#2",
     createdAt: new Date("2026-08-31T09:20:00Z"),
   });
@@ -157,7 +154,6 @@ test("lists an issue with the change request that an agent opened for it, and wh
           label: "#1",
           title: "Export the report",
           url: "https://github.com/yapir-ai/playground/issues/1",
-          updatedAt: "2026-08-31T09:05:00.000Z",
           activities: [
             { type: "opened", actor: alice, at: "2026-08-31T09:00:00.000Z" },
             { type: "commented", actor: bob, at: "2026-08-31T09:05:00.000Z" },
@@ -172,7 +168,6 @@ test("lists an issue with the change request that an agent opened for it, and wh
             label: "#2",
             title: "Add the report export",
             url: "https://github.com/yapir-ai/playground/pull/2",
-            updatedAt: "2026-08-31T09:40:00.000Z",
             activities: [
               {
                 type: "opened",
@@ -204,7 +199,6 @@ test("lists a change request whose task is associated with no issue as a work it
 
   const changeRequest = await insert(resourceRow, {
     repositoryId: repository.id,
-    kind: "pull_request",
     externalId: "1001#2",
     presentation: { label: "#2" },
   });
@@ -212,7 +206,6 @@ test("lists a change request whose task is associated with no issue as a work it
   await insert(taskAssociationRow, {
     automationId: automation.id,
     taskId: task.id,
-    kind: "pull_request",
     externalId: "1001#2",
     presentation: { label: "#2" },
   });
@@ -222,7 +215,6 @@ test("lists a change request whose task is associated with no issue as a work it
     taskId: task.id,
     agentId: agent.id,
     executionId: execution.id,
-    kind: "pull_request",
     externalId: "1001#2",
     createdAt: new Date("2026-08-31T09:20:00Z"),
   });
@@ -241,7 +233,6 @@ test("lists a change request whose task is associated with no issue as a work it
           state: "open",
           repositoryId: repository.id,
           label: "#2",
-          updatedAt: "2026-08-31T09:20:00.000Z",
           activities: [
             {
               type: "opened",
@@ -256,6 +247,102 @@ test("lists a change request whose task is associated with no issue as a work it
       },
     ],
   });
+});
+
+test.describe("lists a change request as a work item of its own", () => {
+  const cases = [
+    {
+      name: "when its task opened the issue itself",
+      given: { issueByTask: true, secondIssue: false },
+      roots: ["#2", "#1"],
+    },
+    {
+      name: "when its task works on two issues",
+      given: { issueByTask: false, secondIssue: true },
+      roots: ["#2", "#3", "#1"],
+    },
+  ] as const;
+
+  for (const { name, given, roots } of cases) {
+    test(name, async ({ page, insert }) => {
+      const { project, repository, agent, automation, task, execution } =
+        await insertTask(insert);
+
+      const effect = {
+        automationId: automation.id,
+        taskId: task.id,
+        agentId: agent.id,
+        executionId: execution.id,
+      };
+
+      const association = { automationId: automation.id, taskId: task.id };
+
+      await insert(resourceRow, [
+        {
+          id: "01960000-0000-7000-8000-000000000911",
+          repositoryId: repository.id,
+          externalId: "1001#1",
+          type: "issue",
+          presentation: { label: "#1" },
+          createdAt: new Date("2026-08-31T09:00:00Z"),
+        },
+        {
+          id: "01960000-0000-7000-8000-000000000912",
+          repositoryId: repository.id,
+          externalId: "1001#2",
+          presentation: { label: "#2" },
+        },
+      ]);
+
+      await insert(taskAssociationRow, [
+        { ...association, externalId: "1001#1" },
+        { ...association, externalId: "1001#2" },
+      ]);
+
+      await insert(effectRow, {
+        ...effect,
+        externalId: "1001#2",
+        createdAt: new Date("2026-08-31T09:20:00Z"),
+      });
+
+      if (given.issueByTask) {
+        await insert(effectRow, {
+          ...effect,
+          externalId: "1001#1",
+          createdAt: new Date("2026-08-31T09:00:00Z"),
+        });
+      }
+
+      if (given.secondIssue) {
+        await insert(resourceRow, {
+          id: "01960000-0000-7000-8000-000000000913",
+          repositoryId: repository.id,
+          externalId: "1001#3",
+          type: "issue",
+          presentation: { label: "#3" },
+          createdAt: new Date("2026-08-31T09:10:00Z"),
+        });
+
+        await insert(taskAssociationRow, {
+          ...association,
+          externalId: "1001#3",
+        });
+      }
+
+      const response = await page.request.get(
+        `/api/work-items?projectId=${project.id}`
+      );
+
+      expect(await response.json()).toEqual({
+        items: roots.map((label) =>
+          expect.objectContaining({
+            root: expect.objectContaining({ label }),
+            changeRequests: [],
+          })
+        ),
+      });
+    });
+  }
 });
 
 test.describe("lists no work item", () => {
