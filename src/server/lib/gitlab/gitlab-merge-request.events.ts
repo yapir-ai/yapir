@@ -175,7 +175,19 @@ export function gitlabMergeRequestEvents({
       ) =>
         await event.prepare(id, project, [
           merge_request
-            ? event.resource("merge_request", project, merge_request)
+            ? {
+                reference: gitlabIidReference(
+                  host,
+                  "merge_request",
+                  project.id,
+                  merge_request.iid
+                ),
+                presentation: gitlabResourcePresentation(
+                  "merge_request",
+                  merge_request,
+                  merge_request.url
+                ),
+              }
             : event.delivery(id, {
                 label: pipeline.ref,
                 title: pipeline.status,

@@ -12,6 +12,7 @@ import { resourceRow } from "@test/kit/factories/resource";
 import { resourceActivityRow } from "@test/kit/factories/resource-activity";
 import { taskRow } from "@test/kit/factories/task";
 import type { inserter } from "@test/kit/insert";
+import { pullRequestClosedPayload } from "@test/kit/payloads/github/pull-request";
 import { pullRequestReviewSubmittedPayload } from "@test/kit/payloads/github/pull-request-review";
 import { expect, test } from "@test/kit/test";
 
@@ -20,7 +21,7 @@ type Review = ReturnType<typeof pullRequestReviewSubmittedPayload>["review"];
 async function insertKnownPullRequest(
   insert: ReturnType<typeof inserter>,
   review: Partial<Review>,
-  state: ResourceSelect["state"]
+  known: Partial<ResourceSelect>
 ) {
   const connection = await insert(githubConnectionRow);
   const repository = await insert(repositoryRow);
@@ -70,7 +71,7 @@ async function insertKnownPullRequest(
   const resource = await insert(resourceRow, {
     repositoryId: repository.id,
     externalId,
-    state,
+    ...known,
   });
 
   const opened = await insert(resourceActivityRow, {
@@ -89,7 +90,7 @@ test("a submitted review shows its verdict on the pull request", async ({
   const { sent, resource, opened } = await insertKnownPullRequest(
     insert,
     {},
-    "open"
+    { state: "open" }
   );
 
   await github.send("pull_request_review", sent, "delivery-4");
@@ -106,6 +107,7 @@ test("a submitted review shows its verdict on the pull request", async ({
         label: `#${sent.pull_request.number}`,
         title: sent.pull_request.title,
       },
+      updatedAt: new Date(sent.pull_request.updated_at),
     },
   ]);
 
@@ -134,21 +136,15 @@ test("a review that only groups inline comments, delivered after the merge, adds
   const { sent, resource, opened } = await insertKnownPullRequest(
     insert,
     { state: "commented", body: null },
-    "merged"
+    {
+      state: "merged",
+      updatedAt: new Date(pullRequestClosedPayload().pull_request.updated_at),
+    }
   );
 
   await github.send("pull_request_review", sent, "delivery-4");
 
-  expect(await db.query.resourceTable.findMany()).toEqual([
-    {
-      ...resource,
-      presentation: {
-        url: sent.pull_request.html_url,
-        label: `#${sent.pull_request.number}`,
-        title: sent.pull_request.title,
-      },
-    },
-  ]);
+  expect(await db.query.resourceTable.findMany()).toEqual([resource]);
 
   expect(await db.query.resourceActivityTable.findMany()).toEqual([opened]);
 });

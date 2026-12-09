@@ -143,6 +143,7 @@ export function gitlabEvent(host: string, effectService: EffectService) {
         title: string;
         url: string;
         state: z.infer<typeof gitlabStateSchema>;
+        updated_at: string;
       }
     ): EventResource => ({
       reference: gitlabIidReference(host, kind, project.id, resource.iid),
@@ -150,6 +151,7 @@ export function gitlabEvent(host: string, effectService: EffectService) {
       tracked: {
         type: resourceTypes[kind],
         state: resourceStates[resource.state],
+        updatedAt: new Date(resource.updated_at),
       },
     }),
     // A delivery naming no issue or merge request concerns only itself.

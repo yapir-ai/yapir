@@ -39,7 +39,7 @@ export interface EventNotification {
 export interface EventResource {
   reference: ResourceReference;
   presentation: ResourcePresentation;
-  tracked?: { type: ResourceType; state: ResourceState };
+  tracked?: { type: ResourceType; state: ResourceState; updatedAt: Date };
 }
 
 // The Yapir agent whose effect is an event, when the provider identifies the effect.
