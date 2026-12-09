@@ -25,7 +25,3 @@ export function eventCatalogInfoOperation({
 
   return { execute };
 }
-
-export type EventCatalogInfoOperation = ReturnType<
-  typeof eventCatalogInfoOperation
->;
