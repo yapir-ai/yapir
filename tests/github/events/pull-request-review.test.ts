@@ -128,6 +128,10 @@ test("a submitted review shows its verdict on the pull request", async ({
       resourceId: resource.id,
       eventId: "github:github.com:delivery-4",
       type: "approved",
+      authoredIntegration: "github",
+      authoredHost: "github.com",
+      authoredKind: "review",
+      authoredExternalId: String(sent.review.id),
       actor: {
         name: sent.sender.login,
         avatarUrl: `https://github.com/${sent.sender.login}.png`,

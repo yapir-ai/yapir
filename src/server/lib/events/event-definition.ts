@@ -59,6 +59,7 @@ export interface PreparedEvent {
   data: Record<string, z.core.util.JSONType>;
   // It does not reactivate the author's automation.
   author: YapirAuthor | null;
+  authored: ResourceReference | null;
 }
 
 // What a task receives of an event.

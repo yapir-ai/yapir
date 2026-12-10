@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2f9d365a-1f72-4dc7-97fc-2a6e78cd5c95",
+  "prevIds": ["1f908318-d3fa-416c-b9bc-f89e01a28cd2"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resource_activity",
+        "authored_integration"
+      ],
+      "writes": [
+        "s|col|public.resource_activity.authored_integration",
+        "n|col|public.resource_activity.authored_integration",
+        "e|col|public.resource_activity.authored_integration"
+      ],
+      "reads": ["n|tbl|public.resource_activity", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resource_activity",
+        "authored_host"
+      ],
+      "writes": [
+        "s|col|public.resource_activity.authored_host",
+        "n|col|public.resource_activity.authored_host",
+        "e|col|public.resource_activity.authored_host"
+      ],
+      "reads": ["n|tbl|public.resource_activity", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resource_activity",
+        "authored_kind"
+      ],
+      "writes": [
+        "s|col|public.resource_activity.authored_kind",
+        "n|col|public.resource_activity.authored_kind",
+        "e|col|public.resource_activity.authored_kind"
+      ],
+      "reads": ["n|tbl|public.resource_activity", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "resource_activity",
+        "authored_external_id"
+      ],
+      "writes": [
+        "s|col|public.resource_activity.authored_external_id",
+        "n|col|public.resource_activity.authored_external_id",
+        "e|col|public.resource_activity.authored_external_id"
+      ],
+      "reads": ["n|tbl|public.resource_activity", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "authored_integration",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "authored_host",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "authored_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "resource_activity",
+        "name": "authored_external_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

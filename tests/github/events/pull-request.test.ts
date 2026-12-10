@@ -287,6 +287,10 @@ test("a redelivered event starts nothing more", async ({
         avatarUrl: `https://github.com/${sent.sender.login}.png`,
         url: `https://github.com/${sent.sender.login}`,
       },
+      authoredIntegration: resource!.integration,
+      authoredHost: resource!.host,
+      authoredKind: resource!.kind,
+      authoredExternalId: resource!.externalId,
       at: clock.now,
     },
   ]);
@@ -501,6 +505,10 @@ test("a person merges a pull request that an agent opened", async ({
       resourceId: resource!.id,
       eventId: "github:github.com:delivery-3",
       type: "merged",
+      authoredIntegration: null,
+      authoredHost: null,
+      authoredKind: null,
+      authoredExternalId: null,
       actor: {
         name: sent.sender.login,
         avatarUrl: `https://github.com/${sent.sender.login}.png`,

@@ -20,10 +20,12 @@ export type WorkActivity = Pick<
   "type" | "actor" | "at"
 >;
 
+export type EffectRow = typeof effectTable.$inferSelect;
+
 export type WorkResourceRow = ResourceSelect & {
   activities: WorkActivity[];
   associations: Pick<typeof taskAssociationTable.$inferSelect, "taskId">[];
-  effect: typeof effectTable.$inferSelect | null;
+  effect: EffectRow | null;
   repository: RepositorySelect;
 };
 

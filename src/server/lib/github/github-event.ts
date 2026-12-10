@@ -203,6 +203,7 @@ export function githubEvent(effectService: EffectService) {
     source: githubReference("repository", repository.id),
     resources,
     author: await effectService.author(authored),
+    authored: authored ?? null,
   });
 }
 
