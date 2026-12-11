@@ -1,7 +1,4 @@
-import {
-  Client,
-  StreamableHTTPClientTransport,
-} from "@modelcontextprotocol/client";
+import type { Client } from "@modelcontextprotocol/client";
 import { badRequest } from "@server/lib/errors/error.factory";
 import type { FixedIp } from "@server/lib/fixed-ip/fixed-ip.dto";
 
@@ -28,6 +25,9 @@ export function mcpServerClient({ fixedIp }: { fixedIp?: FixedIp }) {
   ) {
     const { url, headerName, headerValue } = server;
     requireFixedIp(server.fixedIp);
+
+    const { Client, StreamableHTTPClientTransport } =
+      await import("@modelcontextprotocol/client");
 
     const client = new Client({ name: "yapir", version: "1.0.0" });
     await client.connect(
