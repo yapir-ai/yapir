@@ -4,6 +4,12 @@ description: The changes of each Yapir release, for its users.
 
 # Changelog
 
+## v1.6.1 - 2026-12-11
+
+### Bug Fixes
+
+- **work-items:** show the agent of an action that Yapir records after its delivery ([#38](https://github.com/yapir-ai/yapir/issues/38)) ([8cf7278](https://github.com/yapir-ai/yapir/commit/8cf72781164eae0b2e2d7b896ceb54b5c9140cf1))
+
 ## v1.6.0 - 2026-12-09
 
 ### Features
