@@ -12,9 +12,12 @@ async function insertTasks(
   insert: ReturnType<typeof inserter>,
   unscoped: boolean
 ) {
-  const { agent, project, task } = await insertRunningExecution(insert, {
-    capabilities: [{ name: "yapir.tasks.read", unscoped }],
-  });
+  const { agent, project, task, execution } = await insertRunningExecution(
+    insert,
+    {
+      capabilities: [{ name: "yapir.tasks.read", unscoped }],
+    }
+  );
 
   const otherProject = await insert(projectRow, {
     id: "01960000-0000-7000-8000-000000000502",
@@ -49,14 +52,14 @@ async function insertTasks(
     stateChangedAt: new Date("2026-08-31T07:00:00Z"),
   });
 
-  return { sibling, task, siblingTask };
+  return { sibling, task, execution, siblingTask };
 }
 
 test("an unscoped grant reads the tasks of every automation of the project", async ({
   insert,
   mcp,
 }) => {
-  const { task, siblingTask } = await insertTasks(insert, true);
+  const { task, execution, siblingTask } = await insertTasks(insert, true);
 
   expect(await mcp.call(executionToken, "yapir_task_list")).toEqual({
     items: [
@@ -67,6 +70,9 @@ test("an unscoped grant reads the tasks of every automation of the project", asy
         consecutiveFailures: 0,
         createdAt: task.createdAt.toISOString(),
         stateChangedAt: task.stateChangedAt.toISOString(),
+        lastExecutionAt: (
+          execution.startedAt ?? execution.queuedAt
+        ).toISOString(),
         cost: 0,
         associations: [],
       },
@@ -77,6 +83,7 @@ test("an unscoped grant reads the tasks of every automation of the project", asy
         consecutiveFailures: 0,
         createdAt: siblingTask.createdAt.toISOString(),
         stateChangedAt: siblingTask.stateChangedAt.toISOString(),
+        lastExecutionAt: null,
         cost: 0,
         associations: [],
       },
@@ -88,7 +95,7 @@ test("a scoped grant reads the tasks of its automation", async ({
   insert,
   mcp,
 }) => {
-  const { task } = await insertTasks(insert, false);
+  const { task, execution } = await insertTasks(insert, false);
 
   expect(await mcp.call(executionToken, "yapir_task_list")).toEqual({
     items: [
@@ -99,6 +106,9 @@ test("a scoped grant reads the tasks of its automation", async ({
         consecutiveFailures: 0,
         createdAt: task.createdAt.toISOString(),
         stateChangedAt: task.stateChangedAt.toISOString(),
+        lastExecutionAt: (
+          execution.startedAt ?? execution.queuedAt
+        ).toISOString(),
         cost: 0,
         associations: [],
       },

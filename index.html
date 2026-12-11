@@ -10,6 +10,8 @@
         const tz = encodeURIComponent(
           Intl.DateTimeFormat().resolvedOptions().timeZone
         );
+        const failedExecPath =
+          "/api/executions?sort=id&order=desc&offset=0&limit=5&outcome=failed&latest=true";
         const paths = ["/api/auth/get-session"];
         const task = p.match(
           /^\/projects\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})$/
@@ -17,7 +19,7 @@
         const project = p.match(/^\/projects\/([0-9a-f-]{36})$/);
         if (p === "/") {
           paths.push(
-            "/api/executions?sort=id&order=desc&offset=0&limit=5&outcome=failed&latest=true",
+            failedExecPath,
             "/api/executions?sort=id&order=desc&offset=0&limit=5&active=true",
             "/api/defaults",
             "/api/auth/api-key/list",
@@ -75,48 +77,81 @@
             "/api/model-providers?offset=0&limit=100"
           );
         }
-        const entries = paths.map((path) => {
-          let resolve, reject;
-          const promise = new Promise((res, rej) => {
-            resolve = res;
-            reject = rej;
+        const canon = (path) => {
+          const i = path.indexOf("?");
+          if (i === -1) return path;
+          const sp = [...new URLSearchParams(path.slice(i + 1))].sort((a, b) =>
+            a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])
+          );
+          return `${path.slice(0, i)}?${new URLSearchParams(sp)}`;
+        };
+        const map = new Map();
+        window.__batchBootstrap = map;
+        const startBatch = (batchPaths, onSubResponse) => {
+          const entries = batchPaths.map((path) => {
+            let resolve, reject;
+            const promise = new Promise((res, rej) => {
+              resolve = res;
+              reject = rej;
+            });
+            promise.catch(() => {});
+            map.set(canon(path), promise);
+            return { path, resolve, reject };
           });
-          promise.catch(() => {});
-          return { path, promise, resolve, reject };
-        });
-        window.__batchBootstrap = new Map(
-          entries.map((e) => [e.path, e.promise])
-        );
-        fetch("/api/batch", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ requests: paths.map((path) => ({ path })) }),
-        })
-          .then(async (res) => {
-            if (!res.ok || !res.body) throw new Error(String(res.status));
-            const reader = res.body
-              .pipeThrough(new TextDecoderStream())
-              .getReader();
-            let rest = "";
-            let answered = 0;
-            for (;;) {
-              const { done, value } = await reader.read();
-              if (done) {
-                if (answered < entries.length) throw new Error("incomplete");
-                return;
-              }
-              const lines = (rest + value).split("\n");
-              rest = lines.pop();
-              for (const line of lines) {
-                const msg = JSON.parse(line);
-                answered += 1;
-                entries[msg.index].resolve(msg);
-              }
-            }
+          fetch("/api/batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              requests: batchPaths.map((path) => ({ path })),
+            }),
           })
-          .catch((err) => {
-            for (const e of entries) e.reject(err);
-          });
+            .then(async (res) => {
+              if (!res.ok || !res.body) throw new Error(String(res.status));
+              const reader = res.body
+                .pipeThrough(new TextDecoderStream())
+                .getReader();
+              let rest = "";
+              let answered = 0;
+              for (;;) {
+                const { done, value } = await reader.read();
+                if (done) {
+                  if (answered < entries.length) throw new Error("incomplete");
+                  return;
+                }
+                const lines = (rest + value).split("\n");
+                rest = lines.pop();
+                for (const line of lines) {
+                  const msg = JSON.parse(line);
+                  answered += 1;
+                  const entry = entries[msg.index];
+                  entry.resolve(msg);
+                  if (onSubResponse) onSubResponse(entry.path, msg);
+                }
+              }
+            })
+            .catch((err) => {
+              for (const e of entries) e.reject(err);
+            });
+        };
+        startBatch(paths, (path, msg) => {
+          if (path !== failedExecPath || msg.status !== 200 || !msg.body)
+            return;
+          const items = JSON.parse(msg.body).items || [];
+          const taskIds = [...new Set(items.map((x) => x.taskId))];
+          const autoIds = [...new Set(items.map((x) => x.automationId))];
+          const follow = [];
+          if (taskIds.length > 0) {
+            follow.push(
+              `/api/tasks?${taskIds.map((id) => `id=${id}`).join("&")}&sort=id&order=desc&offset=0&limit=${taskIds.length}`
+            );
+          }
+          if (autoIds.length > 0) {
+            follow.push(
+              `/api/automations?${autoIds.map((id) => `id=${id}`).join("&")}&sort=id&order=desc&offset=0&limit=${autoIds.length}`
+            );
+          }
+          if (follow.length > 0) startBatch(follow);
+        });
       })();
     </script>
     <title>Yapir</title>

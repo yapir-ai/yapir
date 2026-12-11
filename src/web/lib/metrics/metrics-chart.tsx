@@ -1,7 +1,5 @@
 import {
   ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@web/components/ui/chart";
@@ -146,77 +144,104 @@ export function MetricsChart<T extends MetricsGroupRow>({
 
   const id = useId().replaceAll(/[^a-zA-Z0-9]/gu, "");
 
+  const entries = Object.entries(config);
+
   return (
-    <ChartContainer config={config} className="aspect-auto h-48 w-full">
-      <AreaChart accessibilityLayer data={data}>
-        <defs>
-          {Object.keys(config).map((series) => (
-            <linearGradient
-              key={series}
-              id={`${id}-${series}`}
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
-              <stop
-                offset="5%"
-                stopColor={`var(--color-${series})`}
-                stopOpacity={0.8}
-              />
-              <stop
-                offset="95%"
-                stopColor={`var(--color-${series})`}
-                stopOpacity={0.1}
-              />
-            </linearGradient>
-          ))}
-        </defs>
-        <CartesianGrid vertical={false} />
-        <XAxis
-          dataKey="date"
-          tickLine={false}
-          axisLine={false}
-          tickMargin={8}
-          minTickGap={24}
-          tickFormatter={(date: string) => dateLabel(date)}
-        />
-        <YAxis
-          tickLine={false}
-          axisLine={false}
-          width={yAxisWidth}
-          allowDecimals={allowDecimals}
-          tickFormatter={(value: number) => format(value)}
-        />
-        <ChartTooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={(date) =>
-                // SAFETY: the x axis plots the string dates of the chart data.
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                dateLabel(date as string)
-              }
-              valueFormatter={format}
-            />
-          }
-        />
-        {dimension && <ChartLegend content={<ChartLegendContent />} />}
-        {Object.keys(config).map((series) => (
-          <Area
-            key={series}
-            dataKey={series}
-            type="monotone"
-            stackId="metrics"
-            stroke={`var(--color-${series})`}
-            fill={`url(#${id}-${series})`}
-            fillOpacity={0.4}
-            isAnimationActive={false}
+    <div className="grid gap-3">
+      <ChartContainer
+        config={config}
+        initialDimension={{ width: 640, height: 192 }}
+        className="aspect-auto h-48 w-full"
+      >
+        <AreaChart accessibilityLayer data={data}>
+          <defs>
+            {entries.map(([series]) => (
+              <linearGradient
+                key={series}
+                id={`${id}-${series}`}
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="5%"
+                  stopColor={`var(--color-${series})`}
+                  stopOpacity={0.8}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={`var(--color-${series})`}
+                  stopOpacity={0.1}
+                />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid vertical={false} />
+          <XAxis
+            dataKey="date"
+            tickLine={false}
+            axisLine={false}
+            tickMargin={8}
+            interval={Math.max(0, Math.floor(data.length / 7))}
+            tickFormatter={(date: string) => dateLabel(date)}
           />
-        ))}
-      </AreaChart>
-    </ChartContainer>
+          <YAxis
+            tickLine={false}
+            axisLine={false}
+            width={yAxisWidth}
+            allowDecimals={allowDecimals}
+            tickFormatter={(value: number) => format(value)}
+          />
+          <ChartTooltip
+            content={
+              <ChartTooltipContent
+                labelFormatter={(date) =>
+                  // SAFETY: the x axis plots the string dates of the chart data.
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+                  dateLabel(date as string)
+                }
+                valueFormatter={format}
+              />
+            }
+          />
+          {entries.map(([series]) => (
+            <Area
+              key={series}
+              dataKey={series}
+              type="monotone"
+              stackId="metrics"
+              stroke={`var(--color-${series})`}
+              fill={`url(#${id}-${series})`}
+              fillOpacity={0.4}
+              isAnimationActive={false}
+            />
+          ))}
+        </AreaChart>
+      </ChartContainer>
+      {dimension && entries.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
+          {entries.map(([series, item], index) => (
+            <div key={series} className="flex items-center gap-1.5">
+              <div
+                className={`h-2 w-2 shrink-0 rounded-xs ${chartSwatches[index] ?? ""}`}
+              />
+              {item.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
+
+const chartSwatches = [
+  "bg-chart-1",
+  "bg-chart-2",
+  "bg-chart-3",
+  "bg-chart-4",
+  "bg-chart-5",
+] as const;
 
 const dateFormat = new Intl.DateTimeFormat("en", {
   month: "short",

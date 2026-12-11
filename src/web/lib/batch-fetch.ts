@@ -16,12 +16,30 @@ const sessionPath = "/api/auth/get-session";
 
 const queue: PendingRequest[] = [];
 
+function canonicalPath(path: string) {
+  const index = path.indexOf("?");
+
+  if (index === -1) {
+    return path;
+  }
+
+  const params = [...new URLSearchParams(path.slice(index + 1))].toSorted(
+    (left, right) =>
+      left[0] === right[0]
+        ? left[1].localeCompare(right[1])
+        : left[0].localeCompare(right[0])
+  );
+
+  return `${path.slice(0, index)}?${new URLSearchParams(params)}`;
+}
+
 function takeBootstrap(path: string): Promise<BatchSubResponse> | undefined {
   const map = window.__batchBootstrap;
-  const entry = map?.get(path);
+  const key = canonicalPath(path);
+  const entry = map?.get(key);
 
   if (entry) {
-    map?.delete(path);
+    map?.delete(key);
   }
 
   return entry;

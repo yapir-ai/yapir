@@ -36,6 +36,7 @@ export function toResponseDto(
   task: TaskSelect & {
     associations: (typeof taskAssociationTable.$inferSelect)[];
     cost: number;
+    lastExecutionAt: Date | string | null;
   }
 ) {
   return {
@@ -45,6 +46,9 @@ export function toResponseDto(
     consecutiveFailures: task.consecutiveFailures,
     createdAt: task.createdAt.toISOString(),
     stateChangedAt: task.stateChangedAt.toISOString(),
+    lastExecutionAt: task.lastExecutionAt
+      ? new Date(task.lastExecutionAt).toISOString()
+      : null,
     cost: task.cost,
     associations: task.associations.map(
       ({ integration, host, kind, externalId, presentation, createdAt }) => ({

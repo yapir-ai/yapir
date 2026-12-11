@@ -5,10 +5,7 @@ import { query } from "@web/lib/db/query";
 import { effectsCollection } from "@web/lib/effects/effect.collection";
 import { eventsCollection } from "@web/lib/events/event.collection";
 import { executionMessagesCollection } from "@web/lib/executions/execution-message.collection";
-import {
-  executionsCollection,
-  latestExecutionsCollection,
-} from "@web/lib/executions/execution.collection";
+import { executionsCollection } from "@web/lib/executions/execution.collection";
 import { listPageSize } from "@web/lib/lists/list.route";
 
 import { tasksCollection } from "./task.collection";
@@ -39,10 +36,6 @@ export function taskListQuery(
 
     return q
       .from({ task: taskWindow })
-      .leftJoin(
-        { execution: latestExecutionsCollection },
-        ({ task, execution }) => eq(task.id, execution.taskId)
-      )
       .leftJoin(
         { automation: automationsCollection(projectId) },
         ({ task, automation }) => eq(task.automationId, automation.id)
