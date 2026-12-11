@@ -1,20 +1,18 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { createOpenAI } from "@ai-sdk/openai";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { Db } from "@server/lib/db";
 import { conflict } from "@server/lib/errors/error.factory";
 import { findAssistantPackage } from "@server/lib/provider-catalog/provider-catalog-list.operation";
 import type { ProviderCatalogListOperation } from "@server/lib/provider-catalog/provider-catalog-list.operation";
-import { wrapLanguageModel } from "ai";
 import type { LanguageModelCallOptions, LanguageModelMiddleware } from "ai";
 
 // The AI SDK provider factories through which the Assistant drives a model, by models.dev `npm` package.
 const assistantProviders = {
-  "@ai-sdk/anthropic": createAnthropic,
-  "@ai-sdk/openai": createOpenAI,
-  "@ai-sdk/openai-compatible": createOpenAICompatible,
-  "@openrouter/ai-sdk-provider": createOpenRouter,
+  "@ai-sdk/anthropic": async () =>
+    (await import("@ai-sdk/anthropic")).createAnthropic,
+  "@ai-sdk/openai": async () => (await import("@ai-sdk/openai")).createOpenAI,
+  "@ai-sdk/openai-compatible": async () =>
+    (await import("@ai-sdk/openai-compatible")).createOpenAICompatible,
+  "@openrouter/ai-sdk-provider": async () =>
+    (await import("@openrouter/ai-sdk-provider")).createOpenRouter,
 };
 
 interface AssistantRequestContext {
@@ -87,7 +85,9 @@ export function assistantModel({
       throw conflict("ASSISTANT_MODEL_UNSUPPORTED");
     }
 
-    const languageModel = assistantProviders[npm]({
+    const createProvider = await assistantProviders[npm]();
+
+    const languageModel = createProvider({
       name: modelProvider.catalogId,
       baseURL: modelProvider.baseUrl,
       apiKey: modelProvider.apiKey,
@@ -96,6 +96,8 @@ export function assistantModel({
     const middleware = assistantProviderMiddlewares.get(
       modelProvider.catalogId
     );
+
+    const { wrapLanguageModel } = await import("ai");
 
     return {
       model: middleware

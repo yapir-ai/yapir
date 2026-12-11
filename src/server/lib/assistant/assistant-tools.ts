@@ -12,10 +12,10 @@ import {
   taskReadTools,
 } from "@server/lib/yapir/yapir-read-tools";
 import type { ReadServices } from "@server/lib/yapir/yapir-read-tools";
-import { tool } from "ai";
+import type { tool as createTool } from "ai";
 import { z } from "zod";
 
-function assistantReadTools(services: ReadServices) {
+function assistantReadTools(tool: typeof createTool, services: ReadServices) {
   return Object.fromEntries(
     Object.entries({ ...taskReadTools, ...configurationReadTools }).map(
       ([name, { description, inputSchema, read }]) => [
@@ -30,7 +30,7 @@ function assistantReadTools(services: ReadServices) {
   );
 }
 
-export function assistantTools({
+export async function assistantTools({
   db,
   clock,
   currentUser,
@@ -49,7 +49,9 @@ export function assistantTools({
   env: ApiEnv;
   content: Content;
 }) {
-  const readTools = assistantReadTools({
+  const { tool } = await import("ai");
+
+  const readTools = assistantReadTools(tool, {
     db,
     clock,
     currentUser,
@@ -97,4 +99,4 @@ export function assistantTools({
   };
 }
 
-export type AssistantTools = ReturnType<typeof assistantTools>;
+export type AssistantTools = Awaited<ReturnType<typeof assistantTools>>;

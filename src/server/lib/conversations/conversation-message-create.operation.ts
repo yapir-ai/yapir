@@ -9,17 +9,6 @@ import type { Clock } from "@server/lib/clock/clock";
 import type { Db } from "@server/lib/db";
 import { conversationTable } from "@server/lib/db/schema";
 import { notFound } from "@server/lib/errors/error.factory";
-import {
-  consumeStream,
-  convertToModelMessages,
-  createUIMessageStreamResponse,
-  generateId,
-  generateText,
-  isStepCount,
-  streamText,
-  toUIMessageStream,
-  validateUIMessages,
-} from "ai";
 import type { UIMessage } from "ai";
 import { eq } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
@@ -45,21 +34,33 @@ export function conversationMessageCreateOperation({
   currentUser: CurrentUser;
   assistantModel: AssistantModel;
   assistantInstructions: AssistantInstructions;
-  assistantTools: AssistantTools;
+  assistantTools: Promise<AssistantTools>;
   executionContext: Pick<ExecutionContext, "waitUntil">;
 }) {
   async function execute(
     { conversationId }: ConversationMessageCreateParamsDto,
     { message, opening, location, pageMap }: ConversationMessageCreateRequestDto
   ) {
+    const {
+      consumeStream,
+      convertToModelMessages,
+      createUIMessageStreamResponse,
+      generateId,
+      isStepCount,
+      streamText,
+      toUIMessageStream,
+      validateUIMessages,
+    } = await import("ai");
+
     const callSettings = await assistantModel.load(conversationId);
+    const tools = await assistantTools;
     const conversation = await findConversation(conversationId);
     const history = conversation?.messages ?? (opening ? [opening] : []);
 
     const messages = await validateUIMessages<ConversationMessage>({
       messages: [...history, message],
       metadataSchema: ConversationMessageMetadata,
-      tools: assistantTools,
+      tools,
     });
 
     const title = conversation?.title
@@ -74,7 +75,7 @@ export function conversationMessageCreateOperation({
         context: messages[0]?.metadata?.context,
       }),
       messages: await convertToModelMessages(messages),
-      tools: assistantTools,
+      tools,
       stopWhen: isStepCount(10),
     });
 
@@ -151,6 +152,8 @@ async function generateTitle(
         `${role}: ${parts.map((part) => (part.type === "text" ? part.text : "")).join("")}`
     )
     .join("\n\n");
+
+  const { generateText } = await import("ai");
 
   const { text } = await generateText({
     model,
