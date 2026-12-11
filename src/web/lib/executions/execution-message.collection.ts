@@ -1,3 +1,4 @@
+import { executionMessageMaxLimit } from "@server/lib/executions/execution-message-list.dto";
 import { client } from "@web/lib/api";
 import { collection } from "@web/lib/db/collection";
 import { readListWindow } from "@web/lib/db/read-list-window";
@@ -26,7 +27,8 @@ export function executionMessagesCollection(taskId: string) {
               { query: { taskId, ...page } },
               { init: { signal } }
             )
-          )
+          ),
+        { pageSize: executionMessageMaxLimit }
       );
 
       return await Promise.all(
