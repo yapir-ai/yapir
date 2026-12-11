@@ -4,6 +4,10 @@ import { Hono } from "hono";
 export interface HonoEnv {
   Bindings: {
     executionContext: Pick<ExecutionContext, "waitUntil">;
+    dispatch: (
+      request: Request,
+      env: HonoEnv["Bindings"]
+    ) => Response | Promise<Response>;
     container?: ApiContainer;
   };
   Variables: { container: ApiContainer };

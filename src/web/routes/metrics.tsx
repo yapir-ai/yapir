@@ -22,14 +22,6 @@ import {
   sourceDimensions,
 } from "@web/lib/metrics/metrics-dimension";
 import { MetricsTable } from "@web/lib/metrics/metrics-table";
-import type {
-  EffectMetrics,
-  ExecutionMetrics,
-} from "@web/lib/metrics/metrics.collection";
-import {
-  effectMetricsCollection,
-  executionMetricsCollection,
-} from "@web/lib/metrics/metrics.collection";
 import { browserTimeZone } from "@web/lib/metrics/metrics.presentation";
 import {
   effectMetricsQuery,
@@ -76,25 +68,13 @@ function totalsParams({
   };
 }
 
-function seriesQueries(
-  { groupBy, interval, ...filters }: MetricsSearch,
-  executionTotals: ExecutionMetrics[],
-  effectTotals: EffectMetrics[]
-) {
+function seriesQueries({ groupBy, interval, ...filters }: MetricsSearch) {
   const dimensions = sourceDimensions(groupBy);
   const periods = { ...filters, interval, timeZone: browserTimeZone };
 
-  // A source without the dimension has a single Total row: it adds no group.
-  const groups = rankGroups(
-    groupBy,
-    dimensions.execution || !groupBy ? executionTotals : [],
-    dimensions.effect || !groupBy ? effectTotals : []
-  );
-
   return {
-    groups,
     executions: executionSeriesQueries(periods, dimensions.execution),
-    effects: effectSeriesQueries(periods, dimensions.effect, groups),
+    effects: effectSeriesQueries(periods, dimensions.effect),
   };
 }
 
@@ -103,20 +83,17 @@ const modelsQuery = executionMetricsQuery({ groupBy: ["model"] });
 export const Route = createFileRoute("/metrics")({
   ...listRouteSearch(MetricsRouteSearch),
   loaderDeps: ({ search }) => search,
-  // The charts of the groups that the totals rank first load after the totals; the totals of each period load with them.
   loader: async ({ context: { dbClient }, deps }) => {
     const totals = totalsParams(deps);
-    const periods = seriesQueries(deps, [], []);
+    const { executions, effects } = seriesQueries(deps);
 
-    const [executionTotals, effectTotals] = await Promise.all([
-      dbClient
-        .collection(executionMetricsCollection(totals.executions))
-        .toArrayWhenReady(),
-      dbClient
-        .collection(effectMetricsCollection(totals.effects))
-        .toArrayWhenReady(),
-      dbClient.preloadLiveQuery(periods.executions.totals),
-      dbClient.preloadLiveQuery(periods.effects.totals),
+    await Promise.all([
+      dbClient.preloadLiveQuery(executionMetricsQuery(totals.executions)),
+      dbClient.preloadLiveQuery(effectMetricsQuery(totals.effects)),
+      dbClient.preloadLiveQuery(executions.rows),
+      dbClient.preloadLiveQuery(executions.totals),
+      dbClient.preloadLiveQuery(effects.rows),
+      dbClient.preloadLiveQuery(effects.totals),
       dbClient.preloadLiveQuery(modelsQuery),
       dbClient.preloadLiveQuery(projectListQuery("", true)),
       dbClient.preloadLiveQuery(agentListQuery("", true)),
@@ -126,18 +103,6 @@ export const Route = createFileRoute("/metrics")({
           automationListQuery(deps.projectId, "", true)
         ),
     ]);
-
-    const { executions, effects } = seriesQueries(
-      deps,
-      executionTotals,
-      effectTotals
-    );
-
-    await Promise.all(
-      [executions.rows, executions.totals, effects.rows, effects.totals].map(
-        async (options) => await dbClient.preloadLiveQuery(options)
-      )
-    );
   },
   staticData: {
     breadcrumb: "Metrics",
@@ -174,7 +139,14 @@ function MetricsPage() {
   };
 
   const dimensions = sourceDimensions(groupBy);
-  const series = seriesQueries(search, executionTotals, effectTotals);
+  const series = seriesQueries(search);
+
+  // A source without the dimension has a single Total row: it adds no group.
+  const groups = rankGroups(
+    groupBy,
+    dimensions.execution || !groupBy ? executionTotals : [],
+    dimensions.effect || !groupBy ? effectTotals : []
+  );
 
   const { data: executions } = useLiveSuspenseQuery(series.executions.rows);
 
@@ -310,7 +282,7 @@ function MetricsPage() {
             measure={(row) => row.cost}
             dimension={dimensions.execution}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={costLabel}
             allowDecimals
           />
@@ -322,7 +294,7 @@ function MetricsPage() {
             measure={(row) => row.executions}
             dimension={dimensions.execution}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={countLabel}
           />
         </SectionCard>
@@ -333,7 +305,7 @@ function MetricsPage() {
             measure={usageTokens}
             dimension={dimensions.execution}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={countLabel}
           />
         </SectionCard>
@@ -347,14 +319,14 @@ function MetricsPage() {
             measure={(row) => row.effects}
             dimension={dimensions.effect}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={countLabel}
           />
         </SectionCard>
       </div>
       <MetricsTable
         dimension={groupBy}
-        groups={series.groups}
+        groups={groups}
         executions={executionTotals}
         effects={effectTotals}
       />

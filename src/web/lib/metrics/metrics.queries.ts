@@ -13,7 +13,7 @@ import type {
   EffectMetricsQuery,
   ExecutionMetricsQuery,
 } from "./metrics.collection";
-import { browserTimeZone, chartGroups } from "./metrics.presentation";
+import { browserTimeZone } from "./metrics.presentation";
 import type { MetricsFilters } from "./metrics.route";
 
 export const executionMetricsQuery = (metrics: ExecutionMetricsQuery) =>
@@ -32,23 +32,15 @@ export const executionSeriesQueries = (
   ),
 });
 
-// A chart reads the periods of its largest groups only, and the totals of each period for the remaining ones.
-export function effectSeriesQueries(
+export const effectSeriesQueries = (
   metrics: EffectMetricsQuery,
-  dimension: EffectMetricsDimension | undefined,
-  groups: (string | null)[]
-) {
-  const shown = chartGroups(groups);
-
-  return {
-    totals: effectMetricsQuery(metrics),
-    rows: effectMetricsQuery(
-      dimension && shown.length > 0
-        ? { ...metrics, groupBy: [dimension], [dimension]: shown }
-        : metrics
-    ),
-  };
-}
+  dimension: EffectMetricsDimension | undefined
+) => ({
+  totals: effectMetricsQuery(metrics),
+  rows: effectMetricsQuery(
+    dimension ? { ...metrics, groupBy: [dimension] } : metrics
+  ),
+});
 
 export const groupTotalsQuery = (
   filters: MetricsFilters,
