@@ -115,6 +115,22 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
   },
+  resourceActivityTable: {
+    effect: r.one.effectTable({
+      from: [
+        r.resourceActivityTable.authoredIntegration,
+        r.resourceActivityTable.authoredHost,
+        r.resourceActivityTable.authoredKind,
+        r.resourceActivityTable.authoredExternalId,
+      ],
+      to: [
+        r.effectTable.integration,
+        r.effectTable.host,
+        r.effectTable.kind,
+        r.effectTable.externalId,
+      ],
+    }),
+  },
   resourceTable: {
     activities: r.many.resourceActivityTable({
       from: r.resourceTable.id,

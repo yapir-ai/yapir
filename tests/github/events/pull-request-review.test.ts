@@ -78,7 +78,17 @@ async function insertKnownPullRequest(
     resourceId: resource.id,
   });
 
-  return { sent, resource, opened };
+  return {
+    sent,
+    resource,
+    opened,
+    repository,
+    project,
+    agent,
+    automation,
+    task,
+    execution,
+  };
 }
 
 test("a submitted review shows its verdict on the pull request", async ({
@@ -118,6 +128,10 @@ test("a submitted review shows its verdict on the pull request", async ({
       resourceId: resource.id,
       eventId: "github:github.com:delivery-4",
       type: "approved",
+      authoredIntegration: "github",
+      authoredHost: "github.com",
+      authoredKind: "review",
+      authoredExternalId: String(sent.review.id),
       actor: {
         name: sent.sender.login,
         avatarUrl: `https://github.com/${sent.sender.login}.png`,
@@ -147,4 +161,74 @@ test("a review that only groups inline comments, delivered after the merge, adds
   expect(await db.query.resourceTable.findMany()).toEqual([resource]);
 
   expect(await db.query.resourceActivityTable.findMany()).toEqual([opened]);
+});
+
+test("a review that Yapir records after GitHub delivers it shows the agent that wrote it", async ({
+  page,
+  insert,
+  clock,
+  github,
+}) => {
+  const {
+    sent,
+    resource,
+    repository,
+    project,
+    agent,
+    automation,
+    task,
+    execution,
+  } = await insertKnownPullRequest(insert, {}, { state: "open" });
+
+  await github.send("pull_request_review", sent, "delivery-4");
+
+  await insert(effectRow, {
+    automationId: automation.id,
+    taskId: task.id,
+    agentId: agent.id,
+    executionId: execution.id,
+    kind: "review",
+    externalId: String(sent.review.id),
+  });
+
+  const response = await page.request.get(
+    `/api/work-items?projectId=${project.id}`
+  );
+
+  expect(await response.json()).toEqual({
+    items: [
+      {
+        id: resource.id,
+        root: {
+          id: resource.id,
+          type: "change_request",
+          state: "open",
+          repository: {
+            id: repository.id,
+            provider: repository.provider,
+            host: repository.host,
+            path: repository.path,
+          },
+          label: `#${sent.pull_request.number}`,
+          title: sent.pull_request.title,
+          url: sent.pull_request.html_url,
+          activities: [
+            {
+              type: "opened",
+              actor: { name: agent.name, agentId: agent.id },
+              at: "2026-08-31T09:08:00.000Z",
+            },
+            {
+              type: "approved",
+              actor: { name: agent.name, agentId: agent.id },
+              at: clock.now.toISOString(),
+            },
+          ],
+        },
+        changeRequests: [],
+        updatedAt: clock.now.toISOString(),
+        taskIds: [task.id],
+      },
+    ],
+  });
 });

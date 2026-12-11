@@ -173,6 +173,7 @@ export function gitlabEvent(host: string, effectService: EffectService) {
       source: gitlabReference(host, "repository", project.id),
       resources,
       author: await effectService.author(authored),
+      authored: authored ?? null,
     }),
   };
 }

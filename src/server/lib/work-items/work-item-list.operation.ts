@@ -2,6 +2,7 @@ import type { CurrentUser } from "@server/lib/auth/current-user";
 import type { Db } from "@server/lib/db";
 
 import type {
+  EffectRow,
   WorkActivity,
   WorkItemGroup,
   WorkItemListRequestDto,
@@ -39,7 +40,7 @@ export function workItemListOperation({
     const resources = await db.query.resourceTable.findMany({
       where: { OR: [{ associations: inProject }, { effect: inProject }] },
       with: {
-        activities: true,
+        activities: { with: { effect: true } },
         associations: {
           where: inProject,
           orderBy: { createdAt: "asc", taskId: "asc" },
@@ -59,20 +60,30 @@ export function workItemListOperation({
   return { execute };
 }
 
+const agentOf = ({ agentName, agentId }: EffectRow) => ({
+  name: agentName,
+  agentId,
+});
+
 function activitiesOf({
   activities,
   effect,
-}: Pick<WorkResourceRow, "activities" | "effect">) {
+}: {
+  activities: (WorkActivity & { effect: EffectRow | null })[];
+  effect: EffectRow | null;
+}) {
+  const attributed = activities.map((activity) => ({
+    type: activity.type,
+    at: activity.at,
+    actor: activity.effect ? agentOf(activity.effect) : activity.actor,
+  }));
+
   const known: WorkActivity[] = effect
     ? [
-        {
-          type: "opened",
-          actor: { name: effect.agentName, agentId: effect.agentId },
-          at: effect.createdAt,
-        },
-        ...activities.filter(({ type }) => type !== "opened"),
+        { type: "opened", actor: agentOf(effect), at: effect.createdAt },
+        ...attributed.filter(({ type }) => type !== "opened"),
       ]
-    : activities;
+    : attributed;
 
   return known.toSorted((a, b) => a.at.getTime() - b.at.getTime());
 }

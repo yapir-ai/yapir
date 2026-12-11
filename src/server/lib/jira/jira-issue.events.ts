@@ -73,6 +73,7 @@ export function jiraIssueEvents({
         },
       ],
       author: await effectService.author(authored),
+      authored: authored ?? null,
     };
   }
 

@@ -37,6 +37,7 @@ export function standaloneEvent({
     resources: [{ reference: resource, presentation: { label } }],
     data,
     author: null,
+    authored: null,
   };
 }
 

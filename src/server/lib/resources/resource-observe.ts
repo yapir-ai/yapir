@@ -85,6 +85,10 @@ export async function observeResources(
         ...activity,
         resourceId: resource!.id,
         eventId: event.id,
+        authoredIntegration: event.authored?.integration,
+        authoredHost: event.authored?.host,
+        authoredKind: event.authored?.kind,
+        authoredExternalId: event.authored?.externalId,
         at,
       })
       .onConflictDoNothing();

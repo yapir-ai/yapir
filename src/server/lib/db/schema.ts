@@ -671,6 +671,10 @@ export const resourceActivityTable = pgTable(
     eventId: text("event_id").notNull(),
     type: resourceActivityTypeEnum().notNull(),
     actor: jsonb().$type<EventPresentation["actor"]>(),
+    authoredIntegration: text("authored_integration"),
+    authoredHost: text("authored_host"),
+    authoredKind: text("authored_kind"),
+    authoredExternalId: text("authored_external_id"),
     at: timestamp({ withTimezone: true }).notNull(),
   },
   (table) => [unique().on(table.resourceId, table.eventId)]
