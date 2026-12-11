@@ -81,7 +81,7 @@ export function preloadCostSummary(
     dbClient,
     executionMetricsQuery(filters),
     groupTotalsQuery(filters, groupBy),
-    executionMetricsQuery(dailyMetrics(filters))
+    ...Object.values(executionSeriesQueries(dailyMetrics(filters), groupBy))
   );
 }
 
@@ -189,7 +189,7 @@ function CostChart({
   );
 
   const groups = rankGroups(groupBy, totals, []);
-  const series = executionSeriesQueries(dailyMetrics(filters), groupBy, groups);
+  const series = executionSeriesQueries(dailyMetrics(filters), groupBy);
 
   const { data: rows } = useLiveSuspenseQuery(series.rows);
   const { data: periods } = useLiveSuspenseQuery(series.totals);

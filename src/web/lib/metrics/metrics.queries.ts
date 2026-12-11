@@ -20,24 +20,17 @@ export const executionMetricsQuery = (metrics: ExecutionMetricsQuery) =>
 export const effectMetricsQuery = (metrics: EffectMetricsQuery) =>
   query((q) => q.from({ row: effectMetricsCollection(metrics) }));
 
-// A chart reads the periods of its largest groups only, and the totals of each period for the remaining ones.
-export function executionSeriesQueries(
+export const executionSeriesQueries = (
   metrics: ExecutionMetricsQuery,
-  dimension: ExecutionMetricsDimension | undefined,
-  groups: (string | null)[]
-) {
-  const shown = chartGroups(groups);
+  dimension: ExecutionMetricsDimension | undefined
+) => ({
+  totals: executionMetricsQuery(metrics),
+  rows: executionMetricsQuery(
+    dimension ? { ...metrics, groupBy: [dimension] } : metrics
+  ),
+});
 
-  return {
-    totals: executionMetricsQuery(metrics),
-    rows: executionMetricsQuery(
-      dimension && shown.length > 0
-        ? { ...metrics, groupBy: [dimension], [dimension]: shown }
-        : metrics
-    ),
-  };
-}
-
+// A chart reads the periods of its largest groups only, and the totals of each period for the remaining ones.
 export function effectSeriesQueries(
   metrics: EffectMetricsQuery,
   dimension: EffectMetricsDimension | undefined,

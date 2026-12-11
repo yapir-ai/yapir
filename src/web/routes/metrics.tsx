@@ -93,7 +93,7 @@ function seriesQueries(
 
   return {
     groups,
-    executions: executionSeriesQueries(periods, dimensions.execution, groups),
+    executions: executionSeriesQueries(periods, dimensions.execution),
     effects: effectSeriesQueries(periods, dimensions.effect, groups),
   };
 }
