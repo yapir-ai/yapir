@@ -103,9 +103,10 @@ const modelsQuery = executionMetricsQuery({ groupBy: ["model"] });
 export const Route = createFileRoute("/metrics")({
   ...listRouteSearch(MetricsRouteSearch),
   loaderDeps: ({ search }) => search,
-  // The charts query the groups that the totals rank first: the loader reads the totals before it preloads the charts.
+  // The charts of the groups that the totals rank first load after the totals; the totals of each period load with them.
   loader: async ({ context: { dbClient }, deps }) => {
     const totals = totalsParams(deps);
+    const periods = seriesQueries(deps, [], []);
 
     const [executionTotals, effectTotals] = await Promise.all([
       dbClient
@@ -114,6 +115,8 @@ export const Route = createFileRoute("/metrics")({
       dbClient
         .collection(effectMetricsCollection(totals.effects))
         .toArrayWhenReady(),
+      dbClient.preloadLiveQuery(periods.executions.totals),
+      dbClient.preloadLiveQuery(periods.effects.totals),
       dbClient.preloadLiveQuery(modelsQuery),
       dbClient.preloadLiveQuery(projectListQuery("", true)),
       dbClient.preloadLiveQuery(agentListQuery("", true)),
