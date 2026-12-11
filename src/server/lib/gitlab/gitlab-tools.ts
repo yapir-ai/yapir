@@ -678,7 +678,7 @@ export function gitlabTools({
   const mergeRequestDraftNotesBulkPublish = tool({
     name: "gitlab_merge_request_draft_notes_bulk_publish",
     description:
-      "Publish your pending review notes of a merge request, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/draft_notes/bulk_publish. note adds your review's summary, and reviewer_state sets its state.",
+      "Publish your pending review notes of a merge request, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/draft_notes/bulk_publish. note adds an optional comment to the merge request, and reviewer_state sets your review's state.",
     inputSchema: z.object({
       repository: repositoryInput,
       merge_request_iid: iid,
