@@ -26,6 +26,7 @@ export function executionListOperation({
     order,
   }: ExecutionListRequestDto) {
     const executions = await db.query.executionTable.findMany({
+      with: { task: { columns: { automationId: true } } },
       where: {
         id: id ? { in: id } : EmptyFilter,
         taskId: taskId ? { in: taskId } : EmptyFilter,
@@ -59,7 +60,12 @@ export function executionListOperation({
       limit,
     });
 
-    return { items: executions.map(toResponseDto) };
+    return {
+      items: executions.map(({ task, ...execution }) => ({
+        ...toResponseDto(execution),
+        automationId: task.automationId,
+      })),
+    };
   }
 
   return { execute };

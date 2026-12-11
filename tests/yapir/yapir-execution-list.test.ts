@@ -11,10 +11,10 @@ test("a scoped grant reads the executions in progress of its automation", async 
   insert,
   mcp,
 }) => {
-  const { agent, project, task, execution } = await insertRunningExecution(
-    insert,
-    { capabilities: [{ name: "yapir.tasks.read", unscoped: false }] }
-  );
+  const { agent, project, automation, task, execution } =
+    await insertRunningExecution(insert, {
+      capabilities: [{ name: "yapir.tasks.read", unscoped: false }],
+    });
 
   const sibling = await insert(automationRow, {
     id: "01960000-0000-7000-8000-000000000402",
@@ -45,6 +45,7 @@ test("a scoped grant reads the executions in progress of its automation", async 
       {
         id: execution.id,
         taskId: task.id,
+        automationId: automation.id,
         agentId: null,
         outcome: null,
         queuedAt: execution.queuedAt.toISOString(),
