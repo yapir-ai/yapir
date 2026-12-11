@@ -9,6 +9,7 @@ A Git host or Jira delivers a webhook, or the cron of the Worker ticks. Yapir tu
 - `event-jira`: a Jira delivery, such as `comment_created`, starts a Task of an automation with the trigger `jira.comment_created`.
 - `event-continue`: a second event about the same resource goes to the same Task.
 - `event-schedule`: a cron tick starts a Task of an automation with a `schedule.cron` trigger whose pattern matches the minute.
+- `event-live`: a merge request opened on the GitLab playground starts a Task, delivered live by a porthole subscription, and the agent reviews it on GitLab.
 - `event-ignored`: a delivery with no matching trigger (such as `github.push` when unconfigured) or with an unregistered event type (such as `star`) starts nothing and gets `204`.
 
 ## How to get to it (user POV)
@@ -33,13 +34,14 @@ Preconditions:
 - **Ignore a delivery.** Run `bun instance webhook $R github push` (a registered event type with no matching trigger) or an unregistered event via `--file` (such as `echo '{"action":"created"}' > $P/star.json && bun instance webhook $R github star --file $P/star.json`). Both print `204`, and `task list` does not change.
 - **Deliver a GitLab issue and a Jira event.** Run `bun instance webhook $R gitlab issue.open | tee $P/gitlab-issue.txt` and `bun instance webhook $R jira comment_created | tee $P/jira-comment.txt`. Each prints `204` and adds one Task to `$C task list --automation-id <GitLab automationId>`.
 - **Schedule.** Run `bun instance scheduled $R`. It prints `200 ok`. `task list --automation-id <GitLab automationId>` gives one more Task, for the minute.
+- **Live review.** In the GitLab project, give the automation `OpenCode` the trigger `{"type":"gitlab.merge_request.open","expression":"true"}`, the capability `{"name":"gitlab.merge_requests.review","unscoped":false}` and instructions to add draft notes on lines of the diff, then publish them with one bulk publish. Update the prompt of the agent `OpenCode` to follow them. Create the porthole subscription of `gitlab` to `<url>/api/webhooks/gitlab` (see **Live deliveries** in the skill). Push a branch to `yapir1/yapir-playground` and open a merge request with `glab api`. A Task starts within seconds. When it rests `idle`, the merge request has the notes of the agent, and the work item of the project home shows them in its `History`.
 - **Proof.** Save the outputs of `task list`, `event list` and `execution list` in `$P`. Then open each Task page, `bun instance browser $R goto <url>/projects/<projectId>/tasks/<taskId>`, and take a snapshot and a screenshot.
 
 ## Gotchas
 
 - The replay signs the delivery again with the secret of the porthole source, which is the secret of the seed's Connection: an old GitLab delivery stays valid.
 - The replay replaces only the external service: Yapir then calls the real API when the event needs it, with the credentials of the Connection. The resource of the delivery can be closed or deleted since: read the `reply` of the agent and `vite.log`.
-- The seed's agents reply in one sentence and call no tool. Triggers themselves grant read capabilities; an agent with additional write capabilities and instructions can act on the Git host: do not give such an agent a trigger on a real repository.
+- The seed's agents reply in one sentence and call no tool: their prompt forbids it. Triggers themselves grant read capabilities. To let an agent act, as a review does, update its prompt, give its automation the write capability, such as `gitlab.merge_requests.review`, and keep its triggers on the playground project.
 - For a delivery that porthole does not have, build the payload and run `bun instance webhook $R <github | gitlab> <GitHub event> --file <payload.json>` (`--file` signs for `github` and `gitlab` only, not `jira`). The GitHub event is the header `X-GitHub-Event`, such as `issues`; GitLab reads the kind from the payload. The payload must have the shape that the Git host sends: the schemas are in `src/server/lib/github/` and `src/server/lib/gitlab/`.
 - `github.push`, `gitlab.push` and `gitlab.tag_push` are registered event types in Yapir. Use an event outside the catalog (such as `star`) to test the unregistered-event early return.
 - `cronDispatch` claims at most one tick per UTC minute (`cron_tick`). Calling `bun instance scheduled $R` twice in the same UTC minute returns `200 ok` as a no-op; pass a later Unix ms timestamp to trigger another minute.
