@@ -25,7 +25,13 @@ export function cloudflareWorker(clock: Clock) {
   const yapir = app({
     // Hyperdrive pools the connections: each scope opens its own client.
     db: asFunction(() =>
-      drizzle(env.HYPERDRIVE.connectionString, { relations })
+      drizzle({
+        connection: {
+          connectionString: env.HYPERDRIVE.connectionString,
+          max: 5,
+        },
+        relations,
+      })
     ).disposer(async (db) => {
       await db.$client.end();
     }),

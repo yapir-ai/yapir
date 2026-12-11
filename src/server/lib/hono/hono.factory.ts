@@ -2,7 +2,10 @@ import type { ApiContainer } from "@server/lib/di/container";
 import { Hono } from "hono";
 
 export interface HonoEnv {
-  Bindings: { executionContext: Pick<ExecutionContext, "waitUntil"> };
+  Bindings: {
+    executionContext: Pick<ExecutionContext, "waitUntil">;
+    container?: ApiContainer;
+  };
   Variables: { container: ApiContainer };
 }
 

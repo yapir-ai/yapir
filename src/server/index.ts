@@ -5,6 +5,8 @@ import { agentRoutes } from "./lib/agents/agent.routes";
 import { authRoutes } from "./lib/auth/auth.routes";
 import { authenticatedMiddleware } from "./lib/auth/authenticated.middleware";
 import { automationRoutes } from "./lib/automations/automation.routes";
+import { batchRoutes } from "./lib/batch/batch.routes";
+import type { BatchDispatcher } from "./lib/batch/batch.routes";
 import { connectionRoutes } from "./lib/connections/connection.routes";
 import { contentRoutes } from "./lib/content/content.routes";
 import { conversationRoutes } from "./lib/conversations/conversation.routes";
@@ -67,8 +69,10 @@ const authenticatedRoutes = hono()
   .route("/execution-messages", executionMessageRoutes)
   .route("/metrics", metricsRoutes);
 
-const routes = (deps: Deps) =>
-  hono()
+const routes = (deps: Deps) => {
+  const dispatcher: BatchDispatcher = {};
+
+  const api = hono()
     .basePath(apiPath)
     .get("/health", (c) => c.json({ ok: true }))
     // Public, so the CLI can list its commands before login.
@@ -88,6 +92,7 @@ const routes = (deps: Deps) =>
     )
     .get("/docs", Scalar({ url: "/api/openapi.json" }))
     .use(containerMiddleware(deps))
+    .route("/batch", batchRoutes(dispatcher))
     .route("/auth", authRoutes)
     .route("/content", contentRoutes)
     .route(runnerMount, runnerRoutes)
@@ -96,6 +101,11 @@ const routes = (deps: Deps) =>
     .route("/webhooks", webhookDeliveryRoutes)
     // Mounted last: requests answered by the routes above never reach its authenticated middleware.
     .route("/", authenticatedRoutes);
+
+  dispatcher.fetch = async (request, env) => await api.fetch(request, env);
+
+  return api;
+};
 
 export type AppType = ReturnType<typeof routes>;
 
