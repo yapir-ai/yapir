@@ -1,19 +1,31 @@
 import { attemptState } from "@server/lib/executions/execution.dto";
-import { useLiveQuery } from "@tanstack/react-db";
+import { inArray, useLiveQuery } from "@tanstack/react-db";
 import { ProviderIcon } from "@web/components/ui/provider-icon";
 import { RelativeTime } from "@web/components/ui/relative-time";
+import { query } from "@web/lib/db/query";
 import { ExecutionState } from "@web/lib/executions/execution-state";
-import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
+import { repositoriesCollection } from "@web/lib/repositories/repository.collection";
 
-import { projectLastExecutionQuery } from "./project.queries";
+import { projectSummaryInfoQuery } from "./project.queries";
+
+function repositoriesByIdQuery(repositoryIds: string[]) {
+  return query((q) =>
+    q
+      .from({ repository: repositoriesCollection })
+      .where(({ repository }) => inArray(repository.id, repositoryIds))
+      .orderBy(({ repository }) => repository.path)
+  );
+}
 
 export function ProjectRepositoriesSummary({
   projectId,
 }: {
   projectId: string;
 }) {
+  const { data: summary } = useLiveQuery(projectSummaryInfoQuery(projectId));
+
   const { data: repositories } = useLiveQuery(
-    projectRepositoryListQuery(projectId)
+    repositoriesByIdQuery(summary?.repositoryIds ?? [])
   );
 
   const [first, ...others] = repositories;
@@ -30,9 +42,8 @@ export function ProjectRepositoriesSummary({
 }
 
 export function ProjectLastExecution({ projectId }: { projectId: string }) {
-  const { data: execution } = useLiveQuery(
-    projectLastExecutionQuery(projectId)
-  );
+  const { data: summary } = useLiveQuery(projectSummaryInfoQuery(projectId));
+  const execution = summary?.lastExecution;
 
   return (
     execution && (

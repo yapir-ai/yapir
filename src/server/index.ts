@@ -30,6 +30,7 @@ import { mcpServerRoutes } from "./lib/mcp-servers/mcp-server.routes";
 import { metricsRoutes } from "./lib/metrics/metrics.routes";
 import { modelProviderRoutes } from "./lib/model-providers/model-provider.routes";
 import { networkPolicyRoutes } from "./lib/network-policy/network-policy.routes";
+import { projectSummaryRoutes } from "./lib/project-summaries/project-summary.routes";
 import { projectRoutes } from "./lib/projects/project.routes";
 import { providerCatalogRoutes } from "./lib/provider-catalog/provider-catalog.routes";
 import { repositoryRoutes } from "./lib/repositories/repository.routes";
@@ -56,6 +57,7 @@ const authenticatedRoutes = hono()
   .route("/network-policy", networkPolicyRoutes)
   .route("/conversations", conversationRoutes)
   .route("/projects", projectRoutes)
+  .route("/project-summaries", projectSummaryRoutes)
   .route("/automations", automationRoutes)
   .route("/repositories", repositoryRoutes)
   .route("/event-catalog", eventCatalogRoutes)

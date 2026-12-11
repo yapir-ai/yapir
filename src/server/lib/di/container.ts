@@ -108,6 +108,7 @@ import { projectMemberUpdateOperation } from "@server/lib/project-members/projec
 import { projectRepositoryCreateOperation } from "@server/lib/project-repositories/project-repository-create.operation";
 import { projectRepositoryDeleteOperation } from "@server/lib/project-repositories/project-repository-delete.operation";
 import { projectRepositoryListOperation } from "@server/lib/project-repositories/project-repository-list.operation";
+import { projectSummaryListOperation } from "@server/lib/project-summaries/project-summary-list.operation";
 import { projectCreateOperation } from "@server/lib/projects/project-create.operation";
 import { projectDeleteOperation } from "@server/lib/projects/project-delete.operation";
 import { projectInfoOperation } from "@server/lib/projects/project-info.operation";
@@ -430,6 +431,7 @@ function createServices(
     capabilityListOperation: asFunction(capabilityListOperation),
     effectListOperation: asFunction(effectListOperation),
     projectListOperation: asFunction(projectListOperation),
+    projectSummaryListOperation: asFunction(projectSummaryListOperation),
     projectCreateOperation: asFunction(projectCreateOperation),
     projectDeleteOperation: asFunction(projectDeleteOperation),
     projectInfoOperation: asFunction(projectInfoOperation),
