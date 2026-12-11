@@ -14,10 +14,8 @@ import { connectionListQuery } from "@web/lib/connections/connection.queries";
 import { defaultsQuery } from "@web/lib/defaults/defaults.queries";
 import { CodingAgentOnboarding } from "@web/lib/home/coding-agent-onboarding";
 import { SetupChecklist } from "@web/lib/home/setup-checklist";
-import {
-  CostSummary,
-  preloadCostSummary,
-} from "@web/lib/metrics/metrics-summary";
+import { CostSummary } from "@web/lib/metrics/metrics-summary";
+import { preloadCostSummary } from "@web/lib/metrics/metrics.queries";
 import { modelProviderListQuery } from "@web/lib/model-providers/model-provider.queries";
 import { projectListQuery } from "@web/lib/projects/project.queries";
 

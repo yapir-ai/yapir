@@ -1,5 +1,4 @@
 import { useDbClient, useLiveSuspenseQuery } from "@tanstack/react-db";
-import type { DbClient, LiveQueryOptions } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@web/components/ui/button";
 import { PageSection } from "@web/components/ui/page";
@@ -12,12 +11,13 @@ import { Suspense } from "react";
 import { MetricsChart } from "./metrics-chart";
 import { rankGroups } from "./metrics-dimension";
 import type { ExecutionMetricsDimension } from "./metrics-dimension";
-import type { ExecutionMetricsQuery } from "./metrics.collection";
-import { browserTimeZone } from "./metrics.presentation";
 import {
+  dailyMetrics,
   effectMetricsQuery,
   executionMetricsQuery,
   executionSeriesQueries,
+  groupTotalsQuery,
+  preloadMetricsStats,
 } from "./metrics.queries";
 import type { MetricsFilters } from "./metrics.route";
 
@@ -59,36 +59,6 @@ export function CostSummary({
       <CostCard filters={filters} groupBy={groupBy} />
     </Suspense>
   );
-}
-
-const groupTotalsQuery = (
-  filters: MetricsFilters,
-  groupBy: ExecutionMetricsDimension
-) => executionMetricsQuery({ ...filters, groupBy: [groupBy] });
-
-const dailyMetrics = (filters: MetricsFilters): ExecutionMetricsQuery => ({
-  ...filters,
-  interval: "day",
-  timeZone: browserTimeZone,
-});
-
-export function preloadCostSummary(
-  dbClient: DbClient,
-  filters: MetricsFilters,
-  groupBy: ExecutionMetricsDimension
-) {
-  preloadMetrics(
-    dbClient,
-    executionMetricsQuery(filters),
-    groupTotalsQuery(filters, groupBy),
-    ...Object.values(executionSeriesQueries(dailyMetrics(filters), groupBy))
-  );
-}
-
-function preloadMetrics(dbClient: DbClient, ...queries: LiveQueryOptions[]) {
-  for (const options of queries) {
-    void dbClient.preloadLiveQuery(options);
-  }
 }
 
 function CostCard({
@@ -134,17 +104,6 @@ function MetricsLink({
     >
       View metrics
     </Link>
-  );
-}
-
-export function preloadMetricsStats(
-  dbClient: DbClient,
-  filters: MetricsFilters
-) {
-  preloadMetrics(
-    dbClient,
-    executionMetricsQuery(filters),
-    effectMetricsQuery({ ...filters, groupBy: ["kind"] })
   );
 }
 

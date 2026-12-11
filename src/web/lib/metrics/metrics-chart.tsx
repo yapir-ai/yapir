@@ -11,18 +11,12 @@ import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { DimensionValue, groupOf } from "./metrics-dimension";
 import type { MetricsDimension, MetricsGroupRow } from "./metrics-dimension";
-import { windowPeriods } from "./metrics.presentation";
+import {
+  chartColors,
+  chartGroups,
+  windowPeriods,
+} from "./metrics.presentation";
 import type { MetricsInterval } from "./metrics.presentation";
-
-// The theme has 5 chart colors: beyond, the smallest groups stack as Other.
-const chartColors = 5;
-
-// The API cannot filter the group without a value: it stacks with the remaining groups.
-export function chartGroups(groups: (string | null)[]) {
-  const named = groups.filter((group) => group !== null);
-
-  return groups.length > chartColors ? named.slice(0, chartColors - 1) : named;
-}
 
 function remainderLabel(
   dimension: MetricsDimension | undefined,

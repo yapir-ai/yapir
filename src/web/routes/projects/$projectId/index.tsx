@@ -22,10 +22,8 @@ import { useSessionUser } from "@web/lib/auth/session";
 import { automationListQuery } from "@web/lib/automations/automation.queries";
 import type { SoftDeleteMetadata } from "@web/lib/db/collection";
 import { toastFailure } from "@web/lib/errors";
-import {
-  MetricsStrip,
-  preloadMetricsStats,
-} from "@web/lib/metrics/metrics-summary";
+import { MetricsStrip } from "@web/lib/metrics/metrics-summary";
+import { preloadMetricsStats } from "@web/lib/metrics/metrics.queries";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
 import { ProjectIcon } from "@web/lib/projects/project-icon";
