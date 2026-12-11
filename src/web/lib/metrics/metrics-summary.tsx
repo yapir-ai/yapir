@@ -137,12 +137,19 @@ function MetricsLink({
   );
 }
 
-function MetricsStats({ filters }: { filters: MetricsFilters }) {
-  const dbClient = useDbClient();
+export function preloadMetricsStats(
+  dbClient: DbClient,
+  filters: MetricsFilters
+) {
   preloadMetrics(
     dbClient,
+    executionMetricsQuery(filters),
     effectMetricsQuery({ ...filters, groupBy: ["kind"] })
   );
+}
+
+function MetricsStats({ filters }: { filters: MetricsFilters }) {
+  preloadMetricsStats(useDbClient(), filters);
 
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 
