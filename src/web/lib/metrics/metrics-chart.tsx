@@ -174,8 +174,10 @@ export function MetricsChart<T extends MetricsGroupRow>({
   );
 }
 
+const dateFormat = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+});
+
 const dateLabel = (date: string) =>
-  new Date(`${date}T00:00`).toLocaleDateString("en", {
-    month: "short",
-    day: "numeric",
-  });
+  dateFormat.format(new Date(`${date}T00:00`));
