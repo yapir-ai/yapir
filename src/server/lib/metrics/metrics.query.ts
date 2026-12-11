@@ -23,14 +23,12 @@ export async function readableProjectFilter(
   currentUser: CurrentUser,
   projectId: PgColumn
 ) {
-  const projects = await db.query.projectTable.findMany({
-    where: await currentUser.readableProjects(),
-    columns: { id: true },
-  });
-
   return inArray(
     projectId,
-    projects.map(({ id }) => id)
+    db.query.projectTable.findMany({
+      where: await currentUser.readableProjects(),
+      columns: { id: true },
+    })
   );
 }
 
