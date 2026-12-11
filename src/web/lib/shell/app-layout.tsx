@@ -101,7 +101,7 @@ export function AppLayout() {
   }
 
   return (
-    <TooltipProvider>
+    <TooltipProvider delay={300}>
       <SidebarProvider open={open} onOpenChange={setOpen}>
         <Sidebar variant="floating" collapsible="icon">
           <SidebarHeader>

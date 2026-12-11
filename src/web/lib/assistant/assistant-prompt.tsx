@@ -9,7 +9,7 @@ import {
   useAssistantChat,
   useCurrentAssistantChat,
 } from "./assistant-chat";
-import { AssistantSuggestions } from "./assistant-conversation";
+import { AssistantSuggestions } from "./assistant-suggestions";
 
 export function AssistantPrompt() {
   const { data: defaults } = useLiveSuspenseQuery(defaultsQuery());

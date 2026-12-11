@@ -37,12 +37,15 @@ export function useCurrentAssistantNudge() {
   return use(AssistantNudgeContext)!;
 }
 
-export function useNudgeOffer() {
+export function useNudgeOffer(enabled = true) {
   const { setChat, dockOpen, setDockOpen } = useCurrentAssistantChat();
-  const { data: defaults } = useLiveQuery(defaultsQuery());
+
+  const { data: defaults } = useLiveQuery({
+    query: (q) => (enabled ? defaultsQuery().query(q) : undefined),
+  });
 
   return {
-    offered: !!defaults?.modelProviderId && !dockOpen,
+    offered: enabled && !!defaults?.modelProviderId && !dockOpen,
     open: (nudge: AssistantNudge) => {
       setChat(createNudgeChat(nudge));
       setDockOpen(true);

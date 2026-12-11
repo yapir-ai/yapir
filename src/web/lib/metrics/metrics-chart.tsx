@@ -73,19 +73,60 @@ export function MetricsChart<T extends MetricsGroupRow>({
     };
   }
 
-  const sum = (periodRows: T[]) =>
-    periodRows.reduce((total, row) => total + measure(row), 0);
+  const rowsByDate = new Map<string, T[]>();
+
+  for (const row of rows) {
+    if (!row.date) {
+      continue;
+    }
+
+    const list = rowsByDate.get(row.date);
+
+    if (list) {
+      list.push(row);
+    } else {
+      rowsByDate.set(row.date, [row]);
+    }
+  }
+
+  const totalsByDate = new Map<string, number>();
+
+  for (const row of totals) {
+    if (!row.date) {
+      continue;
+    }
+
+    totalsByDate.set(
+      row.date,
+      (totalsByDate.get(row.date) ?? 0) + measure(row)
+    );
+  }
+
+  const maxPeriodTotal = Math.max(0, ...totalsByDate.values());
 
   const data = windowPeriods(interval).map((date) => {
-    const periodRows = rows.filter((row) => row.date === date);
+    const periodRows = rowsByDate.get(date) ?? [];
+    const total = totalsByDate.get(date) ?? 0;
 
-    const values = shown.map((group) =>
-      sum(periodRows.filter((row) => groupOf(row, dimension) === group))
-    );
+    const values = shown.map((group) => {
+      let groupTotal = 0;
 
-    const rest =
-      sum(totals.filter((row) => row.date === date)) -
-      values.reduce((total, value) => total + value, 0);
+      for (const row of periodRows) {
+        if (groupOf(row, dimension) === group) {
+          groupTotal += measure(row);
+        }
+      }
+
+      return groupTotal;
+    });
+
+    let shownTotal = 0;
+
+    for (const value of values) {
+      shownTotal += value;
+    }
+
+    const rest = total - shownTotal;
 
     return {
       date,
@@ -94,6 +135,14 @@ export function MetricsChart<T extends MetricsGroupRow>({
       [`s${shown.length}`]: Math.max(0, Math.round(rest * 1e9) / 1e9),
     };
   });
+
+  const maxLabelLength = Math.max(
+    format(0).length,
+    format(maxPeriodTotal).length,
+    format(maxPeriodTotal * 1.25).length
+  );
+
+  const yAxisWidth = Math.max(36, maxLabelLength * 7 + 12);
 
   const id = useId().replaceAll(/[^a-zA-Z0-9]/gu, "");
 
@@ -135,7 +184,7 @@ export function MetricsChart<T extends MetricsGroupRow>({
         <YAxis
           tickLine={false}
           axisLine={false}
-          width="auto"
+          width={yAxisWidth}
           allowDecimals={allowDecimals}
           tickFormatter={(value: number) => format(value)}
         />
@@ -161,6 +210,7 @@ export function MetricsChart<T extends MetricsGroupRow>({
             stroke={`var(--color-${series})`}
             fill={`url(#${id}-${series})`}
             fillOpacity={0.4}
+            isAnimationActive={false}
           />
         ))}
       </AreaChart>

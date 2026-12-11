@@ -150,7 +150,7 @@ function ToolTraceLine({
           </TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
-      <TraceCollapsibleContent keepMounted>
+      <TraceCollapsibleContent>
         <div className="grid gap-2">
           <ToolCode>{JSON.stringify(part.input, null, 2)}</ToolCode>
           {subagent.success ? (

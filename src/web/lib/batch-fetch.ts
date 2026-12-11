@@ -1,7 +1,5 @@
-import {
-  BatchSubResponseSchema,
-  maxBatchSize,
-} from "@server/lib/batch/batch.dto";
+import { maxBatchSize } from "@server/lib/batch/batch.dto";
+import type { BatchSubResponse } from "@server/lib/batch/batch.dto";
 
 interface PendingRequest extends PromiseWithResolvers<Response> {
   path: string;
@@ -87,9 +85,11 @@ async function deliver(batch: PendingRequest[]) {
     rest = complete.pop()!;
 
     for (const line of complete) {
-      const { index, status, headers, body } = BatchSubResponseSchema.parse(
-        JSON.parse(line)
-      );
+      // SAFETY: /api/batch streams JSON lines conforming to BatchSubResponse.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+      const { index, status, headers, body } = JSON.parse(
+        line
+      ) as BatchSubResponse;
 
       const { signal, resolve, reject } = batch[index]!;
       answered += 1;

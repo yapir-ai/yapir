@@ -21,7 +21,7 @@ export function useOnAssistantPage() {
 export function AssistantDockToggle() {
   const { dockOpen, setDockOpen } = useCurrentAssistantChat();
   const { nudge } = useCurrentAssistantNudge();
-  const offer = useNudgeOffer();
+  const offer = useNudgeOffer(!!nudge);
 
   useHotkey(appHotkeys["assistant.toggle"], () => {
     if (nudge && offer.offered) {
