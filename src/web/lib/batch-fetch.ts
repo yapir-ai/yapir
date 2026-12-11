@@ -6,9 +6,26 @@ interface PendingRequest extends PromiseWithResolvers<Response> {
   signal: AbortSignal;
 }
 
+declare global {
+  interface Window {
+    __batchBootstrap?: Map<string, Promise<BatchSubResponse>>;
+  }
+}
+
 const sessionPath = "/api/auth/get-session";
 
 const queue: PendingRequest[] = [];
+
+function takeBootstrap(path: string): Promise<BatchSubResponse> | undefined {
+  const map = window.__batchBootstrap;
+  const entry = map?.get(path);
+
+  if (entry) {
+    map?.delete(path);
+  }
+
+  return entry;
+}
 
 export async function batchedFetch(
   input: RequestInfo | URL,
@@ -16,6 +33,27 @@ export async function batchedFetch(
 ) {
   const request = new Request(input, init);
   const url = new URL(request.url);
+  const path = url.pathname + url.search;
+
+  if (request.method === "GET" && url.origin === location.origin) {
+    const preloaded = takeBootstrap(path);
+
+    if (preloaded) {
+      try {
+        const { status, headers, body } = await preloaded;
+
+        if (request.signal.aborted) {
+          throw request.signal.reason;
+        }
+
+        return new Response(body, { status, headers });
+      } catch {
+        if (request.signal.aborted) {
+          throw request.signal.reason;
+        }
+      }
+    }
+  }
 
   if (
     request.method !== "GET" ||
@@ -26,7 +64,7 @@ export async function batchedFetch(
   }
 
   const pending = {
-    path: url.pathname + url.search,
+    path,
     signal: request.signal,
     ...Promise.withResolvers<Response>(),
   };

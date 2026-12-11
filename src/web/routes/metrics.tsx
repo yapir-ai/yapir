@@ -25,9 +25,9 @@ import { MetricsTable } from "@web/lib/metrics/metrics-table";
 import { browserTimeZone } from "@web/lib/metrics/metrics.presentation";
 import {
   effectMetricsQuery,
-  effectSeriesQueries,
+  effectSeriesQuery,
   executionMetricsQuery,
-  executionSeriesQueries,
+  executionSeriesQuery,
 } from "@web/lib/metrics/metrics.queries";
 import { MetricsRouteSearch } from "@web/lib/metrics/metrics.route";
 import type { MetricsSearch } from "@web/lib/metrics/metrics.route";
@@ -73,8 +73,8 @@ function seriesQueries({ groupBy, interval, ...filters }: MetricsSearch) {
   const periods = { ...filters, interval, timeZone: browserTimeZone };
 
   return {
-    executions: executionSeriesQueries(periods, dimensions.execution),
-    effects: effectSeriesQueries(periods, dimensions.effect),
+    executions: executionSeriesQuery(periods, dimensions.execution),
+    effects: effectSeriesQuery(periods, dimensions.effect),
   };
 }
 
@@ -90,10 +90,8 @@ export const Route = createFileRoute("/metrics")({
     await Promise.all([
       dbClient.preloadLiveQuery(executionMetricsQuery(totals.executions)),
       dbClient.preloadLiveQuery(effectMetricsQuery(totals.effects)),
-      dbClient.preloadLiveQuery(executions.rows),
-      dbClient.preloadLiveQuery(executions.totals),
-      dbClient.preloadLiveQuery(effects.rows),
-      dbClient.preloadLiveQuery(effects.totals),
+      dbClient.preloadLiveQuery(executions),
+      dbClient.preloadLiveQuery(effects),
       dbClient.preloadLiveQuery(modelsQuery),
       dbClient.preloadLiveQuery(projectListQuery("", true)),
       dbClient.preloadLiveQuery(agentListQuery("", true)),
@@ -148,14 +146,8 @@ function MetricsPage() {
     dimensions.effect || !groupBy ? effectTotals : []
   );
 
-  const { data: executions } = useLiveSuspenseQuery(series.executions.rows);
-
-  const { data: executionPeriods } = useLiveSuspenseQuery(
-    series.executions.totals
-  );
-
-  const { data: effects } = useLiveSuspenseQuery(series.effects.rows);
-  const { data: effectPeriods } = useLiveSuspenseQuery(series.effects.totals);
+  const { data: executions } = useLiveSuspenseQuery(series.executions);
+  const { data: effects } = useLiveSuspenseQuery(series.effects);
 
   return (
     <Page width="wide">
@@ -278,7 +270,7 @@ function MetricsPage() {
         <SectionCard title="Cost">
           <MetricsChart
             rows={executions}
-            totals={executionPeriods}
+            totals={executions}
             measure={(row) => row.cost}
             dimension={dimensions.execution}
             interval={interval}
@@ -290,7 +282,7 @@ function MetricsPage() {
         <SectionCard title="Executions">
           <MetricsChart
             rows={executions}
-            totals={executionPeriods}
+            totals={executions}
             measure={(row) => row.executions}
             dimension={dimensions.execution}
             interval={interval}
@@ -301,7 +293,7 @@ function MetricsPage() {
         <SectionCard title="Tokens">
           <MetricsChart
             rows={executions}
-            totals={executionPeriods}
+            totals={executions}
             measure={usageTokens}
             dimension={dimensions.execution}
             interval={interval}
@@ -315,7 +307,7 @@ function MetricsPage() {
         >
           <MetricsChart
             rows={effects}
-            totals={effectPeriods}
+            totals={effects}
             measure={(row) => row.effects}
             dimension={dimensions.effect}
             interval={interval}

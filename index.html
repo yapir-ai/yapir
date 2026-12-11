@@ -4,12 +4,121 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      rel="preload"
-      href="/api/auth/get-session"
-      as="fetch"
-      crossorigin="use-credentials"
-    />
+    <script>
+      (() => {
+        const p = location.pathname;
+        const tz = encodeURIComponent(
+          Intl.DateTimeFormat().resolvedOptions().timeZone
+        );
+        const paths = ["/api/auth/get-session"];
+        const task = p.match(
+          /^\/projects\/([0-9a-f-]{36})\/tasks\/([0-9a-f-]{36})$/
+        );
+        const project = p.match(/^\/projects\/([0-9a-f-]{36})$/);
+        if (p === "/") {
+          paths.push(
+            "/api/executions?sort=id&order=desc&offset=0&limit=5&outcome=failed&latest=true",
+            "/api/executions?sort=id&order=desc&offset=0&limit=5&active=true",
+            "/api/defaults",
+            "/api/auth/api-key/list",
+            "/api/model-providers?offset=0&limit=100",
+            "/api/connections?offset=0&limit=100",
+            "/api/projects?offset=0&limit=100",
+            "/api/agents?offset=0&limit=100",
+            `/api/metrics/executions?interval=day&timeZone=${tz}&groupBy=projectId`
+          );
+        } else if (task) {
+          const [, pid, tid] = task;
+          paths.push(
+            "/api/projects?offset=0&limit=100",
+            `/api/tasks?id=${tid}&sort=id&order=desc&offset=0&limit=1&projectId=${pid}`,
+            `/api/automations?projectId=${pid}&offset=0&limit=100`,
+            "/api/agents?offset=0&limit=100",
+            `/api/executions?taskId=${tid}&offset=0&limit=100`,
+            `/api/events?taskId=${tid}&offset=0&limit=100`,
+            `/api/effects?taskId=${tid}&offset=0&limit=100`,
+            `/api/execution-messages?taskId=${tid}&offset=0&limit=500`,
+            "/api/users?offset=0&limit=100",
+            `/api/projects/${pid}/members?offset=0&limit=100`,
+            `/api/projects/${pid}/repositories?offset=0&limit=100`,
+            "/api/repositories?offset=0&limit=100",
+            "/api/dispatchers"
+          );
+        } else if (project) {
+          const [, pid] = project;
+          paths.push(
+            `/api/tasks?sort=stateChangedAt&order=desc&offset=0&limit=100&projectId=${pid}&state=blocked`,
+            "/api/projects?offset=0&limit=100",
+            `/api/projects/${pid}/members?offset=0&limit=100`,
+            `/api/projects/${pid}/repositories?offset=0&limit=100`,
+            `/api/automations?projectId=${pid}&offset=0&limit=100`,
+            `/api/work-items?projectId=${pid}&offset=0&limit=100`,
+            `/api/executions?sort=id&order=desc&offset=0&limit=100&projectId=${pid}&active=true`,
+            `/api/metrics/executions?projectId=${pid}`,
+            `/api/metrics/effects?projectId=${pid}&groupBy=kind`
+          );
+        } else if (p === "/projects") {
+          paths.push(
+            "/api/projects?offset=0&limit=100",
+            "/api/project-summaries?offset=0&limit=100",
+            "/api/repositories?offset=0&limit=100"
+          );
+        } else if (p === "/metrics" && !location.search) {
+          paths.push(
+            "/api/metrics/executions",
+            "/api/metrics/effects",
+            `/api/metrics/executions?interval=day&timeZone=${tz}`,
+            `/api/metrics/effects?interval=day&timeZone=${tz}`,
+            "/api/metrics/executions?groupBy=model",
+            "/api/projects?offset=0&limit=100",
+            "/api/agents?offset=0&limit=100",
+            "/api/model-providers?offset=0&limit=100"
+          );
+        }
+        const entries = paths.map((path) => {
+          let resolve, reject;
+          const promise = new Promise((res, rej) => {
+            resolve = res;
+            reject = rej;
+          });
+          promise.catch(() => {});
+          return { path, promise, resolve, reject };
+        });
+        window.__batchBootstrap = new Map(
+          entries.map((e) => [e.path, e.promise])
+        );
+        fetch("/api/batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ requests: paths.map((path) => ({ path })) }),
+        })
+          .then(async (res) => {
+            if (!res.ok || !res.body) throw new Error(String(res.status));
+            const reader = res.body
+              .pipeThrough(new TextDecoderStream())
+              .getReader();
+            let rest = "";
+            let answered = 0;
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) {
+                if (answered < entries.length) throw new Error("incomplete");
+                return;
+              }
+              const lines = (rest + value).split("\n");
+              rest = lines.pop();
+              for (const line of lines) {
+                const msg = JSON.parse(line);
+                answered += 1;
+                entries[msg.index].resolve(msg);
+              }
+            }
+          })
+          .catch((err) => {
+            for (const e of entries) e.reject(err);
+          });
+      })();
+    </script>
     <title>Yapir</title>
   </head>
   <body>

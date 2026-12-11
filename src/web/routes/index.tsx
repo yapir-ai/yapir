@@ -21,9 +21,7 @@ import { projectListQuery } from "@web/lib/projects/project.queries";
 
 export const Route = createFileRoute("/")({
   loader: async ({ context: { dbClient, session } }) => {
-    preloadCostSummary(dbClient, {}, "projectId");
-
-    await Promise.all([
+    const primary = Promise.all([
       dbClient.preloadLiveQuery(needsAttentionQuery()),
       dbClient.preloadLiveQuery(runningNowQuery()),
       dbClient.preloadLiveQuery(defaultsQuery()),
@@ -37,6 +35,9 @@ export const Route = createFileRoute("/")({
           ]
         : []),
     ]);
+
+    preloadCostSummary(dbClient, {}, "projectId");
+    await primary;
   },
   staticData: {
     breadcrumb: "Home",

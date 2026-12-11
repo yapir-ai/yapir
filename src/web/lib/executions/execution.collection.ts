@@ -52,7 +52,10 @@ export function executionListCollection(filters: {
             )
           ),
         meta?.loadSubsetOptions,
-        { equality: ["id", "taskId"] }
+        {
+          scope: `executions:list:${JSON.stringify(filters)}`,
+          equality: ["id", "taskId"],
+        }
       ),
     getKey: (execution) => execution.id,
   });

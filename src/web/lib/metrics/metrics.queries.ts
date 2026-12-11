@@ -22,30 +22,21 @@ export const executionMetricsQuery = (metrics: ExecutionMetricsQuery) =>
 export const effectMetricsQuery = (metrics: EffectMetricsQuery) =>
   query((q) => q.from({ row: effectMetricsCollection(metrics) }));
 
-export const executionSeriesQueries = (
+export const executionSeriesQuery = (
   metrics: ExecutionMetricsQuery,
   dimension: ExecutionMetricsDimension | undefined
-) => ({
-  totals: executionMetricsQuery(metrics),
-  rows: executionMetricsQuery(
+) =>
+  executionMetricsQuery(
     dimension ? { ...metrics, groupBy: [dimension] } : metrics
-  ),
-});
+  );
 
-export const effectSeriesQueries = (
+export const effectSeriesQuery = (
   metrics: EffectMetricsQuery,
   dimension: EffectMetricsDimension | undefined
-) => ({
-  totals: effectMetricsQuery(metrics),
-  rows: effectMetricsQuery(
+) =>
+  effectMetricsQuery(
     dimension ? { ...metrics, groupBy: [dimension] } : metrics
-  ),
-});
-
-export const groupTotalsQuery = (
-  filters: MetricsFilters,
-  groupBy: ExecutionMetricsDimension
-) => executionMetricsQuery({ ...filters, groupBy: [groupBy] });
+  );
 
 export const dailyMetrics = (
   filters: MetricsFilters
@@ -68,9 +59,7 @@ export function preloadCostSummary(
 ) {
   preloadMetrics(
     dbClient,
-    executionMetricsQuery(filters),
-    groupTotalsQuery(filters, groupBy),
-    ...Object.values(executionSeriesQueries(dailyMetrics(filters), groupBy))
+    executionSeriesQuery(dailyMetrics(filters), groupBy)
   );
 }
 

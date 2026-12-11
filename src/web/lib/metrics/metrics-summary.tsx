@@ -15,8 +15,7 @@ import {
   dailyMetrics,
   effectMetricsQuery,
   executionMetricsQuery,
-  executionSeriesQueries,
-  groupTotalsQuery,
+  executionSeriesQuery,
   preloadMetricsStats,
 } from "./metrics.queries";
 import type { MetricsFilters } from "./metrics.route";
@@ -68,11 +67,23 @@ function CostCard({
   filters: MetricsFilters;
   groupBy: ExecutionMetricsDimension;
 }) {
-  const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
+  const { data: rows } = useLiveSuspenseQuery(
+    executionSeriesQuery(dailyMetrics(filters), groupBy)
+  );
 
-  if (totals.executions === 0) {
+  let executions = 0;
+  let cost = 0;
+
+  for (const row of rows) {
+    executions += row.executions;
+    cost += row.cost;
+  }
+
+  if (executions === 0) {
     return null;
   }
+
+  const groups = rankGroups(groupBy, rows, []);
 
   return (
     <SectionCard
@@ -81,9 +92,18 @@ function CostCard({
     >
       <div className="grid gap-6">
         <StatList>
-          <Stat label="Last 30 days">{costLabel(totals.cost)}</Stat>
+          <Stat label="Last 30 days">{costLabel(cost)}</Stat>
         </StatList>
-        <CostChart filters={filters} groupBy={groupBy} />
+        <MetricsChart
+          rows={rows}
+          totals={rows}
+          groups={groups}
+          measure={(row) => row.cost}
+          dimension={groupBy}
+          interval="day"
+          format={costLabel}
+          allowDecimals
+        />
       </div>
     </SectionCard>
   );
@@ -133,36 +153,5 @@ function MetricsStats({ filters }: { filters: MetricsFilters }) {
       </Stat>
       <Stat label="Comments">{effectsOf(commentKinds)}</Stat>
     </StatList>
-  );
-}
-
-function CostChart({
-  filters,
-  groupBy,
-}: {
-  filters: MetricsFilters;
-  groupBy: ExecutionMetricsDimension;
-}) {
-  const { data: totals } = useLiveSuspenseQuery(
-    groupTotalsQuery(filters, groupBy)
-  );
-
-  const groups = rankGroups(groupBy, totals, []);
-  const series = executionSeriesQueries(dailyMetrics(filters), groupBy);
-
-  const { data: rows } = useLiveSuspenseQuery(series.rows);
-  const { data: periods } = useLiveSuspenseQuery(series.totals);
-
-  return (
-    <MetricsChart
-      rows={rows}
-      totals={periods}
-      groups={groups}
-      measure={(row) => row.cost}
-      dimension={groupBy}
-      interval="day"
-      format={costLabel}
-      allowDecimals
-    />
   );
 }

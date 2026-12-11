@@ -9,17 +9,14 @@ const encoder = new TextEncoder();
 export const batchRoutes = hono().post(
   "/",
   validator("json", BatchRequest),
-  (c) => {
+  async (c) => {
     const { requests } = c.req.valid("json");
     const env = { ...c.env, container: c.var.container };
     const headers = new Headers(c.req.raw.headers);
     headers.delete("content-type");
     headers.delete("content-length");
 
-    async function subResponse(
-      path: string,
-      index: number
-    ): Promise<BatchSubResponse> {
+    async function runSubRequest(path: string, index: number) {
       const startedAt = performance.now();
       const url = new URL(path, c.req.url);
 
@@ -40,29 +37,55 @@ export const batchRoutes = hono().post(
       );
 
       return {
-        index,
-        status: response.status,
-        headers: [...response.headers].filter(
-          ([name]) => name === "content-type"
-        ),
-        body: body || null,
+        setCookies:
+          url.pathname === "/api/auth/get-session"
+            ? response.headers.getSetCookie()
+            : [],
+        payload: {
+          index,
+          status: response.status,
+          headers: [...response.headers].filter(
+            ([name]) => name === "content-type"
+          ),
+          body: body || null,
+        } satisfies BatchSubResponse,
       };
+    }
+
+    const pending = requests.map(({ path }, index) => ({
+      path,
+      promise: runSubRequest(path, index),
+    }));
+
+    const responseHeaders = new Headers({
+      "Content-Type": "application/x-ndjson",
+    });
+
+    const sessionEntry = pending.find(
+      ({ path }) =>
+        new URL(path, c.req.url).pathname === "/api/auth/get-session"
+    );
+
+    if (sessionEntry) {
+      const { setCookies } = await sessionEntry.promise;
+
+      for (const cookie of setCookies) {
+        responseHeaders.append("set-cookie", cookie);
+      }
     }
 
     const lines = new ReadableStream<Uint8Array>({
       async start(controller) {
         await Promise.all(
-          requests.map(async ({ path }, index) => {
-            const line = JSON.stringify(await subResponse(path, index));
-            controller.enqueue(encoder.encode(`${line}\n`));
+          pending.map(async ({ promise }) => {
+            const { payload } = await promise;
+            controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
           })
         );
         controller.close();
       },
     });
 
-    return new Response(lines, {
-      headers: { "Content-Type": "application/x-ndjson" },
-    });
+    return new Response(lines, { headers: responseHeaders });
   }
 );
