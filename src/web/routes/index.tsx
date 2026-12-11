@@ -14,12 +14,17 @@ import { connectionListQuery } from "@web/lib/connections/connection.queries";
 import { defaultsQuery } from "@web/lib/defaults/defaults.queries";
 import { CodingAgentOnboarding } from "@web/lib/home/coding-agent-onboarding";
 import { SetupChecklist } from "@web/lib/home/setup-checklist";
-import { CostSummary } from "@web/lib/metrics/metrics-summary";
+import {
+  CostSummary,
+  preloadCostSummary,
+} from "@web/lib/metrics/metrics-summary";
 import { modelProviderListQuery } from "@web/lib/model-providers/model-provider.queries";
 import { projectListQuery } from "@web/lib/projects/project.queries";
 
 export const Route = createFileRoute("/")({
-  loader: async ({ context: { dbClient, session } }) =>
+  loader: async ({ context: { dbClient, session } }) => {
+    preloadCostSummary(dbClient, {}, "projectId");
+
     await Promise.all([
       dbClient.preloadLiveQuery(needsAttentionQuery()),
       dbClient.preloadLiveQuery(runningNowQuery()),
@@ -33,7 +38,8 @@ export const Route = createFileRoute("/")({
             dbClient.preloadLiveQuery(agentListQuery()),
           ]
         : []),
-    ]),
+    ]);
+  },
   staticData: {
     breadcrumb: "Home",
     description:

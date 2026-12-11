@@ -1,5 +1,5 @@
 import { useDbClient, useLiveSuspenseQuery } from "@tanstack/react-db";
-import type { LiveQueryOptions } from "@tanstack/react-db";
+import type { DbClient, LiveQueryOptions } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@web/components/ui/button";
 import { PageSection } from "@web/components/ui/page";
@@ -72,19 +72,20 @@ const dailyMetrics = (filters: MetricsFilters): ExecutionMetricsQuery => ({
   timeZone: browserTimeZone,
 });
 
-function usePreloadCostMetrics(
+export function preloadCostSummary(
+  dbClient: DbClient,
   filters: MetricsFilters,
   groupBy: ExecutionMetricsDimension
 ) {
-  usePreloadMetrics(
+  preloadMetrics(
+    dbClient,
+    executionMetricsQuery(filters),
     groupTotalsQuery(filters, groupBy),
     executionMetricsQuery(dailyMetrics(filters))
   );
 }
 
-function usePreloadMetrics(...queries: LiveQueryOptions[]) {
-  const dbClient = useDbClient();
-
+function preloadMetrics(dbClient: DbClient, ...queries: LiveQueryOptions[]) {
   for (const options of queries) {
     void dbClient.preloadLiveQuery(options);
   }
@@ -97,8 +98,6 @@ function CostCard({
   filters: MetricsFilters;
   groupBy: ExecutionMetricsDimension;
 }) {
-  usePreloadCostMetrics(filters, groupBy);
-
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 
   if (totals.executions === 0) {
@@ -139,7 +138,11 @@ function MetricsLink({
 }
 
 function MetricsStats({ filters }: { filters: MetricsFilters }) {
-  usePreloadMetrics(effectMetricsQuery({ ...filters, groupBy: ["kind"] }));
+  const dbClient = useDbClient();
+  preloadMetrics(
+    dbClient,
+    effectMetricsQuery({ ...filters, groupBy: ["kind"] })
+  );
 
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 
