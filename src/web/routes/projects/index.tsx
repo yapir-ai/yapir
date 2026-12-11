@@ -51,11 +51,12 @@ export const Route = createFileRoute("/projects/")({
   ...listRouteSearch(SoftDeleteListRouteSearch),
   loaderDeps: ({ search: { showDeleted } }) => ({ showDeleted }),
   loader: async ({ context, deps }) => {
-    await Promise.all([
-      context.dbClient.preloadLiveQuery(projectListQuery("", deps.showDeleted)),
-      context.dbClient.preloadLiveQuery(projectSummaryListQuery),
-      context.dbClient.preloadLiveQuery(repositoryListQuery),
-    ]);
+    void context.dbClient.preloadLiveQuery(projectSummaryListQuery);
+    void context.dbClient.preloadLiveQuery(repositoryListQuery);
+
+    await context.dbClient.preloadLiveQuery(
+      projectListQuery("", deps.showDeleted)
+    );
   },
   staticData: { description: "Projects the user can access." },
   component: ProjectsPage,

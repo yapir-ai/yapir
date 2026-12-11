@@ -5,6 +5,7 @@ import {
 
 interface PendingRequest extends PromiseWithResolvers<Response> {
   path: string;
+  signal: AbortSignal;
 }
 
 const sessionPath = "/api/auth/get-session";
@@ -28,6 +29,7 @@ export async function batchedFetch(
 
   const pending = {
     path: url.pathname + url.search,
+    signal: request.signal,
     ...Promise.withResolvers<Response>(),
   };
 
@@ -68,11 +70,16 @@ async function deliver(batch: PendingRequest[]) {
   const lines = response.body!.pipeThrough(new TextDecoderStream()).getReader();
 
   let rest = "";
+  let answered = 0;
 
   for (;;) {
     const { done, value } = await lines.read();
 
     if (done) {
+      if (answered < batch.length) {
+        throw new Error("The batch ended before every response");
+      }
+
       return;
     }
 
@@ -84,7 +91,14 @@ async function deliver(batch: PendingRequest[]) {
         JSON.parse(line)
       );
 
-      batch[index]!.resolve(new Response(body, { status, headers }));
+      const { signal, resolve, reject } = batch[index]!;
+      answered += 1;
+
+      if (signal.aborted) {
+        reject(signal.reason);
+      } else {
+        resolve(new Response(body, { status, headers }));
+      }
     }
   }
 }
