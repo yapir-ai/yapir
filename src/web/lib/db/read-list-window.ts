@@ -5,12 +5,16 @@ export async function readListWindow<T>(
     offset: string;
     limit: string;
   }) => Promise<{ items: T[] }>,
-  { offset = 0, limit = Infinity }: { offset?: number; limit?: number } = {}
+  {
+    offset = 0,
+    limit = Infinity,
+    pageSize = paginationMaxLimit,
+  }: { offset?: number; limit?: number; pageSize?: number } = {}
 ) {
   const items: T[] = [];
 
   while (items.length < limit) {
-    const pageLimit = Math.min(paginationMaxLimit, limit - items.length);
+    const pageLimit = Math.min(pageSize, limit - items.length);
 
     const { items: pageItems } = await fetchPage({
       offset: String(offset + items.length),

@@ -436,6 +436,7 @@ export const automationTable = pgTable(
     dispatcher: text().$type<DispatcherName>().notNull(),
   },
   (table) => [
+    index().on(table.projectId),
     foreignKey({
       name: "automation_ci_repository_id_fkey",
       columns: [table.projectId, table.ciRepositoryId],
@@ -465,7 +466,11 @@ export const taskTable = pgTable(
       withTimezone: true,
     }).notNull(),
   },
-  (table) => [unique().on(table.id, table.automationId)]
+  (table) => [
+    unique().on(table.id, table.automationId),
+    index().on(table.automationId, table.stateChangedAt),
+    index().on(table.state, table.stateChangedAt),
+  ]
 );
 
 export type TaskSelect = typeof taskTable.$inferSelect;
@@ -511,6 +516,8 @@ export const executionTable = pgTable(
   },
   (table) => [
     index().on(table.taskId, table.queuedAt),
+    index().on(table.queuedAt),
+    index().on(table.outcome, table.id),
     uniqueIndex("execution_active_task_index")
       .on(table.taskId)
       .where(sql`${table.outcome} is null`),
@@ -588,6 +595,7 @@ export const effectTable = pgTable(
       columns: [table.integration, table.host, table.kind, table.externalId],
     }),
     index().on(table.taskId, table.createdAt),
+    index().on(table.createdAt),
   ]
 );
 

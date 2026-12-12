@@ -27,12 +27,15 @@ import { TooltipProvider } from "@web/components/ui/tooltip";
 import { Wordmark } from "@web/components/ui/wordmark";
 import { useCurrentAssistantChat } from "@web/lib/assistant/assistant-chat";
 import {
-  AssistantDock,
   AssistantDockToggle,
   useOnAssistantPage,
-} from "@web/lib/assistant/assistant-dock";
+} from "@web/lib/assistant/assistant-dock-toggle";
+import {
+  HomeContentHost,
+  useHomeContentLoaded,
+} from "@web/lib/home/home-registry";
 import { cn } from "cn";
-import { useState } from "react";
+import { Activity, Suspense, lazy, useState } from "react";
 import type { ReactElement } from "react";
 
 import { AppBreadcrumbs } from "./app-breadcrumbs";
@@ -44,6 +47,10 @@ import { NavigationGroup } from "./navigation-group";
 import { ProjectNavigation } from "./project-navigation";
 import { ReleaseNotice } from "./release-notice";
 import { ShortcutsDialog } from "./shortcuts-dialog";
+
+const AssistantDock = lazy(async () => ({
+  default: (await import("@web/lib/assistant/assistant-dock")).AssistantDock,
+}));
 
 const libraryPages = [pages.agents, pages.skills];
 
@@ -97,8 +104,16 @@ export function AppLayout() {
     setOpen(!contextual);
   }
 
+  const onHome = !!matchRoute({ to: "/" });
+  const homeReady = useHomeContentLoaded();
+  const [homeMounted, setHomeMounted] = useState(onHome && homeReady);
+
+  if (onHome && homeReady && !homeMounted) {
+    setHomeMounted(true);
+  }
+
   return (
-    <TooltipProvider>
+    <TooltipProvider delay={300}>
       <SidebarProvider open={open} onOpenChange={setOpen}>
         <Sidebar variant="floating" collapsible="icon">
           <SidebarHeader>
@@ -171,9 +186,18 @@ export function AppLayout() {
             )}
           >
             <Outlet />
+            {homeMounted && (
+              <Activity mode={onHome ? "visible" : "hidden"}>
+                <HomeContentHost />
+              </Activity>
+            )}
           </div>
         </SidebarInset>
-        {dockOpen && !onAssistantPage && <AssistantDock />}
+        {dockOpen && !onAssistantPage && (
+          <Suspense>
+            <AssistantDock />
+          </Suspense>
+        )}
       </SidebarProvider>
       <ShortcutsDialog />
     </TooltipProvider>

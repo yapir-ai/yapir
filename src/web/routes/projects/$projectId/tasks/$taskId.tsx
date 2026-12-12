@@ -11,6 +11,7 @@ import {
 } from "@web/components/ui/message-scroller";
 import { Page, PageHeader } from "@web/components/ui/page";
 import { automationDispatchersQuery } from "@web/lib/automations/automation-catalog.queries";
+import { projectMemberInfoQuery } from "@web/lib/project-members/project-member.queries";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
 import { BreadcrumbLabel } from "@web/lib/shell/app-breadcrumbs";
@@ -44,6 +45,9 @@ export const Route = createFileRoute("/projects/$projectId/tasks/$taskId")({
       context.dbClient.preloadLiveQuery(taskEffectsQuery(params.taskId)),
       context.dbClient.preloadLiveQuery(taskMessagesQuery(params.taskId)),
       context.dbClient.preloadLiveQuery(userListQuery()),
+      context.dbClient.preloadLiveQuery(
+        projectMemberInfoQuery(params.projectId, context.session.user.id)
+      ),
       context.dbClient.preloadLiveQuery(
         projectRepositoryListQuery(params.projectId)
       ),

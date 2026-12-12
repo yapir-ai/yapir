@@ -36,6 +36,10 @@ export function taskListOperation({
       extras: {
         cost: (table) =>
           sql<number>`(select coalesce(sum(${executionTable.cost}), 0) from ${executionTable} where ${executionTable.taskId} = ${table.id})`,
+        lastExecutionAt: (table) =>
+          sql<
+            Date | string | null
+          >`(select coalesce(${executionTable.startedAt}, ${executionTable.queuedAt}) from ${executionTable} where ${executionTable.taskId} = ${table.id} order by ${executionTable.queuedAt} desc, ${executionTable.id} desc limit 1)`,
       },
       with: {
         associations: {

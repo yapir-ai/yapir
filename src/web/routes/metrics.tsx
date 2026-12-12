@@ -22,20 +22,12 @@ import {
   sourceDimensions,
 } from "@web/lib/metrics/metrics-dimension";
 import { MetricsTable } from "@web/lib/metrics/metrics-table";
-import type {
-  EffectMetrics,
-  ExecutionMetrics,
-} from "@web/lib/metrics/metrics.collection";
-import {
-  effectMetricsCollection,
-  executionMetricsCollection,
-} from "@web/lib/metrics/metrics.collection";
 import { browserTimeZone } from "@web/lib/metrics/metrics.presentation";
 import {
   effectMetricsQuery,
-  effectSeriesQueries,
+  effectSeriesQuery,
   executionMetricsQuery,
-  executionSeriesQueries,
+  executionSeriesQuery,
 } from "@web/lib/metrics/metrics.queries";
 import { MetricsRouteSearch } from "@web/lib/metrics/metrics.route";
 import type { MetricsSearch } from "@web/lib/metrics/metrics.route";
@@ -76,25 +68,13 @@ function totalsParams({
   };
 }
 
-function seriesQueries(
-  { groupBy, interval, ...filters }: MetricsSearch,
-  executionTotals: ExecutionMetrics[],
-  effectTotals: EffectMetrics[]
-) {
+function seriesQueries({ groupBy, interval, ...filters }: MetricsSearch) {
   const dimensions = sourceDimensions(groupBy);
   const periods = { ...filters, interval, timeZone: browserTimeZone };
 
-  // A source without the dimension has a single Total row: it adds no group.
-  const groups = rankGroups(
-    groupBy,
-    dimensions.execution || !groupBy ? executionTotals : [],
-    dimensions.effect || !groupBy ? effectTotals : []
-  );
-
   return {
-    groups,
-    executions: executionSeriesQueries(periods, dimensions.execution, groups),
-    effects: effectSeriesQueries(periods, dimensions.effect, groups),
+    executions: executionSeriesQuery(periods, dimensions.execution),
+    effects: effectSeriesQuery(periods, dimensions.effect),
   };
 }
 
@@ -103,17 +83,15 @@ const modelsQuery = executionMetricsQuery({ groupBy: ["model"] });
 export const Route = createFileRoute("/metrics")({
   ...listRouteSearch(MetricsRouteSearch),
   loaderDeps: ({ search }) => search,
-  // The charts query the groups that the totals rank first: the loader reads the totals before it preloads the charts.
   loader: async ({ context: { dbClient }, deps }) => {
     const totals = totalsParams(deps);
+    const { executions, effects } = seriesQueries(deps);
 
-    const [executionTotals, effectTotals] = await Promise.all([
-      dbClient
-        .collection(executionMetricsCollection(totals.executions))
-        .toArrayWhenReady(),
-      dbClient
-        .collection(effectMetricsCollection(totals.effects))
-        .toArrayWhenReady(),
+    await Promise.all([
+      dbClient.preloadLiveQuery(executionMetricsQuery(totals.executions)),
+      dbClient.preloadLiveQuery(effectMetricsQuery(totals.effects)),
+      dbClient.preloadLiveQuery(executions),
+      dbClient.preloadLiveQuery(effects),
       dbClient.preloadLiveQuery(modelsQuery),
       dbClient.preloadLiveQuery(projectListQuery("", true)),
       dbClient.preloadLiveQuery(agentListQuery("", true)),
@@ -123,18 +101,6 @@ export const Route = createFileRoute("/metrics")({
           automationListQuery(deps.projectId, "", true)
         ),
     ]);
-
-    const { executions, effects } = seriesQueries(
-      deps,
-      executionTotals,
-      effectTotals
-    );
-
-    await Promise.all(
-      [executions.rows, executions.totals, effects.rows, effects.totals].map(
-        async (options) => await dbClient.preloadLiveQuery(options)
-      )
-    );
   },
   staticData: {
     breadcrumb: "Metrics",
@@ -171,16 +137,17 @@ function MetricsPage() {
   };
 
   const dimensions = sourceDimensions(groupBy);
-  const series = seriesQueries(search, executionTotals, effectTotals);
+  const series = seriesQueries(search);
 
-  const { data: executions } = useLiveSuspenseQuery(series.executions.rows);
-
-  const { data: executionPeriods } = useLiveSuspenseQuery(
-    series.executions.totals
+  // A source without the dimension has a single Total row: it adds no group.
+  const groups = rankGroups(
+    groupBy,
+    dimensions.execution || !groupBy ? executionTotals : [],
+    dimensions.effect || !groupBy ? effectTotals : []
   );
 
-  const { data: effects } = useLiveSuspenseQuery(series.effects.rows);
-  const { data: effectPeriods } = useLiveSuspenseQuery(series.effects.totals);
+  const { data: executions } = useLiveSuspenseQuery(series.executions);
+  const { data: effects } = useLiveSuspenseQuery(series.effects);
 
   return (
     <Page width="wide">
@@ -303,35 +270,38 @@ function MetricsPage() {
         <SectionCard title="Cost">
           <MetricsChart
             rows={executions}
-            totals={executionPeriods}
+            totals={executions}
             measure={(row) => row.cost}
             dimension={dimensions.execution}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={costLabel}
             allowDecimals
+            layout="grid"
           />
         </SectionCard>
         <SectionCard title="Executions">
           <MetricsChart
             rows={executions}
-            totals={executionPeriods}
+            totals={executions}
             measure={(row) => row.executions}
             dimension={dimensions.execution}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={countLabel}
+            layout="grid"
           />
         </SectionCard>
         <SectionCard title="Tokens">
           <MetricsChart
             rows={executions}
-            totals={executionPeriods}
+            totals={executions}
             measure={usageTokens}
             dimension={dimensions.execution}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={countLabel}
+            layout="grid"
           />
         </SectionCard>
         <SectionCard
@@ -340,18 +310,19 @@ function MetricsPage() {
         >
           <MetricsChart
             rows={effects}
-            totals={effectPeriods}
+            totals={effects}
             measure={(row) => row.effects}
             dimension={dimensions.effect}
             interval={interval}
-            groups={series.groups}
+            groups={groups}
             format={countLabel}
+            layout="grid"
           />
         </SectionCard>
       </div>
       <MetricsTable
         dimension={groupBy}
-        groups={series.groups}
+        groups={groups}
         executions={executionTotals}
         effects={effectTotals}
       />

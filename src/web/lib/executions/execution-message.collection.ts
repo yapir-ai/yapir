@@ -1,7 +1,7 @@
+import { executionMessageMaxLimit } from "@server/lib/executions/execution-message-list.dto";
 import { client } from "@web/lib/api";
 import { collection } from "@web/lib/db/collection";
 import { readListWindow } from "@web/lib/db/read-list-window";
-import { validateUIMessages } from "ai";
 import type { UIMessage } from "ai";
 import { parseResponse } from "hono/client";
 import type { InferResponseType } from "hono/client";
@@ -26,15 +26,20 @@ export function executionMessagesCollection(taskId: string) {
               { query: { taskId, ...page } },
               { init: { signal } }
             )
-          )
+          ),
+        { pageSize: executionMessageMaxLimit }
       );
 
-      return await Promise.all(
-        items.map(async (item): Promise<ExecutionMessage> => ({
+      return items.map((item): ExecutionMessage => {
+        const message: unknown = item.message;
+
+        return {
           ...item,
-          message: (await validateUIMessages({ messages: [item.message] }))[0]!,
-        }))
-      );
+          // SAFETY: execution-message-create validates each UIMessage before persisting it.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+          message: message as UIMessage,
+        };
+      });
     },
     getKey: (item) => item.id,
   });

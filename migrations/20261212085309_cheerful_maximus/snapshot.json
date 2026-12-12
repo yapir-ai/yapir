@@ -1,0 +1,299 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2bd4abff-807e-4ca6-b9c8-0259bc8d9df6",
+  "prevIds": ["2f9d365a-1f72-4dc7-97fc-2a6e78cd5c95"],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "automation",
+        "automation_project_id_index"
+      ],
+      "writes": [
+        "s|idx|public.automation_project_id_index",
+        "n|idx|public.automation_project_id_index",
+        "e|idx|public.automation_project_id_index",
+        "n|rel|public.automation_project_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.automation",
+        "n|sch|public",
+        "n|col|public.automation.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "effect",
+        "effect_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.effect_created_at_index",
+        "n|idx|public.effect_created_at_index",
+        "e|idx|public.effect_created_at_index",
+        "n|rel|public.effect_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.effect",
+        "n|sch|public",
+        "n|col|public.effect.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "execution",
+        "execution_queued_at_index"
+      ],
+      "writes": [
+        "s|idx|public.execution_queued_at_index",
+        "n|idx|public.execution_queued_at_index",
+        "e|idx|public.execution_queued_at_index",
+        "n|rel|public.execution_queued_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.execution",
+        "n|sch|public",
+        "n|col|public.execution.queued_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "execution",
+        "execution_outcome_id_index"
+      ],
+      "writes": [
+        "s|idx|public.execution_outcome_id_index",
+        "n|idx|public.execution_outcome_id_index",
+        "e|idx|public.execution_outcome_id_index",
+        "n|rel|public.execution_outcome_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.execution",
+        "n|sch|public",
+        "n|col|public.execution.outcome",
+        "n|col|public.execution.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task",
+        "task_automation_id_state_changed_at_index"
+      ],
+      "writes": [
+        "s|idx|public.task_automation_id_state_changed_at_index",
+        "n|idx|public.task_automation_id_state_changed_at_index",
+        "e|idx|public.task_automation_id_state_changed_at_index",
+        "n|rel|public.task_automation_id_state_changed_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.task.automation_id",
+        "n|col|public.task.state_changed_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task",
+        "task_state_state_changed_at_index"
+      ],
+      "writes": [
+        "s|idx|public.task_state_state_changed_at_index",
+        "n|idx|public.task_state_state_changed_at_index",
+        "e|idx|public.task_state_state_changed_at_index",
+        "n|rel|public.task_state_state_changed_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.task",
+        "n|sch|public",
+        "n|col|public.task.state",
+        "n|col|public.task.state_changed_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "automation",
+        "name": "automation_project_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "effect",
+        "name": "effect_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "execution",
+        "name": "execution_queued_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "queued_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "execution",
+        "name": "execution_outcome_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "outcome",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_automation_id_state_changed_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "automation_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "state_changed_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task",
+        "name": "task_state_state_changed_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "state",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "state_changed_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

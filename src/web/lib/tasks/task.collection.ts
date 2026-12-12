@@ -33,6 +33,7 @@ export function tasksCollection({ projectId, search, state }: TaskListScope) {
           ),
         meta?.loadSubsetOptions,
         {
+          scope: `tasks:${JSON.stringify(scope)}`,
           equality: ["id", "automationId"],
           timestamps: ["createdAt", "stateChangedAt"],
           sort: {

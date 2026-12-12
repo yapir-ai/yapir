@@ -1,6 +1,4 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
-import { Link, useMatches } from "@tanstack/react-router";
-import { Shortcut } from "@web/components/shortcut";
+import { Link } from "@tanstack/react-router";
 import { AppDock } from "@web/components/ui/app-dock";
 import { Button, buttonVariants } from "@web/components/ui/button";
 import {
@@ -15,15 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@web/components/ui/tooltip";
-import { appHotkeys } from "@web/lib/shell/app-hotkeys";
-import {
-  History,
-  Maximize2,
-  MessageSquare,
-  Plus,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { History, Maximize2, MessageSquare, Plus, X } from "lucide-react";
 import { Suspense, useState } from "react";
 import type { ComponentProps } from "react";
 
@@ -35,44 +25,6 @@ import {
 } from "./assistant-chat";
 import { AssistantConversation } from "./assistant-conversation";
 import { AssistantConversationList } from "./assistant-conversation-list";
-import { useCurrentAssistantNudge, useNudgeOffer } from "./assistant-nudge";
-
-export function useOnAssistantPage() {
-  return useMatches({
-    select: (matches) =>
-      matches.some(
-        ({ routeId }) =>
-          routeId === "/assistant/" || routeId === "/assistant/$conversationId"
-      ),
-  });
-}
-
-export function AssistantDockToggle() {
-  const { dockOpen, setDockOpen } = useCurrentAssistantChat();
-  const { nudge } = useCurrentAssistantNudge();
-  const offer = useNudgeOffer();
-
-  useHotkey(appHotkeys["assistant.toggle"], () => {
-    if (nudge && offer.offered) {
-      offer.open(nudge);
-    } else {
-      setDockOpen(!dockOpen);
-    }
-  });
-
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      aria-expanded={dockOpen}
-      onClick={() => setDockOpen(!dockOpen)}
-    >
-      <Sparkles />
-      Assistant
-      <Shortcut appHotkey={appHotkeys["assistant.toggle"]} />
-    </Button>
-  );
-}
 
 export function AssistantDock() {
   const [history, setHistory] = useState(false);

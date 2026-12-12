@@ -5,6 +5,7 @@ import { agentRoutes } from "./lib/agents/agent.routes";
 import { authRoutes } from "./lib/auth/auth.routes";
 import { authenticatedMiddleware } from "./lib/auth/authenticated.middleware";
 import { automationRoutes } from "./lib/automations/automation.routes";
+import { batchRoutes } from "./lib/batch/batch.routes";
 import { connectionRoutes } from "./lib/connections/connection.routes";
 import { contentRoutes } from "./lib/content/content.routes";
 import { conversationRoutes } from "./lib/conversations/conversation.routes";
@@ -28,6 +29,7 @@ import { mcpServerRoutes } from "./lib/mcp-servers/mcp-server.routes";
 import { metricsRoutes } from "./lib/metrics/metrics.routes";
 import { modelProviderRoutes } from "./lib/model-providers/model-provider.routes";
 import { networkPolicyRoutes } from "./lib/network-policy/network-policy.routes";
+import { projectSummaryRoutes } from "./lib/project-summaries/project-summary.routes";
 import { projectRoutes } from "./lib/projects/project.routes";
 import { providerCatalogRoutes } from "./lib/provider-catalog/provider-catalog.routes";
 import { repositoryRoutes } from "./lib/repositories/repository.routes";
@@ -54,6 +56,7 @@ const authenticatedRoutes = hono()
   .route("/network-policy", networkPolicyRoutes)
   .route("/conversations", conversationRoutes)
   .route("/projects", projectRoutes)
+  .route("/project-summaries", projectSummaryRoutes)
   .route("/automations", automationRoutes)
   .route("/repositories", repositoryRoutes)
   .route("/event-catalog", eventCatalogRoutes)
@@ -88,6 +91,7 @@ const routes = (deps: Deps) =>
     )
     .get("/docs", Scalar({ url: "/api/openapi.json" }))
     .use(containerMiddleware(deps))
+    .route("/batch", batchRoutes)
     .route("/auth", authRoutes)
     .route("/content", contentRoutes)
     .route(runnerMount, runnerRoutes)
@@ -106,7 +110,10 @@ export function app(deps: Deps) {
     request: Request,
     ctx: Pick<ExecutionContext, "waitUntil">
   ) {
-    return await api.fetch(request, { executionContext: ctx });
+    return await api.fetch(request, {
+      executionContext: ctx,
+      dispatch: api.fetch,
+    });
   }
 
   async function scheduled(

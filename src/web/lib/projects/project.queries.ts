@@ -1,6 +1,6 @@
 import { infoQuery, listFilter, query } from "@web/lib/db/query";
-import { executionListCollection } from "@web/lib/executions/execution.collection";
 
+import { projectSummariesCollection } from "./project-summary.collection";
 import { projectsCollection } from "./project.collection";
 
 export function projectListQuery(search = "", showDeleted = false) {
@@ -21,12 +21,10 @@ export function projectInfoQuery(projectId: string) {
   return infoQuery(projectsCollection, projectId);
 }
 
-export function projectLastExecutionQuery(projectId: string) {
-  return query((q) =>
-    q
-      .from({ execution: executionListCollection({ projectId }) })
-      .orderBy(({ execution }) => execution.id, "desc")
-      .limit(1)
-      .findOne()
-  );
+export const projectSummaryListQuery = query((q) =>
+  q.from({ summary: projectSummariesCollection })
+);
+
+export function projectSummaryInfoQuery(projectId: string) {
+  return infoQuery(projectSummariesCollection, projectId);
 }

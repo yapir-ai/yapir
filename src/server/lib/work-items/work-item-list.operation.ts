@@ -29,11 +29,9 @@ export function workItemListOperation({
 
   async function findResources(projectId: string) {
     const inProject = {
-      task: {
-        automation: {
-          projectId,
-          project: await currentUser.readableProjects(),
-        },
+      automation: {
+        projectId,
+        project: await currentUser.readableProjects(),
       },
     } as const;
 

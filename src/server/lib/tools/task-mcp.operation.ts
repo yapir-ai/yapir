@@ -1,8 +1,6 @@
-import { McpServer } from "@modelcontextprotocol/server";
 import type { ExecutionSelect } from "@server/lib/db/schema";
 import type { EventRegistry } from "@server/lib/events/event-definition";
 import type { TaskService } from "@server/lib/tasks/task.service";
-import { createMcpHandler } from "agents/mcp/server";
 
 import type {
   CapabilityDefinition,
@@ -72,6 +70,11 @@ export function taskMcpOperation({
         });
       }
     }
+
+    const [{ McpServer }, { createMcpHandler }] = await Promise.all([
+      import("@modelcontextprotocol/server"),
+      import("agents/mcp/server"),
+    ]);
 
     const handler = createMcpHandler(
       () => {

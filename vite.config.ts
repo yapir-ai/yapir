@@ -43,9 +43,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
       tsconfigPaths: true,
     },
     environments: {
-      // Split chunks of zod import each other, and the Worker fails at startup.
       [workerEnvironment]: {
-        build: { rolldownOptions: { output: { codeSplitting: false } } },
+        build: { minify: true },
       },
     },
     plugins: [

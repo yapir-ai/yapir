@@ -81,15 +81,12 @@ export function TaskTimeline({
         (execution === active && event.executionId === null)
     ),
     effects: effects.filter((effect) => effect.executionId === execution.id),
-    // The events stand for the prompts: the transcript adds the agent's work.
-    parts: transcriptParts(
-      messages
-        .filter(
-          ({ executionId, message }) =>
-            executionId === execution.id && message.role === "assistant"
-        )
-        .map(({ message }) => message)
-    ),
+    messages: messages
+      .filter(
+        ({ executionId, message }) =>
+          executionId === execution.id && message.role === "assistant"
+      )
+      .map(({ message }) => message),
   }));
 
   const pending = active
@@ -136,19 +133,27 @@ function ExecutionGroup({
   execution,
   events,
   effects,
-  parts,
+  messages,
   defaultOpen,
 }: {
   execution: Execution;
   events: TaskEvent[];
   effects: Effect[];
-  parts: UIMessage["parts"];
+  messages: UIMessage[];
   defaultOpen: boolean;
 }) {
   const state = attemptState(execution);
   const now = useNow(state === "running");
   const [open, setOpen] = useState(defaultOpen);
+  const [opened, setOpened] = useState(defaultOpen);
+
+  if (open && !opened) {
+    setOpened(true);
+  }
+
   const [trigger] = events;
+  // The events stand for the prompts: the transcript adds the agent's work.
+  const parts = open ? transcriptParts(messages) : [];
 
   return (
     <Disclosure
@@ -180,17 +185,21 @@ function ExecutionGroup({
           date={execution.startedAt ?? execution.queuedAt}
         />
       </DisclosureHeader>
-      <DisclosureContent>
-        <Timeline>
-          {events.map((event) => (
-            <EventItem key={event.eventId} event={event} />
-          ))}
-          <ExecutionItem execution={execution} parts={parts} />
-          {effects.map((effect) => (
-            <EffectItem key={effectKey(effect)} effect={effect} />
-          ))}
-        </Timeline>
-      </DisclosureContent>
+      {opened && (
+        <DisclosureContent>
+          {open && (
+            <Timeline>
+              {events.map((event) => (
+                <EventItem key={event.eventId} event={event} />
+              ))}
+              <ExecutionItem execution={execution} parts={parts} />
+              {effects.map((effect) => (
+                <EffectItem key={effectKey(effect)} effect={effect} />
+              ))}
+            </Timeline>
+          )}
+        </DisclosureContent>
+      )}
     </Disclosure>
   );
 }

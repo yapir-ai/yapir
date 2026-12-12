@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Markdown } from "@web/components/markdown";
 import { MessageComposer } from "@web/components/message-composer";
 import { Bubble, BubbleContent } from "@web/components/ui/bubble";
-import { Button, buttonVariants } from "@web/components/ui/button";
+import { buttonVariants } from "@web/components/ui/button";
 import {
   Empty,
   EmptyContent,
@@ -29,6 +29,7 @@ import { CircleAlert, Sparkles } from "lucide-react";
 
 import { useAssistantChat } from "./assistant-chat";
 import { AssistantMarkdownLink } from "./assistant-markdown-link";
+import { AssistantSuggestions } from "./assistant-suggestions";
 import {
   AssistantThinking,
   AssistantTrace,
@@ -36,13 +37,6 @@ import {
 } from "./assistant-trace";
 
 const markdownComponents = { a: AssistantMarkdownLink };
-
-const suggestions = [
-  "How do I set up a code review agent?",
-  "Which events can trigger an automation?",
-  "How do I connect my coding agent to Yapir?",
-  "What can I do on this page?",
-];
 
 export function AssistantConversation({ chat }: { chat: Chat<UIMessage> }) {
   const { data: defaults } = useLiveSuspenseQuery(defaultsQuery());
@@ -182,30 +176,6 @@ function AssistantMessage({
         )}
       </MessageContent>
     </Message>
-  );
-}
-
-export function AssistantSuggestions({
-  onSend,
-}: {
-  onSend: (text: string) => Promise<void>;
-}) {
-  return (
-    <div className="scroll-fade-x flex scrollbar-none gap-2 overflow-x-auto overscroll-x-contain">
-      {suggestions.map((suggestion) => (
-        <Button
-          key={suggestion}
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          onClick={() => {
-            void onSend(suggestion);
-          }}
-        >
-          {suggestion}
-        </Button>
-      ))}
-    </div>
   );
 }
 

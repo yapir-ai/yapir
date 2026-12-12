@@ -1,5 +1,4 @@
 import { useDbClient, useLiveSuspenseQuery } from "@tanstack/react-db";
-import type { LiveQueryOptions } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { buttonVariants } from "@web/components/ui/button";
 import { PageSection } from "@web/components/ui/page";
@@ -12,12 +11,12 @@ import { Suspense } from "react";
 import { MetricsChart } from "./metrics-chart";
 import { rankGroups } from "./metrics-dimension";
 import type { ExecutionMetricsDimension } from "./metrics-dimension";
-import type { ExecutionMetricsQuery } from "./metrics.collection";
-import { browserTimeZone } from "./metrics.presentation";
 import {
+  dailyMetrics,
   effectMetricsQuery,
   executionMetricsQuery,
-  executionSeriesQueries,
+  executionSeriesQuery,
+  preloadMetricsStats,
 } from "./metrics.queries";
 import type { MetricsFilters } from "./metrics.route";
 
@@ -61,35 +60,6 @@ export function CostSummary({
   );
 }
 
-const groupTotalsQuery = (
-  filters: MetricsFilters,
-  groupBy: ExecutionMetricsDimension
-) => executionMetricsQuery({ ...filters, groupBy: [groupBy] });
-
-const dailyMetrics = (filters: MetricsFilters): ExecutionMetricsQuery => ({
-  ...filters,
-  interval: "day",
-  timeZone: browserTimeZone,
-});
-
-function usePreloadCostMetrics(
-  filters: MetricsFilters,
-  groupBy: ExecutionMetricsDimension
-) {
-  usePreloadMetrics(
-    groupTotalsQuery(filters, groupBy),
-    executionMetricsQuery(dailyMetrics(filters))
-  );
-}
-
-function usePreloadMetrics(...queries: LiveQueryOptions[]) {
-  const dbClient = useDbClient();
-
-  for (const options of queries) {
-    void dbClient.preloadLiveQuery(options);
-  }
-}
-
 function CostCard({
   filters,
   groupBy,
@@ -97,13 +67,23 @@ function CostCard({
   filters: MetricsFilters;
   groupBy: ExecutionMetricsDimension;
 }) {
-  usePreloadCostMetrics(filters, groupBy);
+  const { data: rows } = useLiveSuspenseQuery(
+    executionSeriesQuery(dailyMetrics(filters), groupBy)
+  );
 
-  const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
+  let executions = 0;
+  let cost = 0;
 
-  if (totals.executions === 0) {
+  for (const row of rows) {
+    executions += row.executions;
+    cost += row.cost;
+  }
+
+  if (executions === 0) {
     return null;
   }
+
+  const groups = rankGroups(groupBy, rows, []);
 
   return (
     <SectionCard
@@ -112,9 +92,18 @@ function CostCard({
     >
       <div className="grid gap-6">
         <StatList>
-          <Stat label="Last 30 days">{costLabel(totals.cost)}</Stat>
+          <Stat label="Last 30 days">{costLabel(cost)}</Stat>
         </StatList>
-        <CostChart filters={filters} groupBy={groupBy} />
+        <MetricsChart
+          rows={rows}
+          totals={rows}
+          groups={groups}
+          measure={(row) => row.cost}
+          dimension={groupBy}
+          interval="day"
+          format={costLabel}
+          allowDecimals
+        />
       </div>
     </SectionCard>
   );
@@ -139,7 +128,7 @@ function MetricsLink({
 }
 
 function MetricsStats({ filters }: { filters: MetricsFilters }) {
-  usePreloadMetrics(effectMetricsQuery({ ...filters, groupBy: ["kind"] }));
+  void preloadMetricsStats(useDbClient(), filters);
 
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 
@@ -164,36 +153,5 @@ function MetricsStats({ filters }: { filters: MetricsFilters }) {
       </Stat>
       <Stat label="Comments">{effectsOf(commentKinds)}</Stat>
     </StatList>
-  );
-}
-
-function CostChart({
-  filters,
-  groupBy,
-}: {
-  filters: MetricsFilters;
-  groupBy: ExecutionMetricsDimension;
-}) {
-  const { data: totals } = useLiveSuspenseQuery(
-    groupTotalsQuery(filters, groupBy)
-  );
-
-  const groups = rankGroups(groupBy, totals, []);
-  const series = executionSeriesQueries(dailyMetrics(filters), groupBy, groups);
-
-  const { data: rows } = useLiveSuspenseQuery(series.rows);
-  const { data: periods } = useLiveSuspenseQuery(series.totals);
-
-  return (
-    <MetricsChart
-      rows={rows}
-      totals={periods}
-      groups={groups}
-      measure={(row) => row.cost}
-      dimension={groupBy}
-      interval="day"
-      format={costLabel}
-      allowDecimals
-    />
   );
 }

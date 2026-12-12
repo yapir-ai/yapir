@@ -23,6 +23,7 @@ import { automationListQuery } from "@web/lib/automations/automation.queries";
 import type { SoftDeleteMetadata } from "@web/lib/db/collection";
 import { toastFailure } from "@web/lib/errors";
 import { MetricsStrip } from "@web/lib/metrics/metrics-summary";
+import { preloadMetricsStats } from "@web/lib/metrics/metrics.queries";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
 import { ProjectIcon } from "@web/lib/projects/project-icon";
@@ -49,15 +50,17 @@ const openPageSize = 10;
 
 export const Route = createFileRoute("/projects/$projectId/")({
   validateSearch: WorkItemsRouteSearch,
-  loader: async ({ context, params }) =>
+  loader: async ({ context, params }) => {
     await Promise.all([
+      context.dbClient.preloadLiveQuery(blockedTaskListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(automationListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(workItemListQuery(params.projectId)),
-      context.dbClient.preloadLiveQuery(blockedTaskListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(
         runningNowQuery(params.projectId, paginationMaxLimit)
       ),
-    ]),
+      preloadMetricsStats(context.dbClient, { projectId: params.projectId }),
+    ]);
+  },
   staticData: {
     description:
       "Home of a project: the cost, the executions, and the change requests and comments of its agents over the last 30 days, the blocked tasks, and the open and done work items. A work item is an issue or a change request, with the change requests that agents opened for it and what people and agents did on them.",

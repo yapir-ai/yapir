@@ -33,7 +33,7 @@ export function TaskList({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map(({ task, automation, agent, execution }) => (
+        {rows.map(({ task, automation, agent }) => (
           <TableRow key={task.id}>
             <TableCell variant="muted">
               <span className="flex items-center gap-2">
@@ -55,11 +55,7 @@ export function TaskList({
             <TableCell variant="numeric">{costLabel(task.cost)}</TableCell>
             <TableCell variant="numeric">
               <RelativeTime
-                date={
-                  execution
-                    ? (execution.startedAt ?? execution.queuedAt)
-                    : task.stateChangedAt
-                }
+                date={task.lastExecutionAt ?? task.stateChangedAt}
               />
             </TableCell>
           </TableRow>

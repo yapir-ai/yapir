@@ -40,16 +40,24 @@ import {
   ProjectLastExecution,
   ProjectRepositoriesSummary,
 } from "@web/lib/projects/project-summary";
-import { projectListQuery } from "@web/lib/projects/project.queries";
+import {
+  projectListQuery,
+  projectSummaryListQuery,
+} from "@web/lib/projects/project.queries";
+import { repositoryListQuery } from "@web/lib/repositories/repository.queries";
 import { FolderGit2 } from "lucide-react";
 
 export const Route = createFileRoute("/projects/")({
   ...listRouteSearch(SoftDeleteListRouteSearch),
   loaderDeps: ({ search: { showDeleted } }) => ({ showDeleted }),
-  loader: async ({ context, deps }) =>
+  loader: async ({ context, deps }) => {
+    void context.dbClient.preloadLiveQuery(projectSummaryListQuery);
+    void context.dbClient.preloadLiveQuery(repositoryListQuery);
+
     await context.dbClient.preloadLiveQuery(
       projectListQuery("", deps.showDeleted)
-    ),
+    );
+  },
   staticData: { description: "Projects the user can access." },
   component: ProjectsPage,
 });

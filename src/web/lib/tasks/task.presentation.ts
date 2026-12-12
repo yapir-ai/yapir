@@ -29,7 +29,6 @@ export interface TaskRow {
   task: Task;
   automation?: Pick<Automation, "id" | "name">;
   agent?: Pick<Agent, "id" | "name">;
-  execution?: Execution;
 }
 
 export type ResourcePresentation = Task["associations"][number]["presentation"];

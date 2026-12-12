@@ -50,7 +50,7 @@ function executionRowsQuery(
             ? automationsCollection(projectId)
             : accessibleAutomationsCollection,
         },
-        ({ task, automation }) => eq(task.automationId, automation.id)
+        ({ execution, automation }) => eq(execution.automationId, automation.id)
       )
       .leftJoin(
         { agent: agentsCollection },

@@ -10,6 +10,16 @@ export const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const localDate = (date: Date) => date.toLocaleDateString("en-CA");
 
+// The theme has 5 chart colors: beyond, the smallest groups stack as Other.
+export const chartColors = 5;
+
+// The API cannot filter the group without a value: it stacks with the remaining groups.
+export function chartGroups(groups: (string | null)[]) {
+  const named = groups.filter((group) => group !== null);
+
+  return groups.length > chartColors ? named.slice(0, chartColors - 1) : named;
+}
+
 export function windowPeriods(interval: MetricsInterval) {
   const day = new Date(Date.now() - retention);
   day.setHours(0, 0, 0, 0);

@@ -1,6 +1,6 @@
+import type { DbClient, LiveQueryOptions } from "@tanstack/react-db";
 import { query } from "@web/lib/db/query";
 
-import { chartGroups } from "./metrics-chart";
 import type {
   EffectMetricsDimension,
   ExecutionMetricsDimension,
@@ -13,6 +13,8 @@ import type {
   EffectMetricsQuery,
   ExecutionMetricsQuery,
 } from "./metrics.collection";
+import { browserTimeZone } from "./metrics.presentation";
+import type { MetricsFilters } from "./metrics.route";
 
 export const executionMetricsQuery = (metrics: ExecutionMetricsQuery) =>
   query((q) => q.from({ row: executionMetricsCollection(metrics) }));
@@ -20,37 +22,57 @@ export const executionMetricsQuery = (metrics: ExecutionMetricsQuery) =>
 export const effectMetricsQuery = (metrics: EffectMetricsQuery) =>
   query((q) => q.from({ row: effectMetricsCollection(metrics) }));
 
-// A chart reads the periods of its largest groups only, and the totals of each period for the remaining ones.
-export function executionSeriesQueries(
+export const executionSeriesQuery = (
   metrics: ExecutionMetricsQuery,
-  dimension: ExecutionMetricsDimension | undefined,
-  groups: (string | null)[]
-) {
-  const shown = chartGroups(groups);
+  dimension: ExecutionMetricsDimension | undefined
+) =>
+  executionMetricsQuery(
+    dimension ? { ...metrics, groupBy: [dimension] } : metrics
+  );
 
-  return {
-    totals: executionMetricsQuery(metrics),
-    rows: executionMetricsQuery(
-      dimension && shown.length > 0
-        ? { ...metrics, groupBy: [dimension], [dimension]: shown }
-        : metrics
-    ),
-  };
+export const effectSeriesQuery = (
+  metrics: EffectMetricsQuery,
+  dimension: EffectMetricsDimension | undefined
+) =>
+  effectMetricsQuery(
+    dimension ? { ...metrics, groupBy: [dimension] } : metrics
+  );
+
+export const dailyMetrics = (
+  filters: MetricsFilters
+): ExecutionMetricsQuery => ({
+  ...filters,
+  interval: "day",
+  timeZone: browserTimeZone,
+});
+
+async function preloadMetrics(
+  dbClient: DbClient,
+  ...queries: LiveQueryOptions[]
+) {
+  await Promise.all(
+    queries.map(async (options) => await dbClient.preloadLiveQuery(options))
+  );
 }
 
-export function effectSeriesQueries(
-  metrics: EffectMetricsQuery,
-  dimension: EffectMetricsDimension | undefined,
-  groups: (string | null)[]
+export async function preloadCostSummary(
+  dbClient: DbClient,
+  filters: MetricsFilters,
+  groupBy: ExecutionMetricsDimension
 ) {
-  const shown = chartGroups(groups);
+  await preloadMetrics(
+    dbClient,
+    executionSeriesQuery(dailyMetrics(filters), groupBy)
+  );
+}
 
-  return {
-    totals: effectMetricsQuery(metrics),
-    rows: effectMetricsQuery(
-      dimension && shown.length > 0
-        ? { ...metrics, groupBy: [dimension], [dimension]: shown }
-        : metrics
-    ),
-  };
+export async function preloadMetricsStats(
+  dbClient: DbClient,
+  filters: MetricsFilters
+) {
+  await preloadMetrics(
+    dbClient,
+    executionMetricsQuery(filters),
+    effectMetricsQuery({ ...filters, groupBy: ["kind"] })
+  );
 }
