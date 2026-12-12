@@ -30,8 +30,12 @@ import {
   AssistantDockToggle,
   useOnAssistantPage,
 } from "@web/lib/assistant/assistant-dock-toggle";
+import {
+  HomeContentHost,
+  useHomeContentLoaded,
+} from "@web/lib/home/home-registry";
 import { cn } from "cn";
-import { Suspense, lazy, useState } from "react";
+import { Activity, Suspense, lazy, useState } from "react";
 import type { ReactElement } from "react";
 
 import { AppBreadcrumbs } from "./app-breadcrumbs";
@@ -98,6 +102,14 @@ export function AppLayout() {
   if (contextual !== prevContextual) {
     setPrevContextual(contextual);
     setOpen(!contextual);
+  }
+
+  const onHome = !!matchRoute({ to: "/" });
+  const homeReady = useHomeContentLoaded();
+  const [homeMounted, setHomeMounted] = useState(onHome && homeReady);
+
+  if (onHome && homeReady && !homeMounted) {
+    setHomeMounted(true);
   }
 
   return (
@@ -174,6 +186,11 @@ export function AppLayout() {
             )}
           >
             <Outlet />
+            {homeMounted && (
+              <Activity mode={onHome ? "visible" : "hidden"}>
+                <HomeContentHost />
+              </Activity>
+            )}
           </div>
         </SidebarInset>
         {dockOpen && !onAssistantPage && (

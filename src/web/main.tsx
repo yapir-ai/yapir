@@ -54,3 +54,40 @@ if (!rootElement.innerHTML) {
     </StrictMode>
   );
 }
+
+const warmRouteIds = [
+  "/",
+  "/projects/",
+  "/projects/$projectId",
+  "/projects/$projectId/",
+  "/projects/$projectId/tasks",
+  "/projects/$projectId/tasks/",
+  "/projects/$projectId/tasks/$taskId",
+  "/metrics",
+] as const;
+
+function warmRouteChunks() {
+  for (const id of warmRouteIds) {
+    const route = router.routesById[id];
+
+    if (route) {
+      void router.loadRouteChunk(route)?.catch(() => null);
+    }
+  }
+}
+
+function scheduleChunkWarmup() {
+  setTimeout(() => {
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(warmRouteChunks, { timeout: 1000 });
+    } else {
+      warmRouteChunks();
+    }
+  }, 500);
+}
+
+if (document.readyState === "complete") {
+  scheduleChunkWarmup();
+} else {
+  window.addEventListener("load", scheduleChunkWarmup, { once: true });
+}

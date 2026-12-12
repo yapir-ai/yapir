@@ -17,6 +17,7 @@ import {
   CircleCheckIcon,
   LoaderCircleIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 
 type Part = UIMessage["parts"][number];
@@ -96,12 +97,23 @@ function ToolTraceLine({
   part: DynamicToolUIPart;
   running: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState(false);
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+
+    if (next) {
+      setOpened(true);
+    }
+  };
+
   const command = ShellInput.safeParse(part.input);
   const call = `${part.toolName} ${command.success ? command.data.command : JSON.stringify(part.input)}`;
 
   if (part.state === "output-error") {
     return (
-      <TraceCollapsible>
+      <TraceCollapsible open={open} onOpenChange={onOpenChange}>
         <TraceCollapsibleTrigger>
           <TraceLine status="error">
             <TraceIcon>
@@ -112,9 +124,11 @@ function ToolTraceLine({
             </TraceTitle>
           </TraceLine>
         </TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>
-          <ToolCode>{part.errorText}</ToolCode>
-        </TraceCollapsibleContent>
+        {opened && (
+          <TraceCollapsibleContent>
+            <ToolCode>{part.errorText}</ToolCode>
+          </TraceCollapsibleContent>
+        )}
       </TraceCollapsible>
     );
   }
@@ -136,10 +150,8 @@ function ToolTraceLine({
     );
   }
 
-  const subagent = SubagentOutput.safeParse(part.output);
-
   return (
-    <TraceCollapsible>
+    <TraceCollapsible open={open} onOpenChange={onOpenChange}>
       <TraceCollapsibleTrigger>
         <TraceLine>
           <TraceIcon>
@@ -150,20 +162,33 @@ function ToolTraceLine({
           </TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
-      <TraceCollapsibleContent>
-        <div className="grid gap-2">
-          <ToolCode>{JSON.stringify(part.input, null, 2)}</ToolCode>
-          {subagent.success ? (
-            <ExecutionTranscript
-              parts={subagent.data.parts}
-              running={running}
-            />
-          ) : (
-            <ToolCode>{outputText(part)}</ToolCode>
-          )}
-        </div>
-      </TraceCollapsibleContent>
+      {opened && (
+        <TraceCollapsibleContent>
+          <ToolTraceDetails part={part} running={running} />
+        </TraceCollapsibleContent>
+      )}
     </TraceCollapsible>
+  );
+}
+
+function ToolTraceDetails({
+  part,
+  running,
+}: {
+  part: Extract<DynamicToolUIPart, { state: "output-available" }>;
+  running: boolean;
+}) {
+  const subagent = SubagentOutput.safeParse(part.output);
+
+  return (
+    <div className="grid gap-2">
+      <ToolCode>{JSON.stringify(part.input, null, 2)}</ToolCode>
+      {subagent.success ? (
+        <ExecutionTranscript parts={subagent.data.parts} running={running} />
+      ) : (
+        <ToolCode>{outputText(part)}</ToolCode>
+      )}
+    </div>
   );
 }
 

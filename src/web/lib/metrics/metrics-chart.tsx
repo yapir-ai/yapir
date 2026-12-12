@@ -4,7 +4,7 @@ import {
   ChartTooltipContent,
 } from "@web/components/ui/chart";
 import type { ChartConfig } from "@web/components/ui/chart";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { DimensionValue, groupOf } from "./metrics-dimension";
@@ -42,6 +42,7 @@ export function MetricsChart<T extends MetricsGroupRow>({
   interval,
   format,
   allowDecimals = false,
+  layout = "narrow",
 }: {
   rows: T[];
   totals: T[];
@@ -51,6 +52,7 @@ export function MetricsChart<T extends MetricsGroupRow>({
   interval: MetricsInterval;
   format: (value: number) => string;
   allowDecimals?: boolean;
+  layout?: "narrow" | "grid";
 }) {
   const shown = dimension ? chartGroups(groups) : [];
   const remainder = remainderLabel(dimension, groups);
@@ -143,14 +145,21 @@ export function MetricsChart<T extends MetricsGroupRow>({
   const yAxisWidth = Math.max(36, maxLabelLength * 7 + 12);
 
   const id = useId().replaceAll(/[^a-zA-Z0-9]/gu, "");
+  const [tooltipMounted, setTooltipMounted] = useState(false);
 
   const entries = Object.entries(config);
 
+  const initialWidth = estimateChartWidth(layout);
+
   return (
-    <div className="grid gap-3">
+    <div
+      className="grid gap-3"
+      onPointerEnter={() => setTooltipMounted(true)}
+      onFocus={() => setTooltipMounted(true)}
+    >
       <ChartContainer
         config={config}
-        initialDimension={{ width: 640, height: 192 }}
+        initialDimension={{ width: initialWidth, height: 192 }}
         className="aspect-auto h-48 w-full"
       >
         <AreaChart accessibilityLayer data={data}>
@@ -184,27 +193,30 @@ export function MetricsChart<T extends MetricsGroupRow>({
             axisLine={false}
             tickMargin={8}
             interval={Math.max(0, Math.floor(data.length / 7))}
-            tickFormatter={(date: string) => dateLabel(date)}
+            tick={renderXAxisTick}
           />
           <YAxis
             tickLine={false}
             axisLine={false}
             width={yAxisWidth}
+            interval={0}
             allowDecimals={allowDecimals}
-            tickFormatter={(value: number) => format(value)}
+            tick={(props) => renderYAxisTick(props, format)}
           />
-          <ChartTooltip
-            content={
-              <ChartTooltipContent
-                labelFormatter={(date) =>
-                  // SAFETY: the x axis plots the string dates of the chart data.
-                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-                  dateLabel(date as string)
-                }
-                valueFormatter={format}
-              />
-            }
-          />
+          {tooltipMounted && (
+            <ChartTooltip
+              content={
+                <ChartTooltipContent
+                  labelFormatter={(date) =>
+                    // SAFETY: the x axis plots the string dates of the chart data.
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+                    dateLabel(date as string)
+                  }
+                  valueFormatter={format}
+                />
+              }
+            />
+          )}
           {entries.map(([series]) => (
             <Area
               key={series}
@@ -250,3 +262,53 @@ const dateFormat = new Intl.DateTimeFormat("en", {
 
 const dateLabel = (date: string) =>
   dateFormat.format(new Date(`${date}T00:00`));
+
+interface AxisTickProps {
+  x?: number | string;
+  y?: number | string;
+  payload?: { value: string | number };
+}
+
+function renderXAxisTick({ x, y, payload }: AxisTickProps) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.71em"
+      textAnchor="middle"
+      className="fill-muted-foreground"
+    >
+      {payload ? dateLabel(String(payload.value)) : ""}
+    </text>
+  );
+}
+
+function renderYAxisTick(
+  { x, y, payload }: AxisTickProps,
+  format: (value: number) => string
+) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.355em"
+      textAnchor="end"
+      className="fill-muted-foreground"
+    >
+      {payload ? format(Number(payload.value)) : ""}
+    </text>
+  );
+}
+
+function estimateChartWidth(layout: "narrow" | "grid") {
+  const insetWidth =
+    document.querySelector('[data-slot="sidebar-inset"]')?.clientWidth ?? 1184;
+
+  const contentWidth = Math.max(320, insetWidth - 32);
+
+  if (layout === "grid") {
+    return Math.round((Math.min(contentWidth, 1152) - 16) / 2 - 32);
+  }
+
+  return Math.round(Math.min(contentWidth, 768) - 32);
+}

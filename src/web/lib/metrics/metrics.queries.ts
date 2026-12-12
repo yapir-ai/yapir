@@ -46,28 +46,31 @@ export const dailyMetrics = (
   timeZone: browserTimeZone,
 });
 
-function preloadMetrics(dbClient: DbClient, ...queries: LiveQueryOptions[]) {
-  for (const options of queries) {
-    void dbClient.preloadLiveQuery(options);
-  }
+async function preloadMetrics(
+  dbClient: DbClient,
+  ...queries: LiveQueryOptions[]
+) {
+  await Promise.all(
+    queries.map(async (options) => await dbClient.preloadLiveQuery(options))
+  );
 }
 
-export function preloadCostSummary(
+export async function preloadCostSummary(
   dbClient: DbClient,
   filters: MetricsFilters,
   groupBy: ExecutionMetricsDimension
 ) {
-  preloadMetrics(
+  await preloadMetrics(
     dbClient,
     executionSeriesQuery(dailyMetrics(filters), groupBy)
   );
 }
 
-export function preloadMetricsStats(
+export async function preloadMetricsStats(
   dbClient: DbClient,
   filters: MetricsFilters
 ) {
-  preloadMetrics(
+  await preloadMetrics(
     dbClient,
     executionMetricsQuery(filters),
     effectMetricsQuery({ ...filters, groupBy: ["kind"] })

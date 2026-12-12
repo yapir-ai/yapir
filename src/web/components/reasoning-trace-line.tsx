@@ -17,6 +17,12 @@ export function ReasoningTraceLine({
   running: boolean;
 }) {
   const [open, setOpen] = useState<boolean>();
+  const isOpen = open ?? running;
+  const [opened, setOpened] = useState(isOpen);
+
+  if (isOpen && !opened) {
+    setOpened(true);
+  }
 
   const line = (
     <TraceLine status={running ? "running" : undefined}>
@@ -36,11 +42,13 @@ export function ReasoningTraceLine({
   }
 
   return (
-    <TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
+    <TraceCollapsible open={isOpen} onOpenChange={setOpen}>
       <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
-      <TraceCollapsibleContent className="whitespace-pre-wrap">
-        {text}
-      </TraceCollapsibleContent>
+      {opened && (
+        <TraceCollapsibleContent className="whitespace-pre-wrap">
+          {text}
+        </TraceCollapsibleContent>
+      )}
     </TraceCollapsible>
   );
 }

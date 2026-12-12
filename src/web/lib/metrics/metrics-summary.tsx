@@ -128,7 +128,7 @@ function MetricsLink({
 }
 
 function MetricsStats({ filters }: { filters: MetricsFilters }) {
-  preloadMetricsStats(useDbClient(), filters);
+  void preloadMetricsStats(useDbClient(), filters);
 
   const totals = useLiveSuspenseQuery(executionMetricsQuery(filters)).data[0]!;
 

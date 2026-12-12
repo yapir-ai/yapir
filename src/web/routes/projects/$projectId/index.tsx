@@ -51,17 +51,15 @@ const openPageSize = 10;
 export const Route = createFileRoute("/projects/$projectId/")({
   validateSearch: WorkItemsRouteSearch,
   loader: async ({ context, params }) => {
-    const primary = Promise.all([
+    await Promise.all([
       context.dbClient.preloadLiveQuery(blockedTaskListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(automationListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(workItemListQuery(params.projectId)),
       context.dbClient.preloadLiveQuery(
         runningNowQuery(params.projectId, paginationMaxLimit)
       ),
+      preloadMetricsStats(context.dbClient, { projectId: params.projectId }),
     ]);
-
-    preloadMetricsStats(context.dbClient, { projectId: params.projectId });
-    await primary;
   },
   staticData: {
     description:

@@ -277,6 +277,7 @@ function MetricsPage() {
             groups={groups}
             format={costLabel}
             allowDecimals
+            layout="grid"
           />
         </SectionCard>
         <SectionCard title="Executions">
@@ -288,6 +289,7 @@ function MetricsPage() {
             interval={interval}
             groups={groups}
             format={countLabel}
+            layout="grid"
           />
         </SectionCard>
         <SectionCard title="Tokens">
@@ -299,6 +301,7 @@ function MetricsPage() {
             interval={interval}
             groups={groups}
             format={countLabel}
+            layout="grid"
           />
         </SectionCard>
         <SectionCard
@@ -313,6 +316,7 @@ function MetricsPage() {
             interval={interval}
             groups={groups}
             format={countLabel}
+            layout="grid"
           />
         </SectionCard>
       </div>

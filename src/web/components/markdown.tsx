@@ -12,12 +12,19 @@ async function loadCodePlugin() {
   return loadedCodePlugin;
 }
 
+const markdownSyntax = /[*_`#[\]<>~|\n\\]|https?:\/\//u;
+
 export function Markdown({
   className,
   children,
   ...props
 }: ComponentProps<typeof Streamdown>) {
-  const hasCodeFence = children?.includes("```") ?? false;
+  const isPlainText =
+    children !== undefined &&
+    !props.isAnimating &&
+    !markdownSyntax.test(children);
+
+  const hasCodeFence = !isPlainText && (children?.includes("```") ?? false);
   const [codePlugin, setCodePlugin] = useState(loadedCodePlugin);
 
   useEffect(() => {
@@ -41,6 +48,19 @@ export function Markdown({
       cancelled = true;
     };
   }, [hasCodeFence, codePlugin]);
+
+  if (isPlainText) {
+    return (
+      <div
+        className={cn(
+          "size-full text-sm [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+          className
+        )}
+      >
+        <p>{children}</p>
+      </div>
+    );
+  }
 
   return (
     <Streamdown
