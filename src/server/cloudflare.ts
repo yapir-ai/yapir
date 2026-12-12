@@ -28,7 +28,7 @@ export function cloudflareWorker(clock: Clock) {
       drizzle({
         connection: {
           connectionString: env.HYPERDRIVE.connectionString,
-          max: 6,
+          max: 14,
         },
         relations,
       })

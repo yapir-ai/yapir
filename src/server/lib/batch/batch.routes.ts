@@ -1,10 +1,56 @@
 import { hono } from "@server/lib/hono/hono.factory";
 import { validator } from "hono-openapi";
+import { z } from "zod";
 
 import { BatchRequest } from "./batch.dto";
 import type { BatchSubResponse } from "./batch.dto";
 
 const encoder = new TextEncoder();
+
+interface SubResult {
+  setCookies: string[];
+  payload: BatchSubResponse;
+}
+
+function extractFollowUpValues(body: string | null, field: string) {
+  if (!body) {
+    return [];
+  }
+
+  const parsed = z
+    .object({
+      items: z.array(z.object({ [field]: z.string().nullable().optional() })),
+    })
+    .safeParse(JSON.parse(body));
+
+  if (!parsed.success) {
+    return [];
+  }
+
+  const values = new Set<string>();
+
+  for (const item of parsed.data.items) {
+    const value = item[field];
+
+    if (value) {
+      values.add(value);
+    }
+  }
+
+  return [...values];
+}
+
+function buildFollowUpPath(basePath: string, param: string, values: string[]) {
+  const url = new URL(basePath, "http://batch.local");
+
+  for (const value of values) {
+    url.searchParams.append(param, value);
+  }
+
+  url.searchParams.set("limit", String(values.length));
+
+  return url.pathname + url.search;
+}
 
 export const batchRoutes = hono().post(
   "/",
@@ -16,7 +62,11 @@ export const batchRoutes = hono().post(
     headers.delete("content-type");
     headers.delete("content-length");
 
-    async function runSubRequest(path: string, index: number) {
+    async function runSubRequest(
+      path: string,
+      index: number,
+      resolvedPath?: string
+    ): Promise<SubResult> {
       const startedAt = performance.now();
       const url = new URL(path, c.req.url);
 
@@ -36,38 +86,85 @@ export const batchRoutes = hono().post(
         })
       );
 
+      const payload: BatchSubResponse = {
+        index,
+        status: response.status,
+        headers: [...response.headers].filter(
+          ([name]) => name === "content-type"
+        ),
+        body: body || null,
+      };
+
+      if (resolvedPath) {
+        payload.path = resolvedPath;
+      }
+
       return {
         setCookies:
           url.pathname === "/api/auth/get-session"
             ? response.headers.getSetCookie()
             : [],
-        payload: {
-          index,
-          status: response.status,
-          headers: [...response.headers].filter(
-            ([name]) => name === "content-type"
-          ),
-          body: body || null,
-        } satisfies BatchSubResponse,
+        payload,
       };
     }
 
-    const pending = requests.map(({ path }, index) => ({
-      path,
-      promise: runSubRequest(path, index),
-    }));
+    const promises: Promise<SubResult>[] = [];
+
+    for (const [index, { path, after }] of requests.entries()) {
+      if (after && after.index < index) {
+        const parentPromise = promises[after.index]!;
+        promises.push(
+          parentPromise.then(async (parent) => {
+            if (parent.payload.status !== 200) {
+              return {
+                setCookies: [],
+                payload: {
+                  index,
+                  status: parent.payload.status,
+                  headers: [["content-type", "application/json"]],
+                  body: parent.payload.body,
+                },
+              };
+            }
+
+            const values = extractFollowUpValues(
+              parent.payload.body,
+              after.field
+            );
+
+            if (values.length === 0) {
+              return {
+                setCookies: [],
+                payload: {
+                  index,
+                  status: 200,
+                  headers: [["content-type", "application/json"]],
+                  body: '{"items":[]}',
+                },
+              };
+            }
+
+            const resolvedPath = buildFollowUpPath(path, after.param, values);
+
+            return await runSubRequest(resolvedPath, index, resolvedPath);
+          })
+        );
+      } else {
+        promises.push(runSubRequest(path, index));
+      }
+    }
 
     const responseHeaders = new Headers({
       "Content-Type": "application/x-ndjson",
     });
 
-    const sessionEntry = pending.find(
-      ({ path }) =>
-        new URL(path, c.req.url).pathname === "/api/auth/get-session"
+    const sessionIndex = requests.findIndex(
+      ({ path, after }) =>
+        !after && new URL(path, c.req.url).pathname === "/api/auth/get-session"
     );
 
-    if (sessionEntry) {
-      const { setCookies } = await sessionEntry.promise;
+    if (sessionIndex !== -1) {
+      const { setCookies } = await promises[sessionIndex]!;
 
       for (const cookie of setCookies) {
         responseHeaders.append("set-cookie", cookie);
@@ -77,7 +174,7 @@ export const batchRoutes = hono().post(
     const lines = new ReadableStream<Uint8Array>({
       async start(controller) {
         await Promise.all(
-          pending.map(async ({ promise }) => {
+          promises.map(async (promise) => {
             const { payload } = await promise;
             controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
           })

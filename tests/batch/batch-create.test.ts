@@ -1,5 +1,8 @@
 import { BatchSubResponseSchema } from "@server/lib/batch/batch.dto";
 import type { BatchSubResponse } from "@server/lib/batch/batch.dto";
+import { agentRow } from "@test/kit/factories/agent";
+import { automationRow } from "@test/kit/factories/automation";
+import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
 import { expect, test } from "@test/kit/test";
 
@@ -55,6 +58,69 @@ test("runs multiple read requests in one batch and preserves each sub-response s
     detail: "Project could not be found",
   });
   expect(JSON.parse(items[2]!.body!)).toEqual({ ok: true });
+});
+
+test("chains a follow-up request from a parent response in the same batch", async ({
+  page,
+  insert,
+}) => {
+  const provider = await insert(modelProviderRow);
+  const agent = await insert(agentRow, { modelProviderId: provider.id });
+  const project = await insert(projectRow);
+
+  const automation = await insert(automationRow, {
+    agentId: agent.id,
+    projectId: project.id,
+  });
+
+  const response = await page.request.post("/api/batch", {
+    data: {
+      requests: [
+        { path: "/api/projects?offset=0&limit=100" },
+        {
+          path: "/api/automations?offset=0",
+          after: { index: 0, field: "id", param: "projectId" },
+        },
+        { path: "/api/projects?offset=10&limit=100" },
+        {
+          path: "/api/automations?offset=0",
+          after: { index: 2, field: "id", param: "projectId" },
+        },
+      ],
+    },
+  });
+
+  expect(response.status()).toBe(200);
+
+  const items = parseNdjson(await response.text());
+
+  expect(items.map(({ index, status }) => ({ index, status }))).toEqual([
+    { index: 0, status: 200 },
+    { index: 1, status: 200 },
+    { index: 2, status: 200 },
+    { index: 3, status: 200 },
+  ]);
+  expect(items[1]!.path).toBe(
+    `/api/automations?offset=0&projectId=${project.id}&limit=1`
+  );
+  expect(JSON.parse(items[1]!.body!)).toEqual({
+    items: [
+      {
+        id: automation.id,
+        name: automation.name,
+        enabled: automation.enabled,
+        agentId: automation.agentId,
+        projectId: automation.projectId,
+        ciRepositoryId: automation.ciRepositoryId,
+        instructions: automation.instructions,
+        triggers: automation.triggers,
+        capabilities: automation.capabilities,
+        dispatcher: automation.dispatcher,
+        deletedAt: null,
+      },
+    ],
+  });
+  expect(JSON.parse(items[3]!.body!)).toEqual({ items: [] });
 });
 
 test("enforces authentication per sub-request when called without a session", async ({

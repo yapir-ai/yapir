@@ -107,11 +107,21 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.taskTable.id,
       optional: false,
     }),
+    automation: r.one.automationTable({
+      from: r.effectTable.automationId,
+      to: r.automationTable.id,
+      optional: false,
+    }),
   },
   taskAssociationTable: {
     task: r.one.taskTable({
       from: r.taskAssociationTable.taskId,
       to: r.taskTable.id,
+      optional: false,
+    }),
+    automation: r.one.automationTable({
+      from: r.taskAssociationTable.automationId,
+      to: r.automationTable.id,
       optional: false,
     }),
   },

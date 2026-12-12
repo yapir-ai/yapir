@@ -6,6 +6,11 @@ interface PendingRequest extends PromiseWithResolvers<Response> {
   signal: AbortSignal;
 }
 
+interface FollowUpSpec {
+  path: string;
+  after: { index: number; field: string; param: string };
+}
+
 declare global {
   interface Window {
     __batchBootstrap?: Map<string, Promise<BatchSubResponse>>;
@@ -15,6 +20,12 @@ declare global {
 const sessionPath = "/api/auth/get-session";
 
 const queue: PendingRequest[] = [];
+
+function bootstrapMap() {
+  window.__batchBootstrap ??= new Map();
+
+  return window.__batchBootstrap;
+}
 
 function canonicalPath(path: string) {
   const index = path.indexOf("?");
@@ -88,10 +99,26 @@ export async function batchedFetch(
   };
 
   if (queue.push(pending) === 1) {
-    setTimeout(flush, 0);
+    scheduleFlush();
   }
 
   return await pending.promise;
+}
+
+function scheduleFlush() {
+  let hops = 4;
+
+  function step() {
+    hops -= 1;
+
+    if (hops === 0) {
+      flush();
+    } else {
+      queueMicrotask(step);
+    }
+  }
+
+  queueMicrotask(step);
 }
 
 function flush() {
@@ -110,18 +137,92 @@ async function send(batch: PendingRequest[]) {
   }
 }
 
+function planFollowUps(batch: PendingRequest[]): FollowUpSpec[] {
+  const followUps: FollowUpSpec[] = [];
+
+  for (const [index, { path }] of batch.entries()) {
+    if (
+      batch.length + followUps.length < maxBatchSize &&
+      path.startsWith("/api/tasks?") &&
+      path.includes("state=blocked")
+    ) {
+      followUps.push({
+        path: "/api/executions?sort=id&order=desc&offset=0&latest=true",
+        after: { index, field: "id", param: "taskId" },
+      });
+    }
+  }
+
+  return followUps;
+}
+
+function registerFollowUpPath(
+  spec: FollowUpSpec,
+  parentBody: string,
+  promise: Promise<BatchSubResponse>
+) {
+  // SAFETY: successful list endpoints return an object with an items array of id-bearing records.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+  const { items } = JSON.parse(parentBody) as {
+    items?: { id?: string }[];
+  };
+
+  const values = [
+    ...new Set(
+      (items ?? [])
+        .map((item) => item.id)
+        .filter((value): value is string => Boolean(value))
+    ),
+  ];
+
+  if (values.length === 0) {
+    return false;
+  }
+
+  const url = new URL(spec.path, location.origin);
+
+  for (const value of values) {
+    url.searchParams.append(spec.after.param, value);
+  }
+
+  url.searchParams.set("limit", String(values.length));
+  bootstrapMap().set(canonicalPath(url.pathname + url.search), promise);
+
+  return true;
+}
+
 async function deliver(batch: PendingRequest[]) {
+  const followUps = planFollowUps(batch);
+
+  const followUpEntries = followUps.map((spec) => {
+    const deferred = Promise.withResolvers<BatchSubResponse>();
+    deferred.promise.catch(() => null);
+
+    return { spec, registered: false, ...deferred };
+  });
+
   const response = await fetch("/api/batch", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ requests: batch.map(({ path }) => ({ path })) }),
+    body: JSON.stringify({
+      requests: [...batch.map(({ path }) => ({ path })), ...followUps],
+    }),
   });
 
   if (!response.ok) {
-    throw new Error(`Batch request failed with status ${response.status}`);
+    const error = new Error(
+      `Batch request failed with status ${response.status}`
+    );
+
+    for (const entry of followUpEntries) {
+      entry.reject(error);
+    }
+
+    throw error;
   }
 
   const lines = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  const expected = batch.length + followUpEntries.length;
 
   let rest = "";
   let answered = 0;
@@ -130,8 +231,14 @@ async function deliver(batch: PendingRequest[]) {
     const { done, value } = await lines.read();
 
     if (done) {
-      if (answered < batch.length) {
-        throw new Error("The batch ended before every response");
+      if (answered < expected) {
+        const error = new Error("The batch ended before every response");
+
+        for (const entry of followUpEntries) {
+          entry.reject(error);
+        }
+
+        throw error;
       }
 
       return;
@@ -143,17 +250,41 @@ async function deliver(batch: PendingRequest[]) {
     for (const line of complete) {
       // SAFETY: /api/batch streams JSON lines conforming to BatchSubResponse.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-      const { index, status, headers, body } = JSON.parse(
-        line
-      ) as BatchSubResponse;
-
-      const { signal, resolve, reject } = batch[index]!;
+      const sub = JSON.parse(line) as BatchSubResponse;
       answered += 1;
+
+      if (sub.index >= batch.length) {
+        const entry = followUpEntries[sub.index - batch.length]!;
+
+        if (sub.path && !entry.registered) {
+          entry.registered = true;
+          bootstrapMap().set(canonicalPath(sub.path), entry.promise);
+        }
+
+        entry.resolve(sub);
+        continue;
+      }
+
+      if (sub.status === 200 && sub.body) {
+        for (const entry of followUpEntries) {
+          if (entry.spec.after.index === sub.index && !entry.registered) {
+            entry.registered = registerFollowUpPath(
+              entry.spec,
+              sub.body,
+              entry.promise
+            );
+          }
+        }
+      }
+
+      const { signal, resolve, reject } = batch[sub.index]!;
 
       if (signal.aborted) {
         reject(signal.reason);
       } else {
-        resolve(new Response(body, { status, headers }));
+        resolve(
+          new Response(sub.body, { status: sub.status, headers: sub.headers })
+        );
       }
     }
   }
