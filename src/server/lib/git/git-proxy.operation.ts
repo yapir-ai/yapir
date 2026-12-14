@@ -182,7 +182,6 @@ async function yapirBranchUpdates(body: ReadableStream<Uint8Array>) {
   let filled = 0;
   let length = 4;
   let total = 0;
-  let commands = 0;
   const updates: BranchUpdate[] = [];
 
   try {
@@ -222,7 +221,7 @@ async function yapirBranchUpdates(body: ReadableStream<Uint8Array>) {
           length = Number.parseInt(header, 16);
 
           if (length === 0) {
-            return commands > 0 ? updates : null;
+            return updates;
           }
 
           if (length <= 4 || length > packet.length) {
@@ -241,7 +240,6 @@ async function yapirBranchUpdates(body: ReadableStream<Uint8Array>) {
           return null;
         }
 
-        commands += 1;
         const { sha, branch } = command.groups;
 
         // A deletion pushes no commit.
