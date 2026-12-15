@@ -390,6 +390,7 @@ export async function up({
   capture = [],
   mode = "development",
   oidcDiscoveryUrl = process.env.OIDC_DISCOVERY_URL,
+  jiraApiUrl,
 }: {
   seed?: boolean;
   browser?: boolean;
@@ -397,6 +398,7 @@ export async function up({
   // The Vite mode: "test" serves the Worker of the automated tests.
   mode?: string;
   oidcDiscoveryUrl?: string;
+  jiraApiUrl?: string;
 } = {}) {
   const id = randomBytes(3).toString("hex");
   const seed = seeded ? await readSeed() : undefined;
@@ -423,6 +425,7 @@ export async function up({
     OIDC_CLIENT_SECRET: process.env.OIDC_CLIENT_SECRET,
     ORGANIZATION_ADMIN_EMAILS: admin.email,
     DEV_SIGN_IN_DIR: signInDir(id),
+    ...(jiraApiUrl && { JIRA_API_URL: jiraApiUrl }),
     ...Object.fromEntries(
       capture.map((forge) => [
         forges[forge].variable,

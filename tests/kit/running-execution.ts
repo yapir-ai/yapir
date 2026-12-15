@@ -1,4 +1,8 @@
-import type { AgentSelect, AutomationSelect } from "@server/lib/db/schema";
+import type {
+  AgentSelect,
+  AutomationSelect,
+  ProjectSelect,
+} from "@server/lib/db/schema";
 import { hashSecret } from "@server/lib/executions/execution-secret";
 
 import { agentRow } from "./factories/agent";
@@ -17,7 +21,11 @@ export async function insertRunningExecution(
   {
     capabilities,
     agent: agentOverride,
-  }: Pick<AutomationSelect, "capabilities"> & { agent?: Partial<AgentSelect> }
+    project: projectOverride,
+  }: Pick<AutomationSelect, "capabilities"> & {
+    agent?: Partial<AgentSelect>;
+    project?: Partial<ProjectSelect>;
+  }
 ) {
   const modelProvider = await insert(modelProviderRow);
 
@@ -26,7 +34,7 @@ export async function insertRunningExecution(
     ...agentOverride,
   });
 
-  const project = await insert(projectRow);
+  const project = await insert(projectRow, projectOverride);
 
   const automation = await insert(automationRow, {
     agentId: agent.id,

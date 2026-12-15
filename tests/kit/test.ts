@@ -13,6 +13,8 @@ import { truncate } from "./database";
 import { userRow } from "./factories/user";
 import { github } from "./github";
 import { inserter } from "./insert";
+import { jira } from "./jira";
+import { jiraApi } from "./jira-api";
 import { mcp } from "./mcp";
 import { oidc } from "./oidc";
 
@@ -24,6 +26,8 @@ export const test = base.extend<{
   insert: ReturnType<typeof inserter>;
   clock: ReturnType<typeof serverClock>;
   github: ReturnType<typeof github>;
+  jira: ReturnType<typeof jira>;
+  jiraApi: ReturnType<typeof jiraApi>;
   oidc: ReturnType<typeof oidc>;
   mcp: ReturnType<typeof mcp>;
   outsider: APIRequestContext;
@@ -53,6 +57,14 @@ export const test = base.extend<{
   },
   github: async ({ db, request }, use) => {
     await use(github(db, request));
+  },
+  jira: async ({ request }, use) => {
+    await use(jira(request));
+  },
+  jiraApi: async ({ instance }, use) => {
+    const gateway = jiraApi(instance.env.JIRA_API_URL!);
+    await gateway.reset();
+    await use(gateway);
   },
   oidc: async ({ instance }, use) => {
     const identityProvider = oidc(instance.env.OIDC_DISCOVERY_URL!);
