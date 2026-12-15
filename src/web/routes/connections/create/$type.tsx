@@ -52,7 +52,12 @@ function ConnectionCreatePage() {
 
   return (
     <Page>
-      <ConnectionHeader type={type} connected={false} guide={guide} />
+      <ConnectionHeader
+        type={type}
+        title={connectionLabels[type]}
+        connected={false}
+        guide={guide}
+      />
       {isAdmin && <ConnectionCreateForm key={type} />}
     </Page>
   );

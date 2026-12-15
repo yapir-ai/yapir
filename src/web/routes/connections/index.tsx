@@ -20,7 +20,10 @@ import {
 } from "@web/components/ui/table";
 import { useSessionUser } from "@web/lib/auth/session";
 import { ConnectionStatus } from "@web/lib/connections/connection-status";
-import { connectionLabels } from "@web/lib/connections/connection.presentation";
+import {
+  connectionLabel,
+  connectionLabels,
+} from "@web/lib/connections/connection.presentation";
 import { connectionListQuery } from "@web/lib/connections/connection.queries";
 import {
   listRouteSearch,
@@ -42,7 +45,7 @@ export const Route = createFileRoute("/connections/")({
     ]),
   staticData: {
     description:
-      "The organization's GitHub, GitLab and Jira Connections, its MCP servers and its webhooks.",
+      "The organization's GitHub and GitLab Connections, its Connections to Jira sites, its MCP servers and its webhooks.",
   },
   component: ConnectionsPage,
 });
@@ -60,7 +63,22 @@ function ConnectionsPage() {
       <ListToolbar>
         <ShowDeletedFilter value={showDeleted} />
       </ListToolbar>
-      <PageSection title="Services">
+      <PageSection
+        title="Services"
+        description="One GitHub, one GitLab, and one Jira connection per site."
+        action={
+          isAdmin && (
+            <Link
+              to="/connections/create/$type"
+              params={{ type: "jira" }}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <Plus aria-hidden="true" />
+              Add Jira site
+            </Link>
+          )
+        }
+      >
         <ServiceList />
       </PageSection>
       <PageSection
@@ -113,35 +131,37 @@ function ServiceList() {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {ConnectionTypeSchema.options.map((type) => {
-          const connection = data.find((item) => item.type === type);
+        {ConnectionTypeSchema.options.flatMap((type) => {
+          const connections = data.filter((item) => item.type === type);
 
-          return (
-            <TableRow key={type}>
-              <TableCell grow>
-                <span className="flex items-center gap-2">
-                  <ProviderIcon provider={type} />
-                  {connection ? (
-                    <TableRowLink
-                      to="/connections/$connectionId"
-                      params={{ connectionId: connection.id }}
-                    >
-                      {connectionLabels[type]}
-                    </TableRowLink>
-                  ) : (
-                    <TableRowLink
-                      to="/connections/create/$type"
-                      params={{ type }}
-                    >
-                      {connectionLabels[type]}
-                    </TableRowLink>
-                  )}
-                </span>
-              </TableCell>
-              <TableCell>
-                <ConnectionStatus connected={!!connection} />
-              </TableCell>
-            </TableRow>
+          return (connections.length > 0 ? connections : [undefined]).map(
+            (connection) => (
+              <TableRow key={connection?.id ?? type}>
+                <TableCell grow>
+                  <span className="flex items-center gap-2">
+                    <ProviderIcon provider={type} />
+                    {connection ? (
+                      <TableRowLink
+                        to="/connections/$connectionId"
+                        params={{ connectionId: connection.id }}
+                      >
+                        {connectionLabel(connection)}
+                      </TableRowLink>
+                    ) : (
+                      <TableRowLink
+                        to="/connections/create/$type"
+                        params={{ type }}
+                      >
+                        {connectionLabels[type]}
+                      </TableRowLink>
+                    )}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <ConnectionStatus connected={!!connection} />
+                </TableCell>
+              </TableRow>
+            )
           );
         })}
       </TableBody>

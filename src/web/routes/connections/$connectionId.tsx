@@ -32,7 +32,7 @@ import {
 } from "@web/lib/connections/connection.collection";
 import {
   connectionFormFields,
-  connectionLabels,
+  connectionLabel,
   settingsDescription,
 } from "@web/lib/connections/connection.presentation";
 import { connectionInfoQuery } from "@web/lib/connections/connection.queries";
@@ -77,7 +77,7 @@ function ConnectionBreadcrumb(): ReactNode {
 
   return (
     <BreadcrumbLabel>
-      {data ? connectionLabels[data.type] : "Connection"}
+      {data ? connectionLabel(data) : "Connection"}
     </BreadcrumbLabel>
   );
 }
@@ -98,7 +98,12 @@ function ConnectionPage() {
 
   return (
     <Page>
-      <ConnectionHeader type={connection.type} connected guide={guide} />
+      <ConnectionHeader
+        type={connection.type}
+        title={connectionLabel(connection)}
+        connected
+        guide={guide}
+      />
       <ConnectionEditor
         key={connection.id}
         connection={connection}
@@ -109,12 +114,13 @@ function ConnectionPage() {
 }
 
 function ConnectionEditor({
-  connection: { id, type, ...values },
+  connection,
   isAdmin,
 }: {
   connection: ConnectionResponseDto;
   isAdmin: boolean;
 }) {
+  const { id, type, ...values } = connection;
   const { dbClient } = Route.useRouteContext();
   const { settings } = connectionDefinitions[type];
   const settingFields = connectionFormFields(type, "settings");
@@ -209,7 +215,7 @@ function ConnectionEditor({
           <DangerZoneItem
             title="Delete connection"
             description="Yapir erases its settings and secrets permanently."
-            action={<ConnectionDeleteButton id={id} type={type} />}
+            action={<ConnectionDeleteButton connection={connection} />}
           />
         </DangerZone>
       )}
@@ -218,13 +224,14 @@ function ConnectionEditor({
 }
 
 function ConnectionDeleteButton({
-  id,
-  type,
-}: Pick<ConnectionResponseDto, "id" | "type">) {
+  connection,
+}: {
+  connection: ConnectionResponseDto;
+}) {
   const { dbClient } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const [, startDelete] = useTransition();
-  const label = connectionLabels[type];
+  const label = connectionLabel(connection);
 
   return (
     <AlertDialog>
@@ -237,6 +244,8 @@ function ConnectionDeleteButton({
           <AlertDialogDescription>
             Yapir loses its access to {label}. To connect it again, enter the
             settings and secrets again.
+            {connection.type === "jira" &&
+              " The projects that link this site lose the link."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -246,7 +255,9 @@ function ConnectionDeleteButton({
             onClick={() => {
               startDelete(async () => {
                 void toastFailure(
-                  dbClient.collection(connectionsCollection).delete(id)
+                  dbClient
+                    .collection(connectionsCollection)
+                    .delete(connection.id)
                 );
                 await navigate({ to: "/connections" });
               });

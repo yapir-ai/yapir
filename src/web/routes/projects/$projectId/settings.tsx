@@ -11,6 +11,8 @@ import {
 import { FormSection } from "@web/components/ui/form-section";
 import { Page, PageHeader } from "@web/components/ui/page";
 import { useSessionUser } from "@web/lib/auth/session";
+import { connectionLabel } from "@web/lib/connections/connection.presentation";
+import { jiraConnectionListQuery } from "@web/lib/connections/connection.queries";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { projectRepositoryListQuery } from "@web/lib/project-repositories/project-repository.queries";
 import { projectsCollection } from "@web/lib/projects/project.collection";
@@ -20,13 +22,14 @@ import { repositoryOpenLink } from "@web/lib/repositories/repository-open-link";
 const ProjectForm = ProjectUpdateRequest.required({
   name: true,
   instructions: true,
+  jiraConnectionId: true,
 });
 
 export const Route = createFileRoute("/projects/$projectId/settings")({
   staticData: {
     breadcrumb: "Settings",
     description:
-      "Edit a project's name, its CI repository, and its instructions, which the agents of its automations receive. Project Admins edit them. Organization Admins delete and restore the project.",
+      "Edit a project's name, its CI repository, its Jira site, and its instructions, which the agents of its automations receive. Project Admins edit them. Organization Admins delete and restore the project.",
   },
   component: ProjectSettingsPage,
 });
@@ -39,6 +42,10 @@ function ProjectSettingsPage() {
 
   const { data: repositories } = useLiveSuspenseQuery(
     projectRepositoryListQuery(projectId)
+  );
+
+  const { data: jiraConnections } = useLiveSuspenseQuery(
+    jiraConnectionListQuery
   );
 
   if (!project) {
@@ -60,6 +67,7 @@ function ProjectSettingsPage() {
     defaultValues: {
       name: project.name,
       ...(project.ciRepositoryId && { ciRepositoryId: project.ciRepositoryId }),
+      jiraConnectionId: project.jiraConnectionId,
       instructions: project.instructions,
     },
     onSubmit: async ({ value, formApi }) => {
@@ -100,6 +108,23 @@ function ProjectSettingsPage() {
                         value: id,
                         label: path,
                       }))}
+                    />
+                  )}
+                </form.AppField>
+              )}
+              {jiraConnections.length > 0 && (
+                <form.AppField name="jiraConnectionId">
+                  {(field) => (
+                    <field.SelectField
+                      label="Jira site"
+                      description="The agents of the project reach the issues of this site only. Its automations receive the events of this site only."
+                      options={[
+                        { value: null, label: "None" },
+                        ...jiraConnections.map((connection) => ({
+                          value: connection.id,
+                          label: connectionLabel(connection),
+                        })),
+                      ]}
                     />
                   )}
                 </form.AppField>
