@@ -3,10 +3,14 @@ import { z } from "zod";
 // The Jira Cloud site, with the service account Yapir acts as.
 export const jiraConnection = {
   settings: z.object({
-    url: z.url().meta({
-      title: "URL",
-      description: "The site URL, such as https://your-site.atlassian.net.",
-    }),
+    url: z
+      .url({ protocol: /^https$/u })
+      .transform((url) => new URL(url).origin)
+      .meta({
+        title: "URL",
+        description:
+          "The site URL, such as https://your-site.atlassian.net. One connection per site.",
+      }),
     cloudId: z.string().trim().min(1).meta({
       title: "Cloud ID",
       description: "Find it at https://<site>.atlassian.net/_edge/tenant_info.",

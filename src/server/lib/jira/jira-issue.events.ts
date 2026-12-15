@@ -1,4 +1,3 @@
-import type { Db } from "@server/lib/db";
 import type { EffectService } from "@server/lib/effects/effect.service";
 import type {
   ResourceReference,
@@ -6,7 +5,6 @@ import type {
 } from "@server/lib/events/event-definition";
 import type { EventFilterService } from "@server/lib/events/event-filter.service";
 import { providerEvents } from "@server/lib/events/provider-events";
-import { triggeredAutomations } from "@server/lib/events/triggered-automations";
 import { z } from "zod";
 
 import {
@@ -17,13 +15,16 @@ import {
   jiraIssueResource,
   jiraIssueSchema,
   jiraProvider,
+  issueSite,
   jiraUserSchema,
 } from "./jira-event";
 import type { JiraSite } from "./jira-event";
 
+const self = z.url();
+
 const issueEventSchema = z.object({
   webhookEvent: z.string(),
-  issue: jiraIssueDetailsSchema,
+  issue: jiraIssueDetailsSchema.extend({ self }),
   user: jiraUserSchema,
   changelog: z
     .object({ id: z.string(), items: z.array(jiraChangelogItemSchema) })
@@ -34,31 +35,30 @@ const issueEventSchema = z.object({
 
 const commentEventSchema = z.object({
   webhookEvent: z.string(),
-  issue: jiraIssueSchema,
+  issue: jiraIssueSchema.extend({ self }),
   comment: jiraCommentSchema,
 });
 
 export function jiraIssueEvents({
-  db,
-  site,
   effectService,
   eventFilterService,
+  findCandidates,
 }: {
-  db: Db;
-  site: JiraSite;
   effectService: EffectService;
   eventFilterService: EventFilterService;
+  findCandidates: TriggerEventDefinition["findCandidates"];
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: jiraProvider,
     capabilities: ["jira.issues.read"],
     actions: [],
-    findCandidates: triggeredAutomations(db),
+    findCandidates,
     filter: eventFilterService,
   };
 
   async function prepare(
     id: string,
+    site: JiraSite,
     issue: z.infer<typeof jiraIssueSchema>,
     // The change or comment a Yapir agent's action created, if the event reports one.
     authored?: ResourceReference
@@ -78,6 +78,7 @@ export function jiraIssueEvents({
   }
 
   function authoredChange(
+    site: JiraSite,
     changelog?: { id: string },
     comment?: { id: string }
   ) {
@@ -96,11 +97,19 @@ export function jiraIssueEvents({
       type: `jira.${webhookEvent}`,
       resource: jiraIssueResource,
       schema: issueEventSchema,
-      prepare: async (id, { issue, changelog, comment }) =>
-        await prepare(id, issue, authoredChange(changelog, comment)),
+      prepare: async (id, { issue, changelog, comment }) => {
+        const site = issueSite(issue);
+
+        return await prepare(
+          id,
+          site,
+          issue,
+          authoredChange(site, changelog, comment)
+        );
+      },
       present: ({ issue, user }, author) => ({
         actor: jiraActor(user, author),
-        resource: site.issuePresentation(issue),
+        resource: issueSite(issue).issuePresentation(issue),
       }),
     });
 
@@ -112,14 +121,26 @@ export function jiraIssueEvents({
       type: "jira.comment_created",
       resource: { id: "comment", label: "Comments" },
       schema: commentEventSchema,
-      prepare: async (id, { issue, comment }) =>
-        await prepare(id, issue, site.reference("comment", comment.id)),
-      present: ({ issue, comment }, author) => ({
-        actor: jiraActor(comment.author, author),
-        resource: site.issuePresentation(issue),
-        excerpt: comment.body,
-        url: site.commentUrl(issue.key, comment.id),
-      }),
+      prepare: async (id, { issue, comment }) => {
+        const site = issueSite(issue);
+
+        return await prepare(
+          id,
+          site,
+          issue,
+          site.reference("comment", comment.id)
+        );
+      },
+      present: ({ issue, comment }, author) => {
+        const site = issueSite(issue);
+
+        return {
+          actor: jiraActor(comment.author, author),
+          resource: site.issuePresentation(issue),
+          excerpt: comment.body,
+          url: site.commentUrl(issue.key, comment.id),
+        };
+      },
     }),
   ];
 }

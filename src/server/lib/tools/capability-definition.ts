@@ -30,7 +30,7 @@ const issueScopeDescriptions: ScopeDescriptions = {
   scoped:
     "Its scope: reads reach the issues and change requests associated with this automation's tasks, writes those associated with this task; a list keeps only the associated ones, so a GitHub or Jira page can hold fewer items than requested.",
   unscoped:
-    "Its scope: every issue and change request of the project's repositories, or every issue of the Jira site.",
+    "Its scope: every issue and change request of the project's repositories, or every issue of the project's Jira site.",
 };
 
 export const repositoryInput = z

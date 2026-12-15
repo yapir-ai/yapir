@@ -1,5 +1,8 @@
 import { connectionDefinitions } from "@server/lib/connections/connection.dto";
-import type { ConnectionType } from "@server/lib/connections/connection.dto";
+import type {
+  ConnectionResponseDto,
+  ConnectionType,
+} from "@server/lib/connections/connection.dto";
 import type { z } from "zod";
 
 export const connectionLabels: Record<ConnectionType, string> = {
@@ -7,6 +10,11 @@ export const connectionLabels: Record<ConnectionType, string> = {
   gitlab: "GitLab",
   jira: "Jira",
 };
+
+export const connectionLabel = (connection: ConnectionResponseDto) =>
+  connection.type === "jira"
+    ? new URL(connection.url).host
+    : connectionLabels[connection.type];
 
 // A private key spans several lines, which a password input would strip.
 const secretInput = (name: string) =>
@@ -35,3 +43,5 @@ export function connectionFormFields(
     }
   );
 }
+
+export const settingsDescription = "From the steps above.";

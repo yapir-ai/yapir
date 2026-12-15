@@ -6,9 +6,13 @@ import { z } from "zod";
 
 export const ConnectionTypeSchema = z
   .enum(["github", "gitlab", "jira"])
-  .describe("The connected service, which identifies its connection");
+  .describe(
+    "The connected service: at most one GitHub and one GitLab connection, and one Jira connection per site"
+  );
 
 export type ConnectionType = z.infer<typeof ConnectionTypeSchema>;
+
+export type SingleConnectionType = Exclude<ConnectionType, "jira">;
 
 // Each type's fields: its secrets are write-only and encrypted at rest, its generated secrets are Yapir's own.
 export const connectionDefinitions = {
@@ -45,19 +49,25 @@ export const ConnectionSchema = z.discriminatedUnion("type", [
   connectionFields.jira.extend({ type: z.literal("jira") }),
 ]);
 
-export type Connection = z.infer<typeof ConnectionSchema>;
+export type ConnectionFields = z.infer<typeof ConnectionSchema>;
+
+export type Connection = ConnectionFields & { id: string };
 
 export type ConnectionOf<T extends ConnectionType> = Extract<
   Connection,
   { type: T }
 >;
 
-export const findConnection = <T extends ConnectionType>(
-  connections: Connection[],
+export const findConnection = <
+  C extends { type: ConnectionType },
+  T extends SingleConnectionType,
+>(
+  connections: C[],
   type: T
 ) =>
   connections.find(
-    (connection): connection is ConnectionOf<T> => connection.type === type
+    (connection): connection is Extract<C, { type: T }> =>
+      connection.type === type
   );
 
 export type ConnectionSettings = z.infer<
@@ -78,13 +88,36 @@ export function toConnectionRow(connection: z.input<typeof ConnectionSchema>) {
   };
 }
 
-export const toConnection = ({ type, settings, secrets }: ConnectionSelect) =>
+export const toConnectionFields = ({
+  type,
+  settings,
+  secrets,
+}: ConnectionSelect) =>
   ConnectionSchema.parse({ type, ...settings, ...JSON.parse(secrets) });
+
+export const toConnection = (row: ConnectionSelect): Connection => ({
+  id: row.id,
+  ...toConnectionFields(row),
+});
+
+export const ConnectionResponse = z.discriminatedUnion("type", [
+  githubConnection.settings.extend({
+    id: z.string(),
+    type: z.literal("github"),
+  }),
+  gitlabConnection.settings.extend({
+    id: z.string(),
+    type: z.literal("gitlab"),
+  }),
+  jiraConnection.settings.extend({ id: z.string(), type: z.literal("jira") }),
+]);
 
 // The secrets are write-only.
 export const toResponseDto = ({
+  id,
   type,
   settings,
-}: Omit<ConnectionSelect, "secrets">) => ({ type, ...settings });
+}: Omit<ConnectionSelect, "secrets">) =>
+  ConnectionResponse.parse({ id, type, ...settings });
 
 export type ConnectionResponseDto = ReturnType<typeof toResponseDto>;

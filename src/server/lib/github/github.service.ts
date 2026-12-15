@@ -2,7 +2,7 @@ import { createPrivateKey } from "node:crypto";
 
 import { createAppAuth } from "@octokit/auth-app";
 import { Octokit } from "@octokit/rest";
-import type { ConnectionOf } from "@server/lib/connections/connection.dto";
+import type { ConnectionFields } from "@server/lib/connections/connection.dto";
 import type { ApiEnv } from "@server/lib/env";
 
 export function githubRepository(path: string) {
@@ -12,7 +12,7 @@ export function githubRepository(path: string) {
 }
 
 export function githubService(
-  connection: ConnectionOf<"github">,
+  connection: Extract<ConnectionFields, { type: "github" }>,
   { GITHUB_API_URL: baseUrl }: Pick<ApiEnv, "GITHUB_API_URL">
 ) {
   async function installationToken() {

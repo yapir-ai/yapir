@@ -32,7 +32,7 @@ import {
 import type {
   Connection,
   ConnectionOf,
-  ConnectionType,
+  SingleConnectionType,
 } from "@server/lib/connections/connection.dto";
 import type { Content } from "@server/lib/content/content";
 import { conversationInfoOperation } from "@server/lib/conversations/conversation-info.operation";
@@ -76,6 +76,8 @@ import { githubHost } from "@server/lib/github/github.host";
 import { gitlabSyncOperation } from "@server/lib/gitlab/gitlab-sync.operation";
 import { gitlabWebhookSync } from "@server/lib/gitlab/gitlab-webhook-sync";
 import { gitlabHost } from "@server/lib/gitlab/gitlab.host";
+import { jiraSites } from "@server/lib/jira/jira-sites";
+import type { JiraSites } from "@server/lib/jira/jira-sites";
 import { jiraWebhookDispatch } from "@server/lib/jira/jira-webhook-dispatch";
 import { jiraIntegration } from "@server/lib/jira/jira.integration";
 import type { JiraIntegration } from "@server/lib/jira/jira.integration";
@@ -166,7 +168,7 @@ export interface Deps {
 }
 
 // Undefined when the Connection of the type does not exist.
-const connected = <T extends ConnectionType, Services, Service>(
+const connected = <T extends SingleConnectionType, Services, Service>(
   type: T,
   create: (connection: ConnectionOf<T>, services: Services) => Service
 ) =>
@@ -227,7 +229,32 @@ function createServices(
         return new Map(gitHosts.map((gitHost) => [gitHost.provider, gitHost]));
       }
     ),
-    jira: connected("jira", jiraIntegration),
+    jiraSites: asFunction(
+      async ({
+        connections,
+        env,
+      }: {
+        connections: Promise<Connection[]>;
+        env: ApiEnv;
+      }) =>
+        jiraSites(
+          (await connections).filter(
+            (connection) => connection.type === "jira"
+          ),
+          env
+        )
+    ),
+    jira: asFunction(
+      async (
+        services: Parameters<typeof jiraIntegration>[1] & {
+          jiraSites: Promise<JiraSites>;
+        }
+      ) => {
+        const sites = await services.jiraSites;
+
+        return sites.size > 0 ? jiraIntegration(sites, services) : undefined;
+      }
+    ),
     dispatchers: asFunction(
       async ({
         env,
@@ -453,7 +480,7 @@ function createServices(
     gitlabWebhookSync: connected("gitlab", gitlabWebhookSync),
     gitlabSyncOperation: asFunction(gitlabSyncOperation),
     cronDispatch: asFunction(cronDispatch),
-    jiraWebhookDispatch: connected("jira", jiraWebhookDispatch),
+    jiraWebhookDispatch: asFunction(jiraWebhookDispatch),
   });
 }
 

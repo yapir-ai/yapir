@@ -28,7 +28,7 @@ import { Route as AgentsCreateRouteImport } from './routes/agents/create'
 import { Route as AssistantIndexRouteImport } from './routes/assistant/index'
 import { Route as AssistantConversationIdRouteImport } from './routes/assistant/$conversationId'
 import { Route as ConnectionsIndexRouteImport } from './routes/connections/index'
-import { Route as ConnectionsTypeRouteImport } from './routes/connections/$type'
+import { Route as ConnectionsConnectionIdRouteImport } from './routes/connections/$connectionId'
 import { Route as GuidesSplatRouteImport } from './routes/guides/$'
 import { Route as ModelProvidersIndexRouteImport } from './routes/model-providers/index'
 import { Route as ModelProvidersModelProviderIdRouteImport } from './routes/model-providers/$modelProviderId'
@@ -39,6 +39,7 @@ import { Route as ProjectsCreateRouteImport } from './routes/projects/create'
 import { Route as SkillsIndexRouteImport } from './routes/skills/index'
 import { Route as SkillsSkillIdRouteImport } from './routes/skills/$skillId'
 import { Route as SkillsCreateRouteImport } from './routes/skills/create'
+import { Route as ConnectionsCreateTypeRouteImport } from './routes/connections/create/$type'
 import { Route as ConnectionsMcpMcpServerIdRouteImport } from './routes/connections/mcp/$mcpServerId'
 import { Route as ConnectionsMcpCreateRouteImport } from './routes/connections/mcp/create'
 import { Route as ConnectionsWebhooksWebhookIdRouteImport } from './routes/connections/webhooks/$webhookId'
@@ -150,9 +151,9 @@ const ConnectionsIndexRoute = ConnectionsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ConnectionsRouteRoute,
 } as any)
-const ConnectionsTypeRoute = ConnectionsTypeRouteImport.update({
-  id: '/$type',
-  path: '/$type',
+const ConnectionsConnectionIdRoute = ConnectionsConnectionIdRouteImport.update({
+  id: '/$connectionId',
+  path: '/$connectionId',
   getParentRoute: () => ConnectionsRouteRoute,
 } as any)
 const GuidesSplatRoute = GuidesSplatRouteImport.update({
@@ -205,6 +206,11 @@ const SkillsCreateRoute = SkillsCreateRouteImport.update({
   id: '/create',
   path: '/create',
   getParentRoute: () => SkillsRouteRoute,
+} as any)
+const ConnectionsCreateTypeRoute = ConnectionsCreateTypeRouteImport.update({
+  id: '/create/$type',
+  path: '/create/$type',
+  getParentRoute: () => ConnectionsRouteRoute,
 } as any)
 const ConnectionsMcpMcpServerIdRoute =
   ConnectionsMcpMcpServerIdRouteImport.update({
@@ -313,7 +319,7 @@ export interface FileRoutesByFullPath {
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/agents/create': typeof AgentsCreateRoute
   '/assistant/$conversationId': typeof AssistantConversationIdRoute
-  '/connections/$type': typeof ConnectionsTypeRoute
+  '/connections/$connectionId': typeof ConnectionsConnectionIdRoute
   '/guides/$': typeof GuidesSplatRoute
   '/model-providers/$modelProviderId': typeof ModelProvidersModelProviderIdRoute
   '/model-providers/create': typeof ModelProvidersCreateRoute
@@ -328,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/skills/': typeof SkillsIndexRoute
   '/projects/$projectId/automations': typeof ProjectsProjectIdAutomationsRouteRouteWithChildren
   '/projects/$projectId/tasks': typeof ProjectsProjectIdTasksRouteRouteWithChildren
+  '/connections/create/$type': typeof ConnectionsCreateTypeRoute
   '/connections/mcp/$mcpServerId': typeof ConnectionsMcpMcpServerIdRoute
   '/connections/mcp/create': typeof ConnectionsMcpCreateRoute
   '/connections/webhooks/$webhookId': typeof ConnectionsWebhooksWebhookIdRoute
@@ -353,7 +360,7 @@ export interface FileRoutesByTo {
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/agents/create': typeof AgentsCreateRoute
   '/assistant/$conversationId': typeof AssistantConversationIdRoute
-  '/connections/$type': typeof ConnectionsTypeRoute
+  '/connections/$connectionId': typeof ConnectionsConnectionIdRoute
   '/guides/$': typeof GuidesSplatRoute
   '/model-providers/$modelProviderId': typeof ModelProvidersModelProviderIdRoute
   '/model-providers/create': typeof ModelProvidersCreateRoute
@@ -366,6 +373,7 @@ export interface FileRoutesByTo {
   '/model-providers': typeof ModelProvidersIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/skills': typeof SkillsIndexRoute
+  '/connections/create/$type': typeof ConnectionsCreateTypeRoute
   '/connections/mcp/$mcpServerId': typeof ConnectionsMcpMcpServerIdRoute
   '/connections/mcp/create': typeof ConnectionsMcpCreateRoute
   '/connections/webhooks/$webhookId': typeof ConnectionsWebhooksWebhookIdRoute
@@ -399,7 +407,7 @@ export interface FileRoutesById {
   '/agents/$agentId': typeof AgentsAgentIdRoute
   '/agents/create': typeof AgentsCreateRoute
   '/assistant/$conversationId': typeof AssistantConversationIdRoute
-  '/connections/$type': typeof ConnectionsTypeRoute
+  '/connections/$connectionId': typeof ConnectionsConnectionIdRoute
   '/guides/$': typeof GuidesSplatRoute
   '/model-providers/$modelProviderId': typeof ModelProvidersModelProviderIdRoute
   '/model-providers/create': typeof ModelProvidersCreateRoute
@@ -414,6 +422,7 @@ export interface FileRoutesById {
   '/skills/': typeof SkillsIndexRoute
   '/projects/$projectId/automations': typeof ProjectsProjectIdAutomationsRouteRouteWithChildren
   '/projects/$projectId/tasks': typeof ProjectsProjectIdTasksRouteRouteWithChildren
+  '/connections/create/$type': typeof ConnectionsCreateTypeRoute
   '/connections/mcp/$mcpServerId': typeof ConnectionsMcpMcpServerIdRoute
   '/connections/mcp/create': typeof ConnectionsMcpCreateRoute
   '/connections/webhooks/$webhookId': typeof ConnectionsWebhooksWebhookIdRoute
@@ -448,7 +457,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/create'
     | '/assistant/$conversationId'
-    | '/connections/$type'
+    | '/connections/$connectionId'
     | '/guides/$'
     | '/model-providers/$modelProviderId'
     | '/model-providers/create'
@@ -463,6 +472,7 @@ export interface FileRouteTypes {
     | '/skills/'
     | '/projects/$projectId/automations'
     | '/projects/$projectId/tasks'
+    | '/connections/create/$type'
     | '/connections/mcp/$mcpServerId'
     | '/connections/mcp/create'
     | '/connections/webhooks/$webhookId'
@@ -488,7 +498,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/create'
     | '/assistant/$conversationId'
-    | '/connections/$type'
+    | '/connections/$connectionId'
     | '/guides/$'
     | '/model-providers/$modelProviderId'
     | '/model-providers/create'
@@ -501,6 +511,7 @@ export interface FileRouteTypes {
     | '/model-providers'
     | '/projects'
     | '/skills'
+    | '/connections/create/$type'
     | '/connections/mcp/$mcpServerId'
     | '/connections/mcp/create'
     | '/connections/webhooks/$webhookId'
@@ -533,7 +544,7 @@ export interface FileRouteTypes {
     | '/agents/$agentId'
     | '/agents/create'
     | '/assistant/$conversationId'
-    | '/connections/$type'
+    | '/connections/$connectionId'
     | '/guides/$'
     | '/model-providers/$modelProviderId'
     | '/model-providers/create'
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/skills/'
     | '/projects/$projectId/automations'
     | '/projects/$projectId/tasks'
+    | '/connections/create/$type'
     | '/connections/mcp/$mcpServerId'
     | '/connections/mcp/create'
     | '/connections/webhooks/$webhookId'
@@ -715,11 +727,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnectionsIndexRouteImport
       parentRoute: typeof ConnectionsRouteRoute
     }
-    '/connections/$type': {
-      id: '/connections/$type'
-      path: '/$type'
-      fullPath: '/connections/$type'
-      preLoaderRoute: typeof ConnectionsTypeRouteImport
+    '/connections/$connectionId': {
+      id: '/connections/$connectionId'
+      path: '/$connectionId'
+      fullPath: '/connections/$connectionId'
+      preLoaderRoute: typeof ConnectionsConnectionIdRouteImport
       parentRoute: typeof ConnectionsRouteRoute
     }
     '/guides/$': {
@@ -791,6 +803,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/skills/create'
       preLoaderRoute: typeof SkillsCreateRouteImport
       parentRoute: typeof SkillsRouteRoute
+    }
+    '/connections/create/$type': {
+      id: '/connections/create/$type'
+      path: '/create/$type'
+      fullPath: '/connections/create/$type'
+      preLoaderRoute: typeof ConnectionsCreateTypeRouteImport
+      parentRoute: typeof ConnectionsRouteRoute
     }
     '/connections/mcp/$mcpServerId': {
       id: '/connections/mcp/$mcpServerId'
@@ -931,8 +950,9 @@ const AssistantRouteRouteWithChildren = AssistantRouteRoute._addFileChildren(
 )
 
 interface ConnectionsRouteRouteChildren {
-  ConnectionsTypeRoute: typeof ConnectionsTypeRoute
+  ConnectionsConnectionIdRoute: typeof ConnectionsConnectionIdRoute
   ConnectionsIndexRoute: typeof ConnectionsIndexRoute
+  ConnectionsCreateTypeRoute: typeof ConnectionsCreateTypeRoute
   ConnectionsMcpMcpServerIdRoute: typeof ConnectionsMcpMcpServerIdRoute
   ConnectionsMcpCreateRoute: typeof ConnectionsMcpCreateRoute
   ConnectionsWebhooksWebhookIdRoute: typeof ConnectionsWebhooksWebhookIdRoute
@@ -940,8 +960,9 @@ interface ConnectionsRouteRouteChildren {
 }
 
 const ConnectionsRouteRouteChildren: ConnectionsRouteRouteChildren = {
-  ConnectionsTypeRoute: ConnectionsTypeRoute,
+  ConnectionsConnectionIdRoute: ConnectionsConnectionIdRoute,
   ConnectionsIndexRoute: ConnectionsIndexRoute,
+  ConnectionsCreateTypeRoute: ConnectionsCreateTypeRoute,
   ConnectionsMcpMcpServerIdRoute: ConnectionsMcpMcpServerIdRoute,
   ConnectionsMcpCreateRoute: ConnectionsMcpCreateRoute,
   ConnectionsWebhooksWebhookIdRoute: ConnectionsWebhooksWebhookIdRoute,

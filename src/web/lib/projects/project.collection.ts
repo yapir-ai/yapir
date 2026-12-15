@@ -59,7 +59,12 @@ export const projectsCollection = collection(
             remove: async () => await parseResponse(api.$delete({ param })),
             restore: async () =>
               await parseResponse(api.restore.$post({ param })),
-            update: async ({ name, instructions, ciRepositoryId }) =>
+            update: async ({
+              name,
+              instructions,
+              ciRepositoryId,
+              jiraConnectionId,
+            }) =>
               await parseResponse(
                 api.$patch({
                   param,
@@ -67,6 +72,7 @@ export const projectsCollection = collection(
                     name,
                     instructions,
                     ciRepositoryId: ciRepositoryId ?? undefined,
+                    jiraConnectionId,
                   },
                 })
               ),

@@ -31,6 +31,8 @@ The fixtures of `tests/kit/test.ts` start only when a test names them:
 - `outsider`: an API context signed in as an Organization User who is a member of no Project.
 - `clock`: fixes the time of the server at the start of the test. Read `clock.now`, move the time with `clock.set` and `clock.skip`, and run the cron at that time with `clock.tick`. A test without it sees the system time.
 - `github`: `github.send(name, payload, deliveryId)` delivers a webhook, signed with the secret of the GitHub Connection of the Given.
+- `jira`: `jira.send(connection, payload, deliveryId)` delivers a webhook, signed with the secret of the given Jira Connection row, and returns the response. The site of a delivery is its `issue.self`.
+- `jiraApi`: the Atlassian API gateway of the instance. It answers each request with the same issue, `jiraApiIssue` of `tests/kit/jira-api.ts`. `jiraApi.requests()` lists the path and the `authorization` header of each request since the start of the test.
 - `oidc`: the identity provider of the instance. `oidc.requests()` lists the paths that it received since the start of the test, and `oidc.origin` is its URL.
 
 ## Factories

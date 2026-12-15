@@ -13,8 +13,7 @@ import {
   jiraIssueDetailsSchema,
   jiraUserSchema,
 } from "./jira-event";
-import type { JiraSite } from "./jira-event";
-import type { JiraService } from "./jira.service";
+import type { JiraSites } from "./jira-sites";
 
 const issueSchema = jiraIssueDetailsSchema.extend({
   fields: jiraIssueDetailsSchema.shape.fields.extend({
@@ -44,24 +43,22 @@ const issueIdOrKey = z
 const fields = Object.keys(issueSchema.shape.fields.shape).join(",");
 
 export function jiraTools({
-  site,
-  jiraService,
+  sites,
   taskService,
   effectService,
 }: {
-  site: JiraSite;
-  jiraService: JiraService;
+  sites: JiraSites;
   taskService: TaskService;
   effectService: EffectService;
 }) {
-  const { request } = jiraService;
-
   async function requireIssue(
-    { task, unscoped }: ToolCallContext,
+    { task, project, unscoped }: ToolCallContext,
     key: string,
     scope: AssociationScope
   ) {
-    const issue = await request(
+    const { site, service } = sites.requireProject(project);
+
+    const issue = await service.request(
       `/issue/${encodeURIComponent(key)}?fields=${fields}`,
       issueSchema
     );
@@ -74,7 +71,7 @@ export function jiraTools({
       );
     }
 
-    return issue;
+    return { issue, site, service };
   }
 
   const issueGet = tool({
@@ -83,7 +80,7 @@ export function jiraTools({
       "Get an issue, as Jira's GET /rest/api/2/issue/{issueIdOrKey}.",
     inputSchema: z.object({ issueIdOrKey }),
     execute: async ({ issueIdOrKey: key }, context) =>
-      await requireIssue(context, key, "automation"),
+      (await requireIssue(context, key, "automation")).issue,
   });
 
   const searchJql = tool({
@@ -95,7 +92,12 @@ export function jiraTools({
       maxResults: z.number().int().min(1).max(100).optional(),
       nextPageToken: z.string().optional(),
     }),
-    async execute({ jql, maxResults, nextPageToken }, { task, unscoped }) {
+    async execute(
+      { jql, maxResults, nextPageToken },
+      { task, project, unscoped }
+    ) {
+      const { site, service } = sites.requireProject(project);
+
       const query = new URLSearchParams({
         jql,
         fields,
@@ -103,7 +105,7 @@ export function jiraTools({
         ...(nextPageToken && { nextPageToken }),
       });
 
-      const page = await request(
+      const page = await service.request(
         `/search/jql?${query.toString()}`,
         z.object({
           issues: z.array(issueSchema),
@@ -138,7 +140,7 @@ export function jiraTools({
       orderBy: z.enum(["created", "-created"]).optional(),
     }),
     async execute({ issueIdOrKey: key, ...page }, context) {
-      const issue = await requireIssue(context, key, "automation");
+      const { issue, service } = await requireIssue(context, key, "automation");
 
       const query = new URLSearchParams(
         Object.fromEntries(
@@ -146,7 +148,7 @@ export function jiraTools({
         )
       );
 
-      return await request(
+      return await service.request(
         `/issue/${issue.id}/comment?${query.toString()}`,
         z.object({
           startAt: z.number(),
@@ -163,9 +165,9 @@ export function jiraTools({
       "Comment on an issue, in Jira wiki markup, as Jira's POST /rest/api/2/issue/{issueIdOrKey}/comment.",
     inputSchema: z.object({ issueIdOrKey, body: z.string().min(1) }),
     async execute({ issueIdOrKey: key, body }, context) {
-      const issue = await requireIssue(context, key, "task");
+      const { issue, site, service } = await requireIssue(context, key, "task");
 
-      const comment = await request(
+      const comment = await service.request(
         `/issue/${issue.id}/comment`,
         jiraCommentSchema,
         {
@@ -196,16 +198,17 @@ export function jiraTools({
       accountId: z.string().min(1).optional(),
     }),
     async execute({ issueIdOrKey: key, accountId }, context) {
-      const issue = await requireIssue(context, key, "task");
-      const yapir = await jiraService.myself();
+      const { issue, site, service } = await requireIssue(context, key, "task");
+
+      const yapir = await service.myself();
       const assignee = accountId ?? yapir.accountId;
-      await request(`/issue/${issue.id}/assignee`, z.null(), {
+      await service.request(`/issue/${issue.id}/assignee`, z.null(), {
         method: "PUT",
         body: { accountId: assignee },
       });
 
       // The assignment returns nothing: its changelog entry identifies the effect.
-      const changelog = await jiraService.list(
+      const changelog = await service.list(
         `/issue/${issue.id}/changelog`,
         changelogPageSchema
       );

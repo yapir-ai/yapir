@@ -1,4 +1,3 @@
-import type { ConnectionOf } from "@server/lib/connections/connection.dto";
 import { unauthorized } from "@server/lib/errors/error.factory";
 import type { EventProcessOperation } from "@server/lib/events/event-process.operation";
 import { parseWebhookBody } from "@server/lib/webhooks/webhook-body";
@@ -8,16 +7,25 @@ import {
 } from "@server/lib/webhooks/webhook-signature";
 import { z } from "zod";
 
-const payloadSchema = z.object({ webhookEvent: z.string() });
+import { issueSite } from "./jira-event";
+import type { JiraSites } from "./jira-sites";
+
+const payloadSchema = z.looseObject({
+  webhookEvent: z.string(),
+  issue: z.looseObject({ self: z.url() }),
+});
 
 // Jira signs the raw body with the webhook's secret: "sha256=<hex HMAC>".
 const isSigned = (secret: string, body: string, signature: string) =>
   isExpectedSecret(signature, `sha256=${hmacSha256Hex(secret, body)}`);
 
-export function jiraWebhookDispatch(
-  connection: ConnectionOf<"jira">,
-  { eventProcessOperation }: { eventProcessOperation: EventProcessOperation }
-) {
+export function jiraWebhookDispatch({
+  jiraSites,
+  eventProcessOperation,
+}: {
+  jiraSites: Promise<JiraSites>;
+  eventProcessOperation: EventProcessOperation;
+}) {
   async function execute({
     id,
     signature,
@@ -27,12 +35,18 @@ export function jiraWebhookDispatch(
     signature: string;
     body: string;
   }) {
-    if (!isSigned(connection.webhookSecret, body, signature)) {
+    const payload = parseWebhookBody(payloadSchema, body);
+
+    const access = (await jiraSites).findHost(issueSite(payload.issue).host);
+
+    if (
+      !access ||
+      !isSigned(access.connection.webhookSecret, body, signature)
+    ) {
       throw unauthorized("WEBHOOK_SIGNATURE_INVALID");
     }
 
-    const payload = parseWebhookBody(z.json(), body);
-    const type = `jira.${payloadSchema.parse(payload).webhookEvent.replace("jira:", "")}`;
+    const type = `jira.${payload.webhookEvent.replace("jira:", "")}`;
     await eventProcessOperation.execute({ id, type, payload });
   }
 

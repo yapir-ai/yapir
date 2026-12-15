@@ -7,6 +7,7 @@ export function projectRow(override?: Partial<ProjectSelect>): ProjectSelect {
     name: "Playground",
     instructions: "",
     ciRepositoryId: null,
+    jiraConnectionId: null,
     deletedAt: null,
     ...override,
   };

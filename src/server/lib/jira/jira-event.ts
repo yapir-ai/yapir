@@ -79,6 +79,9 @@ export function jiraSite(url: string) {
 
 export type JiraSite = ReturnType<typeof jiraSite>;
 
+export const issueSite = (issue: { self: string }) =>
+  jiraSite(new URL(issue.self).origin);
+
 export function jiraActor(
   user: z.infer<typeof jiraUserSchema>,
   author: YapirAuthor | null

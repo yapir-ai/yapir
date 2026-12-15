@@ -1,15 +1,19 @@
 import type { CurrentUser } from "@server/lib/auth/current-user";
 import type { Db } from "@server/lib/db";
 import { connectionTable } from "@server/lib/db/schema";
-import { badRequest, notFound } from "@server/lib/errors/error.factory";
-import { eq } from "drizzle-orm";
+import {
+  badRequest,
+  conflict,
+  notFound,
+} from "@server/lib/errors/error.factory";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { ConnectionInfoParamsDto } from "./connection-info.dto";
 import type { ConnectionUpdateRequestDto } from "./connection-update.dto";
 import {
   ConnectionSchema,
-  toConnection,
+  toConnectionFields,
   toConnectionRow,
   toResponseDto,
 } from "./connection.dto";
@@ -22,13 +26,13 @@ export function connectionUpdateOperation({
   currentUser: CurrentUser;
 }) {
   async function execute(
-    { type }: ConnectionInfoParamsDto,
+    { connectionId }: ConnectionInfoParamsDto,
     requestDto: ConnectionUpdateRequestDto
   ) {
     await currentUser.requireAdmin();
 
     const current = await db.query.connectionTable.findFirst({
-      where: { type },
+      where: { id: connectionId },
     });
 
     if (!current) {
@@ -37,22 +41,44 @@ export function connectionUpdateOperation({
 
     // The resulting Connection must be valid for its type, not only the changed fields.
     const result = ConnectionSchema.safeParse({
-      ...toConnection(current),
+      ...toConnectionFields(current),
       ...requestDto,
-      type,
     });
 
     if (!result.success) {
       throw badRequest("CONNECTION_INVALID", z.prettifyError(result.error));
     }
 
+    if (
+      result.data.type === "jira" &&
+      (await isSiteOfAnotherConnection(result.data.url, connectionId))
+    ) {
+      throw conflict("CONNECTION_EXISTS");
+    }
+
     const [connection] = await db
       .update(connectionTable)
       .set(toConnectionRow(result.data))
-      .where(eq(connectionTable.type, type))
+      .where(eq(connectionTable.id, connectionId))
       .returning();
 
     return toResponseDto(connection!);
+  }
+
+  async function isSiteOfAnotherConnection(url: string, connectionId: string) {
+    const [other] = await db
+      .select({ id: connectionTable.id })
+      .from(connectionTable)
+      .where(
+        and(
+          eq(connectionTable.type, "jira"),
+          ne(connectionTable.id, connectionId),
+          sql`${connectionTable.settings}->>'url' = ${url}`
+        )
+      )
+      .limit(1);
+
+    return other !== undefined;
   }
 
   return { execute };

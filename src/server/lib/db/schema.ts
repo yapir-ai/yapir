@@ -232,13 +232,25 @@ export const connectionTypeEnum = pgEnum(
   ConnectionTypeSchema.enum
 );
 
-// The organization's access to an external service: at most one per type.
-export const connectionTable = pgTable("connection", {
-  type: connectionTypeEnum().primaryKey(),
-  settings: jsonb().$type<ConnectionSettings>().notNull(),
-  // Its secrets as JSON, encrypted as a whole.
-  secrets: encryptedText().notNull(),
-});
+// The organization's access to an external service: at most one GitHub, one GitLab, and one per Jira site.
+export const connectionTable = pgTable(
+  "connection",
+  {
+    id: uuid().primaryKey().$defaultFn(uuidv7),
+    type: connectionTypeEnum().notNull(),
+    settings: jsonb().$type<ConnectionSettings>().notNull(),
+    // Its secrets as JSON, encrypted as a whole.
+    secrets: encryptedText().notNull(),
+  },
+  (table) => [
+    uniqueIndex("connection_type_index")
+      .on(table.type)
+      .where(sql`${table.type} <> 'jira'`),
+    uniqueIndex("connection_jira_site_index")
+      .on(sql`(${table.settings}->>'url')`)
+      .where(sql`${table.type} = 'jira'`),
+  ]
+);
 
 export type ConnectionSelect = typeof connectionTable.$inferSelect;
 
@@ -373,6 +385,10 @@ export const projectTable = pgTable("project", {
   instructions: text().notNull().default(""),
   // A repository of the project, the default CI repository of its automations.
   ciRepositoryId: uuid("ci_repository_id").references(() => repositoryTable.id),
+  jiraConnectionId: uuid("jira_connection_id").references(
+    () => connectionTable.id,
+    { onDelete: "set null" }
+  ),
 });
 
 export type ProjectSelect = typeof projectTable.$inferSelect;
