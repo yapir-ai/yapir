@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import type { Db } from "@server/lib/db";
 import { automationTable } from "@server/lib/db/schema";
 import { hasAnyChange } from "@server/lib/dto/change-checker";
@@ -36,14 +38,16 @@ export function automationUpdateOperation({
       return toResponseDto(current);
     }
 
-    // The resulting automation must be valid, not only the changed fields. Granted capabilities can leave the registry, such as the tools of a deleted MCP server: only new ones must exist.
+    // The resulting automation must be valid, not only the changed fields. Granted capabilities can leave the registry, such as the tools of a deleted MCP server: only new or changed grants must be valid.
     await automationValidator.validate({
       ...current,
       ...request,
       capabilities:
         request.capabilities?.filter(
-          ({ name }) =>
-            !current.capabilities.some((granted) => granted.name === name)
+          (grant) =>
+            !current.capabilities.some((granted) =>
+              isDeepStrictEqual(granted, grant)
+            )
         ) ?? [],
     });
 

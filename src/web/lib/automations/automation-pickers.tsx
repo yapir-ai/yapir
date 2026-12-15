@@ -39,6 +39,7 @@ import type { ReactNode } from "react";
 import { useId, useState } from "react";
 
 import type { AutomationCapability } from "./automation-catalog.queries";
+import { FixedArgumentFields } from "./automation-fixed-arguments";
 
 export function TriggerPicker({
   eventType,
@@ -183,63 +184,84 @@ export function CapabilityPicker({
           const optionId = `${id}-${capability.name}`;
 
           return (
-            <div key={capability.name} className="flex items-center gap-2">
-              <Checkbox
-                {...controlProps}
-                id={optionId}
-                checked={requiredCapability || grant !== undefined}
-                disabled={requiredCapability}
-                onCheckedChange={(checked) =>
-                  field.handleChange(
-                    checked
-                      ? [...grants, { name: capability.name, unscoped: false }]
-                      : others(capability.name)
-                  )
-                }
-              />
-              <Label htmlFor={optionId}>
-                {capability.label}
-                {requiredCapability && " · required"}
-              </Label>
-              <Tooltip>
-                <TooltipTrigger
-                  type="button"
-                  aria-label={`About ${capability.label}`}
-                >
-                  <Info size={13} />
-                </TooltipTrigger>
-                <TooltipContent>{capability.description}</TooltipContent>
-              </Tooltip>
-              {capability.scopable &&
-                (requiredCapability || grant !== undefined) && (
-                  <span className="ml-auto flex items-center gap-2">
-                    <Label htmlFor={`${optionId}-unscoped`}>Unscoped</Label>
-                    <Tooltip>
-                      <TooltipTrigger type="button" aria-label="About Unscoped">
-                        <Info size={13} />
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        Scoped: the resources of the automation and its Tasks.
-                        Unscoped: every resource.
-                      </TooltipContent>
-                    </Tooltip>
-                    <Switch
-                      id={`${optionId}-unscoped`}
-                      size="sm"
-                      checked={grant?.unscoped ?? false}
-                      onCheckedChange={(unscoped) =>
-                        field.handleChange(
-                          requiredCapability && !unscoped
-                            ? others(capability.name)
-                            : [
-                                ...others(capability.name),
-                                { name: capability.name, unscoped },
-                              ]
-                        )
-                      }
-                    />
-                  </span>
-                )}
+            <div key={capability.name} className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  {...controlProps}
+                  id={optionId}
+                  checked={requiredCapability || grant !== undefined}
+                  disabled={requiredCapability}
+                  onCheckedChange={(checked) =>
+                    field.handleChange(
+                      checked
+                        ? [
+                            ...grants,
+                            { name: capability.name, unscoped: false },
+                          ]
+                        : others(capability.name)
+                    )
+                  }
+                />
+                <Label htmlFor={optionId}>
+                  {capability.label}
+                  {requiredCapability && " · required"}
+                </Label>
+                <Tooltip>
+                  <TooltipTrigger
+                    type="button"
+                    aria-label={`About ${capability.label}`}
+                  >
+                    <Info size={13} />
+                  </TooltipTrigger>
+                  <TooltipContent>{capability.description}</TooltipContent>
+                </Tooltip>
+                {capability.scopable &&
+                  (requiredCapability || grant !== undefined) && (
+                    <span className="ml-auto flex items-center gap-2">
+                      <Label htmlFor={`${optionId}-unscoped`}>Unscoped</Label>
+                      <Tooltip>
+                        <TooltipTrigger
+                          type="button"
+                          aria-label="About Unscoped"
+                        >
+                          <Info size={13} />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          Scoped: the resources of the automation and its Tasks.
+                          Unscoped: every resource.
+                        </TooltipContent>
+                      </Tooltip>
+                      <Switch
+                        id={`${optionId}-unscoped`}
+                        size="sm"
+                        checked={grant?.unscoped ?? false}
+                        onCheckedChange={(unscoped) =>
+                          field.handleChange(
+                            requiredCapability && !unscoped
+                              ? others(capability.name)
+                              : [
+                                  ...others(capability.name),
+                                  { name: capability.name, unscoped },
+                                ]
+                          )
+                        }
+                      />
+                    </span>
+                  )}
+              </div>
+              {grant && capability.parameters?.length ? (
+                <FixedArgumentFields
+                  label={capability.label}
+                  parameters={capability.parameters}
+                  fixedArguments={grant.fixedArguments ?? {}}
+                  onChange={(fixedArguments) =>
+                    field.handleChange([
+                      ...others(capability.name),
+                      { ...grant, fixedArguments },
+                    ])
+                  }
+                />
+              ) : null}
             </div>
           );
         }}

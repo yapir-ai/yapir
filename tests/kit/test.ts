@@ -17,6 +17,7 @@ import { jira } from "./jira";
 import { jiraApi } from "./jira-api";
 import { mcp } from "./mcp";
 import { oidc } from "./oidc";
+import { startRemoteMcpServer } from "./remote-mcp-server";
 
 export type TestDb = Db & { $client: Pool };
 
@@ -30,6 +31,7 @@ export const test = base.extend<{
   jiraApi: ReturnType<typeof jiraApi>;
   oidc: ReturnType<typeof oidc>;
   mcp: ReturnType<typeof mcp>;
+  remoteMcpServer: Awaited<ReturnType<typeof startRemoteMcpServer>>;
   outsider: APIRequestContext;
 }>({
   // oxlint-disable-next-line eslint/no-empty-pattern Playwright reads a fixture's dependencies from its destructuring pattern.
@@ -73,6 +75,12 @@ export const test = base.extend<{
   },
   mcp: async ({ baseURL }, use) => {
     await use(mcp(baseURL!));
+  },
+  // oxlint-disable-next-line eslint/no-empty-pattern Playwright reads a fixture's dependencies from its destructuring pattern.
+  remoteMcpServer: async ({}, use) => {
+    const server = await startRemoteMcpServer();
+    await use(server);
+    await server.close();
   },
   outsider: async ({ browser, db, insert, instance }, use) => {
     const user = await insert(userRow, {

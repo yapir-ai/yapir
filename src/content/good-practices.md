@@ -39,6 +39,8 @@ The agent can ignore an instruction. It cannot use a capability that the automat
 
 Prefer the scoped capabilities. A scoped read reaches only the work of the automation: the issues and change requests of its tasks, or its tasks and its configuration. The agent thus finds its own work without a search. Give an unscoped capability only when the task needs items outside this scope.
 
+Fix the arguments that the agent must not choose. A tool of an MCP server can have a parameter that sets its target, such as the channel of a chat tool. Fix this argument in the automation. The agent then does not see the parameter, and Yapir sends your value with each call. Fix the arguments of each tool separately.
+
 ## Deliver a change request or an issue
 
 A report has no owner and no state, and nobody reads the files that stay in the execution environment. Deliver each finding as one of these items:

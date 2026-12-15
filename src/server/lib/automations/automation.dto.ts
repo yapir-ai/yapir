@@ -20,6 +20,14 @@ export const triggersSchema = z
   .array(triggerSchema)
   .describe("Rules selecting the events that activate the agent");
 
+const fixedArgumentsSchema = z
+  .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+  .describe(
+    "For a tool of an MCP server: the values of its parameters. Yapir sends them with each call: the agent neither sees nor sets them"
+  );
+
+export type FixedArguments = z.infer<typeof fixedArgumentsSchema>;
+
 const capabilityGrantSchema = z.object({
   name: z.string().trim().min(1).describe("From the capability list"),
   unscoped: z
@@ -27,6 +35,7 @@ const capabilityGrantSchema = z.object({
     .describe(
       "For a scopable capability: whether its tools reach every resource of the project, of its repositories or of its Jira site, rather than only the resources of the Automation and its Tasks"
     ),
+  fixedArguments: fixedArgumentsSchema.optional(),
 });
 
 export type CapabilityGrant = z.infer<typeof capabilityGrantSchema>;

@@ -15,6 +15,7 @@ export function capabilityListOperation({
         resource,
         label,
         gitHost,
+        parameters,
       }) => ({
         name,
         description,
@@ -23,6 +24,7 @@ export function capabilityListOperation({
         resource,
         label,
         gitHost,
+        parameters,
       })
     );
   }
