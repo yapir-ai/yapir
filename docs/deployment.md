@@ -138,6 +138,11 @@ The image of `Dockerfile` runs the instance as a Bun process, `src/server/bun.ts
    - `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`: the bucket, as the [S3 client of Bun](https://bun.com/docs/runtime/s3) reads them.
    - The variables and secrets of the Worker, except `MIGRATION_TOKEN`: see `apiEnvSchema` in `src/server/lib/env.ts`.
 4. Expose port `3000`, or set another port with `PORT`.
+5. Set the stop timeout of the container longer than the longest model call of your agents, with `stop_grace_period` in Docker Compose or `terminationGracePeriodSeconds` in Kubernetes. The default of Docker is 10 seconds. When the timeout ends, the runtime kills the process and cuts the requests in progress.
+
+While it stops, the process refuses new requests. To deploy without downtime, run at least two containers and replace them one at a time.
+
+A container has no fixed IP, so MCP servers with `fixedIp` are unavailable.
 
 ## Release
 
