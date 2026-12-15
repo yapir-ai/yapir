@@ -1,0 +1,1 @@
+ALTER TYPE "resource_activity_type" ADD VALUE 'pushed' BEFORE 'approved';

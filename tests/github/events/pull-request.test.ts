@@ -252,6 +252,26 @@ test("a new commit on a pull request starts its task again", async ({
       }),
     },
   ]);
+
+  const [resource] = await db.query.resourceTable.findMany();
+  const [activity] = await db.query.resourceActivityTable.findMany();
+
+  expect(activity).toEqual({
+    id: activity!.id,
+    resourceId: resource!.id,
+    eventId: "github:github.com:delivery-2",
+    type: "pushed",
+    actor: {
+      name: sent.sender.login,
+      avatarUrl: `https://github.com/${sent.sender.login}.png`,
+      url: `https://github.com/${sent.sender.login}`,
+    },
+    authoredIntegration: "github",
+    authoredHost: "github.com",
+    authoredKind: "commit",
+    authoredExternalId: sent.after,
+    at: clock.now,
+  });
 });
 
 test("a redelivered event starts nothing more", async ({

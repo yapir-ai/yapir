@@ -21,6 +21,7 @@ const markerVariants = cva(
         default: "bg-primary size-2.5",
         outline: "border-muted-foreground bg-background size-2.5 border-2",
         nested: "bg-muted-foreground size-1.5",
+        custom: "bg-background py-0.5",
       },
     },
     defaultVariants: { variant: "default" },
@@ -35,16 +36,23 @@ export function TimelineItem({
   id,
   variant,
   highlighted,
+  marker,
   time,
   children,
 }: VariantProps<typeof itemVariants> & {
   id?: string;
+  marker?: ReactNode;
   time?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <li id={id} className={itemVariants({ variant, highlighted })}>
-      <span aria-hidden="true" className={markerVariants({ variant })} />
+      <span
+        aria-hidden="true"
+        className={markerVariants({ variant: marker ? "custom" : variant })}
+      >
+        {marker}
+      </span>
       <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">{children}</div>
       <span className="leading-5">{time}</span>
     </li>

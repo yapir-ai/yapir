@@ -1,12 +1,20 @@
 import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
+import type { Status } from "@web/components/ui/status";
 import {
+  CircleAlert,
   CircleCheck,
   CircleDot,
+  CirclePlus,
+  CircleX,
+  GitCommitHorizontal,
   GitMerge,
   GitPullRequestArrow,
   GitPullRequestClosed,
+  MessageSquare,
+  RotateCcw,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import type { WorkItem, WorkResource } from "./work-item.collection";
 
@@ -20,11 +28,40 @@ const day = 86_400_000;
 const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? "" : "s"}`;
 
+type Tone = NonNullable<ComponentProps<typeof Status>["tone"]>;
+
 export const resourceStates = {
-  open: "Open",
-  merged: "Merged",
-  closed: "Closed",
-} as const satisfies Record<WorkResource["state"], string>;
+  open: { label: "Open", tone: "success" },
+  merged: { label: "Merged", tone: "info" },
+  closed: { label: "Closed", tone: "muted" },
+} as const satisfies Record<
+  WorkResource["state"],
+  { label: string; tone: Tone }
+>;
+
+export const activityFacts = {
+  opened: { icon: CirclePlus, tone: "muted", verb: () => "opened" },
+  pushed: { icon: GitCommitHorizontal, tone: "muted", verb: () => "pushed to" },
+  commented: {
+    icon: MessageSquare,
+    tone: "muted",
+    verb: (count: number) => `left ${plural(count, "comment")} on`,
+  },
+  approved: { icon: CircleCheck, tone: "success", verb: () => "approved" },
+  changes_requested: {
+    icon: CircleAlert,
+    tone: "warning",
+    verb: () => "requested changes on",
+  },
+  merged: { icon: GitMerge, tone: "info", verb: () => "merged" },
+  closed: { icon: CircleX, tone: "muted", verb: () => "closed" },
+  reopened: { icon: RotateCcw, tone: "muted", verb: () => "reopened" },
+} as const satisfies Record<
+  ResourceActivityType,
+  { icon: LucideIcon; tone: Tone; verb: (count: number) => string }
+>;
+
+const foldedTypes = new Set<ResourceActivityType>(["commented", "pushed"]);
 
 export const resourceIcons = {
   issue: { open: CircleDot, merged: CircleCheck, closed: CircleCheck },
@@ -61,8 +98,8 @@ export function workItemFacts({ root, changeRequests }: WorkItem) {
     const last = facts.at(-1);
 
     if (
-      last?.type === "commented" &&
-      activity.type === "commented" &&
+      last?.type === activity.type &&
+      foldedTypes.has(activity.type) &&
       last.resource === activity.resource &&
       last.actor?.name === activity.actor?.name
     ) {
@@ -78,33 +115,10 @@ export function workItemFacts({ root, changeRequests }: WorkItem) {
 
 export const isRecent = (at: string, now: number) => Date.parse(at) > now - day;
 
-const summaries = {
-  opened: "Opened",
-  approved: "Approved",
-  changes_requested: "Changes requested",
-  merged: "Merged",
-  closed: "Closed",
-  reopened: "Reopened",
-} as const satisfies Record<Exclude<ResourceActivityType, "commented">, string>;
-
-export function factSummary({ type, actor, count }: WorkFact) {
-  if (type === "commented") {
-    const comments = plural(count, "comment");
-
-    return actor ? `${actor.name} left ${comments}` : comments;
-  }
-
-  return actor ? `${summaries[type]} by ${actor.name}` : summaries[type];
+export function factPredicate({ type, count, resource }: WorkFact) {
+  return `${activityFacts[type].verb(count)} ${resource.label}`;
 }
 
-export function factVerb({ type, count }: WorkFact) {
-  return {
-    opened: "opened",
-    approved: "approved",
-    changes_requested: "requested changes on",
-    commented: `left ${plural(count, "comment")} on`,
-    merged: "merged",
-    closed: "closed",
-    reopened: "reopened",
-  }[type];
+export function factSentence(fact: WorkFact) {
+  return `${fact.actor?.name ?? "Someone"} ${factPredicate(fact)}`;
 }

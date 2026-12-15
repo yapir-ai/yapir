@@ -1,6 +1,5 @@
 import { attemptState } from "@server/lib/executions/execution.dto";
 import { taskMessageEventType } from "@server/lib/tasks/task-message.event";
-import { useLiveSuspenseQuery } from "@tanstack/react-db";
 import { useLocation } from "@tanstack/react-router";
 import { Markdown } from "@web/components/markdown";
 import { Bubble, BubbleContent } from "@web/components/ui/bubble";
@@ -30,9 +29,9 @@ import {
   TraceTitle,
 } from "@web/components/ui/trace";
 import { useNow } from "@web/hooks/use-now";
-import { AgentIcon } from "@web/lib/agents/agent-icon";
 import { effectKey } from "@web/lib/effects/effect.collection";
 import type { Effect } from "@web/lib/effects/effect.collection";
+import { EventActor, UserActor } from "@web/lib/events/event-actor";
 import type { TaskEvent } from "@web/lib/events/event.collection";
 import type { ExecutionMessage } from "@web/lib/executions/execution-message.collection";
 import { ExecutionState } from "@web/lib/executions/execution-state";
@@ -41,12 +40,9 @@ import {
   transcriptParts,
 } from "@web/lib/executions/execution-transcript";
 import type { Execution } from "@web/lib/executions/execution.collection";
-import { UserAvatar } from "@web/lib/users/user-avatar";
-import { userInfoQuery } from "@web/lib/users/user.queries";
 import type { UIMessage } from "ai";
 import { Clock } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 
 import { effectKinds } from "./effect-kind";
 import {
@@ -56,8 +52,6 @@ import {
   taskResourceLabel,
 } from "./task.presentation";
 import type { ResourcePresentation } from "./task.presentation";
-
-type Actor = NonNullable<TaskEvent["presentation"]["actor"]>;
 
 export function TaskTimeline({
   executions,
@@ -286,63 +280,6 @@ function EventItem({ event }: { event: TaskEvent }) {
           <TimelineQuote>{excerpt}</TimelineQuote>
         ))}
     </TimelineItem>
-  );
-}
-
-function EventActor({ actor }: { actor: Actor }) {
-  if (actor.userId) {
-    return <UserActor userId={actor.userId} name={actor.name} />;
-  }
-
-  if (actor.agentId) {
-    return (
-      <ActorLabel>
-        <AgentIcon agent={{ id: actor.agentId }} size="xs" />
-        <Link to="/agents/$agentId" params={{ agentId: actor.agentId }}>
-          {actor.name}
-        </Link>
-      </ActorLabel>
-    );
-  }
-
-  return (
-    <ActorLabel>
-      <UserAvatar
-        seed={actor.name}
-        image={actor.avatarUrl}
-        className="size-5"
-      />
-      {actor.url ? (
-        <Link to={actor.url} target="_blank" rel="noreferrer">
-          {actor.name}
-        </Link>
-      ) : (
-        actor.name
-      )}
-    </ActorLabel>
-  );
-}
-
-function UserActor({ userId, name }: { userId: string; name?: string }) {
-  const { data: user } = useLiveSuspenseQuery(userInfoQuery(userId));
-
-  return (
-    <ActorLabel>
-      <UserAvatar
-        seed={user?.email ?? userId}
-        image={user?.image}
-        className="size-5"
-      />
-      {user?.name ?? name}
-    </ActorLabel>
-  );
-}
-
-function ActorLabel({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 align-bottom">
-      {children}
-    </span>
   );
 }
 
