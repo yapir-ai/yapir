@@ -28,7 +28,13 @@ function ProjectCreatePage() {
       const id = uuidv7();
       await dbClient
         .collection(projectsCollection)
-        .insert({ ...value, id, deletedAt: null, ciRepositoryId: null })
+        .insert({
+          ...value,
+          id,
+          deletedAt: null,
+          ciRepositoryId: null,
+          jiraConnectionId: null,
+        })
         .when("settled");
       await navigate({
         to: "/projects/$projectId/repositories",

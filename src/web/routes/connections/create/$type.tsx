@@ -2,6 +2,7 @@ import { isOrganizationAdmin } from "@server/lib/auth/access";
 import {
   connectionDefinitions,
   connectionFields,
+  ConnectionResponse,
   ConnectionTypeSchema,
 } from "@server/lib/connections/connection.dto";
 import { createFileRoute } from "@tanstack/react-router";
@@ -61,7 +62,7 @@ function ConnectionCreateForm() {
   const { type } = Route.useParams();
   const { dbClient } = Route.useRouteContext();
   const navigate = Route.useNavigate();
-  const { settings, secrets } = connectionDefinitions[type];
+  const { secrets } = connectionDefinitions[type];
 
   const settingFields = connectionFormFields(type, "settings");
   const secretFields = connectionFormFields(type, "secrets");
@@ -79,10 +80,9 @@ function ConnectionCreateForm() {
       const id = uuidv7();
       await dbClient
         .collection(connectionsCollection)
-        .insert(
-          { id, type, ...settings.parse(value) },
-          { metadata: secrets.parse(value) }
-        )
+        .insert(ConnectionResponse.parse({ id, type, ...value }), {
+          metadata: secrets.parse(value),
+        })
         .when("settled");
       await navigate({
         to: "/connections/$connectionId",

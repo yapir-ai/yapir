@@ -232,7 +232,7 @@ export const connectionTypeEnum = pgEnum(
   ConnectionTypeSchema.enum
 );
 
-// The organization's access to an external service: at most one per type.
+// The organization's access to an external service: at most one GitHub, one GitLab, and one per Jira site.
 export const connectionTable = pgTable(
   "connection",
   {
@@ -242,7 +242,14 @@ export const connectionTable = pgTable(
     // Its secrets as JSON, encrypted as a whole.
     secrets: encryptedText().notNull(),
   },
-  (table) => [uniqueIndex().on(table.type)]
+  (table) => [
+    uniqueIndex("connection_type_index")
+      .on(table.type)
+      .where(sql`${table.type} <> 'jira'`),
+    uniqueIndex("connection_jira_site_index")
+      .on(sql`(${table.settings}->>'url')`)
+      .where(sql`${table.type} = 'jira'`),
+  ]
 );
 
 export type ConnectionSelect = typeof connectionTable.$inferSelect;
@@ -378,6 +385,11 @@ export const projectTable = pgTable("project", {
   instructions: text().notNull().default(""),
   // A repository of the project, the default CI repository of its automations.
   ciRepositoryId: uuid("ci_repository_id").references(() => repositoryTable.id),
+  // The Jira site whose issues its agents reach and whose events its automations receive.
+  jiraConnectionId: uuid("jira_connection_id").references(
+    () => connectionTable.id,
+    { onDelete: "set null" }
+  ),
 });
 
 export type ProjectSelect = typeof projectTable.$inferSelect;

@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "97b5951f-1963-441d-a2a7-c49991dc7a99",
+  "prevIds": ["2f9d365a-1f72-4dc7-97fc-2a6e78cd5c95"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "connection", "id"],
+      "writes": [
+        "s|col|public.connection.id",
+        "n|col|public.connection.id",
+        "e|col|public.connection.id"
+      ],
+      "reads": ["n|tbl|public.connection", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "project", "jira_connection_id"],
+      "writes": [
+        "s|col|public.project.jira_connection_id",
+        "n|col|public.project.jira_connection_id",
+        "e|col|public.project.jira_connection_id"
+      ],
+      "reads": ["n|tbl|public.project", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "connection"],
+      "writes": ["s|pk|public.connection"],
+      "reads": [
+        "n|tbl|public.connection",
+        "n|sch|public",
+        "n|col|public.connection.id"
+      ],
+      "sharedWrites": ["e|uniqueness|public.connection.type"],
+      "sqlHash": "3848d1e421af1922"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "connection",
+        "connection_type_index"
+      ],
+      "writes": [
+        "s|idx|public.connection_type_index",
+        "n|idx|public.connection_type_index",
+        "e|idx|public.connection_type_index",
+        "n|rel|public.connection_type_index"
+      ],
+      "reads": [
+        "n|tbl|public.connection",
+        "n|sch|public",
+        "n|col|public.connection.type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "connection",
+        "connection_jira_site_index"
+      ],
+      "writes": [
+        "s|idx|public.connection_jira_site_index",
+        "n|idx|public.connection_jira_site_index",
+        "e|idx|public.connection_jira_site_index",
+        "n|rel|public.connection_jira_site_index"
+      ],
+      "reads": ["n|tbl|public.connection", "n|sch|public"]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "project"],
+      "writes": [
+        "s|fk|public.project.project_jira_connection_id_connection_id_fkey",
+        "n|fk|public.project.project_jira_connection_id_connection_id_fkey",
+        "e|fk|public.project.project_jira_connection_id_connection_id_fkey",
+        "n|con|public.project.project_jira_connection_id_connection_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public",
+        "n|tbl|public.connection",
+        "n|sch|public",
+        "n|col|public.project.jira_connection_id",
+        "n|col|public.connection.id",
+        "e|uniqueness|public.connection.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "jira_connection_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection",
+        "name": "connection_type_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"type\" <> 'jira'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection",
+        "name": "connection_jira_site_index",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "(\"settings\"->>'url')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"type\" = 'jira'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "project_jira_connection_id_connection_id_fkey",
+        "nameExplicit": false,
+        "columns": ["jira_connection_id"],
+        "schemaTo": "public",
+        "tableTo": "connection",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"connection\",\"connection_pkey\"]",
+      "set": {
+        "columns": ["id"]
+      }
+    }
+  ]
+}

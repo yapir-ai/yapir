@@ -23,6 +23,7 @@ test("an execution reads its project", async ({ insert, mcp }) => {
         name: "Playground",
         instructions: "",
         ciRepositoryId: null,
+        jiraConnectionId: null,
       },
     ],
   });

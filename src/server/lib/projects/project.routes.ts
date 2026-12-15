@@ -52,7 +52,7 @@ export const projectRoutes = hono()
     describeRoute({
       operationId: "projectUpdate",
       summary:
-        "Update a project's name, CI repository or instructions. Only its Project Admins and Organization Admins can do this",
+        "Update a project's name, CI repository, Jira site or instructions. Only its Project Admins and Organization Admins can do this",
     }),
     validator("param", ProjectInfoParams),
     validator("json", ProjectUpdateRequest),

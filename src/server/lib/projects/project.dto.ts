@@ -16,4 +16,5 @@ export const toResponseDto = (project: ProjectSelect) => ({
   name: project.name,
   instructions: project.instructions,
   ciRepositoryId: project.ciRepositoryId,
+  jiraConnectionId: project.jiraConnectionId,
 });

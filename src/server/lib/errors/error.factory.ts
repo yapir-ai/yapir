@@ -31,7 +31,8 @@ const ErrorCodes = {
   WEBHOOK_NOT_FOUND: "Webhook could not be found or is deleted",
   WEBHOOK_BODY_INVALID: "The delivery's body is not JSON",
   CONNECTION_NOT_FOUND: "Connection could not be found",
-  CONNECTION_EXISTS: "This type of connection already exists",
+  CONNECTION_EXISTS:
+    "This connection already exists: one GitHub, one GitLab, and one Jira connection per site",
   CONNECTION_INVALID: "This connection's fields are not valid for its type",
   CONVERSATION_NOT_FOUND: "Conversation could not be found",
   PROJECT_NOT_FOUND: "Project could not be found",
@@ -43,6 +44,9 @@ const ErrorCodes = {
     "This repository does not belong to the project of the current Task",
   PROJECT_REPOSITORY_EXISTS: "This repository already belongs to this project",
   PROJECT_CI_REPOSITORY_INVALID: "The CI repository must belong to the project",
+  PROJECT_JIRA_CONNECTION_INVALID: "The Jira connection could not be found",
+  JIRA_SITE_NOT_LINKED:
+    "The project of the current Task links no Jira site: a Project Admin links one in the project settings",
   CI_REPOSITORY_INVALID:
     "A CI execution environment requires a CI repository, which must belong to the automation's project",
   UNKNOWN_EVENT_TYPE: "This event type is not registered",

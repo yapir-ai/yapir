@@ -39,6 +39,16 @@ export function projectUpdateOperation({
       throw badRequest("PROJECT_CI_REPOSITORY_INVALID");
     }
 
+    if (
+      requestDto.jiraConnectionId &&
+      !(await db.query.connectionTable.findFirst({
+        columns: { id: true },
+        where: { id: requestDto.jiraConnectionId, type: "jira" },
+      }))
+    ) {
+      throw badRequest("PROJECT_JIRA_CONNECTION_INVALID");
+    }
+
     if (!hasAnyChange(requestDto)) {
       return toResponseDto(current);
     }

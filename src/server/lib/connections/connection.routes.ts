@@ -12,7 +12,7 @@ export const connectionRoutes = hono()
     describeRoute({
       operationId: "connectionList",
       summary:
-        "List connections: the organization access to GitHub, GitLab or Jira, at most one per type, without their secrets",
+        "List connections: the organization access to GitHub, GitLab and Jira sites, without their secrets. At most one GitHub and one GitLab connection, and one Jira connection per site",
     }),
     validator("query", ConnectionListRequest),
     async (c) => {
@@ -61,7 +61,7 @@ export const connectionRoutes = hono()
     describeRoute({
       operationId: "connectionDelete",
       summary:
-        "Delete a connection: Yapir stops receiving its events and offering its capabilities",
+        "Delete a connection: Yapir stops receiving its events and offering its capabilities. The projects that link a Jira connection lose the link",
     }),
     validator("param", ConnectionInfoParams),
     async (c) => {
@@ -90,7 +90,7 @@ export const connectionRoutes = hono()
     describeRoute({
       operationId: "connectionCreate",
       summary:
-        "Connect GitHub, GitLab or Jira, with the fields of its type, when that type has no connection yet",
+        "Connect GitHub, GitLab or a Jira site, with the fields of its type. One GitHub and one GitLab connection, and one Jira connection per site. A project then links its Jira site with project update",
     }),
     validator("json", ConnectionCreateRequest),
     async (c) => {
