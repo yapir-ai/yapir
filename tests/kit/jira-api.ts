@@ -7,7 +7,6 @@ const RequestsSchema = z.array(
   z.object({ path: z.string(), authorization: z.string() })
 );
 
-// An issue, as Jira's GET /rest/api/2/issue/{issueIdOrKey} returns it.
 export const jiraApiIssue = {
   id: "10001",
   key: "KAN-1",
@@ -26,7 +25,6 @@ export const jiraApiIssue = {
   },
 };
 
-// The Atlassian API gateway: it answers each issue with the same issue.
 export async function startJiraApi() {
   let requests: z.infer<typeof RequestsSchema> = [];
 
@@ -67,7 +65,6 @@ export async function startJiraApi() {
 
 export function jiraApi(url: string) {
   return {
-    // The path and the authorization header of each request since the start of the test.
     requests: async () =>
       RequestsSchema.parse(await (await fetch(`${url}/requests`)).json()),
     reset: async () => await fetch(`${url}/requests`, { method: "DELETE" }),

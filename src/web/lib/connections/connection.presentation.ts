@@ -11,7 +11,6 @@ export const connectionLabels: Record<ConnectionType, string> = {
   jira: "Jira",
 };
 
-// A Jira Connection is one site: its host names it.
 export const connectionLabel = (connection: ConnectionResponseDto) =>
   connection.type === "jira"
     ? new URL(connection.url).host

@@ -7,6 +7,7 @@ import {
 } from "@server/lib/webhooks/webhook-signature";
 import { z } from "zod";
 
+import { issueSite } from "./jira-event";
 import type { JiraSites } from "./jira-sites";
 
 const payloadSchema = z.looseObject({
@@ -36,8 +37,7 @@ export function jiraWebhookDispatch({
   }) {
     const payload = parseWebhookBody(payloadSchema, body);
 
-    // The delivery names its site: the secret of that site must sign it.
-    const access = (await jiraSites).findHost(new URL(payload.issue.self).host);
+    const access = (await jiraSites).findHost(issueSite(payload.issue).host);
 
     if (
       !access ||

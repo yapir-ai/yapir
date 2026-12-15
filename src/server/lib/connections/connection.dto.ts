@@ -12,7 +12,6 @@ export const ConnectionTypeSchema = z
 
 export type ConnectionType = z.infer<typeof ConnectionTypeSchema>;
 
-// The types with at most one connection: Jira has one per site.
 export type SingleConnectionType = Exclude<ConnectionType, "jira">;
 
 // Each type's fields: its secrets are write-only and encrypted at rest, its generated secrets are Yapir's own.

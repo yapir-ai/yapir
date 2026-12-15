@@ -7,7 +7,6 @@ import type { inserter } from "@test/kit/insert";
 import { issue, issueCreatedPayload } from "@test/kit/payloads/jira/issue";
 import { expect, test } from "@test/kit/test";
 
-// The projects tima and itewa, each linked to its own Jira site, with an automation on created issues.
 async function insertSites(insert: ReturnType<typeof inserter>) {
   const [tima, itewa] = await insert(jiraConnectionRow, [
     {},

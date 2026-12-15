@@ -35,7 +35,6 @@ const SeedSchema = z.strictObject({
   projects: z.array(
     ProjectCreateRequest.extend({
       repositories: z.array(NameSchema),
-      // The URL of a Jira Connection of the seed: the project links its site.
       jiraSite: jiraConnection.settings.shape.url.optional(),
     })
   ),

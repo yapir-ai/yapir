@@ -15,16 +15,12 @@ import {
   jiraIssueResource,
   jiraIssueSchema,
   jiraProvider,
-  jiraSite,
+  issueSite,
   jiraUserSchema,
 } from "./jira-event";
 import type { JiraSite } from "./jira-event";
 
-// A webhook's issue names its site, such as https://tima.atlassian.net/rest/api/2/issue/10001. An API response names the gateway.
 const self = z.url();
-
-const issueSite = (issue: { self: string }) =>
-  jiraSite(new URL(issue.self).origin);
 
 const issueEventSchema = z.object({
   webhookEvent: z.string(),

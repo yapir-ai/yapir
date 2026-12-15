@@ -244,7 +244,6 @@ function createServices(
           env
         )
     ),
-    // Undefined without a Jira Connection: its events and capabilities stay out of the registries.
     jira: asFunction(
       async (
         services: Parameters<typeof jiraIntegration>[1] & {

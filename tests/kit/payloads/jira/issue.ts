@@ -54,7 +54,6 @@ const issueCreated = {
   issue,
 };
 
-// An issue_created delivery of a Jira webhook.
 export function issueCreatedPayload(override?: Partial<typeof issueCreated>) {
   return { ...issueCreated, ...override };
 }

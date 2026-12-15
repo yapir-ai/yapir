@@ -9,9 +9,7 @@ import type { issueCreatedPayload } from "./payloads/jira/issue";
 
 const SecretsSchema = z.object({ webhookSecret: z.string() });
 
-// Jira, as the tests see it.
 export function jira(request: APIRequestContext) {
-  // Delivers a webhook to Yapir, signed with the secret of the given Jira Connection.
   async function send(
     connection: Pick<ConnectionSelect, "secrets">,
     payload: ReturnType<

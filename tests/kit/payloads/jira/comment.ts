@@ -29,7 +29,6 @@ const commentCreated = {
   eventType: "primaryAction",
 };
 
-// A comment_created delivery of a Jira webhook.
 export function commentCreatedPayload(
   override?: Partial<typeof commentCreated>
 ) {

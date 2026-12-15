@@ -6,7 +6,6 @@ import { forbidden } from "@server/lib/errors/error.factory";
 import { jiraSite } from "./jira-event";
 import { jiraService } from "./jira.service";
 
-// The connected Jira sites: each Jira Connection is one site, found by its host or by a project that links it.
 export function jiraSites(
   connections: ConnectionOf<"jira">[],
   env: Pick<ApiEnv, "JIRA_API_URL">

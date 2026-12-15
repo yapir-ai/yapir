@@ -385,7 +385,6 @@ export const projectTable = pgTable("project", {
   instructions: text().notNull().default(""),
   // A repository of the project, the default CI repository of its automations.
   ciRepositoryId: uuid("ci_repository_id").references(() => repositoryTable.id),
-  // The Jira site whose issues its agents reach and whose events its automations receive.
   jiraConnectionId: uuid("jira_connection_id").references(
     () => connectionTable.id,
     { onDelete: "set null" }
