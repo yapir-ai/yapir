@@ -159,8 +159,10 @@ export function gitlabMergeRequestEvents({
         ),
         url: mergeRequest.url,
       }),
-      activity: ({ object_attributes: { action } }) =>
-        mergeRequestActivities.get(action),
+      activity: ({ object_attributes: { action, oldrev } }) =>
+        action === "update" && oldrev
+          ? "pushed"
+          : mergeRequestActivities.get(action),
     }),
     ...providerEvents({
       ...metadata,

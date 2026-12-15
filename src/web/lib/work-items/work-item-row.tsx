@@ -11,6 +11,7 @@ import {
 } from "@web/components/ui/item";
 import { RelativeTime } from "@web/components/ui/relative-time";
 import type { Automation } from "@web/lib/automations/automation.collection";
+import { ActorAvatar } from "@web/lib/events/event-actor";
 import {
   ExecutionState,
   executionStates,
@@ -19,12 +20,14 @@ import type { Execution } from "@web/lib/executions/execution.collection";
 import { TaskState } from "@web/lib/tasks/task-state";
 import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
 import type { Task } from "@web/lib/tasks/task.presentation";
+import { cn } from "cn";
 import { Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { FactIcon } from "./work-item-fact-icon";
 import type { WorkItem } from "./work-item.collection";
 import {
-  factSummary,
+  factSentence,
   resourceIcons,
   workItemFacts,
   workItemReferences,
@@ -34,6 +37,7 @@ import {
 interface RowContext {
   projectId: string;
   selected: boolean;
+  soleRepositoryId?: string;
 }
 
 export function WorkItemActivityRow({
@@ -46,21 +50,27 @@ export function WorkItemActivityRow({
 }) {
   const fact = workItemFacts(item).at(-1);
   const state = active && attemptState(active.execution);
+  const muted = item.root.state !== "open";
 
   return (
     <WorkItemRow
       {...context}
       item={item}
+      muted={muted}
       actions={<RelativeTime date={item.updatedAt} />}
     >
-      {fact && <> · {factSummary(fact)}</>}
+      {fact && (
+        <span className="inline-flex items-center gap-1.5 align-bottom">
+          <FactIcon type={fact.type} muted={muted} />
+          {fact.actor && <ActorAvatar actor={fact.actor} size="2xs" />}
+          {factSentence(fact)}
+        </span>
+      )}
+      {fact && state && " · "}
       {state && (
-        <>
-          {" · "}
-          <ExecutionState state={state} className="align-bottom">
-            {active.agent.name} {executionStates[state].label.toLowerCase()}
-          </ExecutionState>
-        </>
+        <ExecutionState state={state} className="align-bottom">
+          {active.agent.name} {executionStates[state].label.toLowerCase()}
+        </ExecutionState>
       )}
     </WorkItemRow>
   );
@@ -101,7 +111,6 @@ export function BlockedTaskRow({
   if (item) {
     return (
       <WorkItemRow {...context} item={item} actions={actions}>
-        {" · "}
         {failure}
       </WorkItemRow>
     );
@@ -131,16 +140,27 @@ export function BlockedTaskRow({
 function WorkItemRow({
   projectId,
   selected,
+  soleRepositoryId,
   item,
+  muted,
   actions,
   children,
-}: RowContext & { item: WorkItem; actions: ReactNode; children: ReactNode }) {
+}: RowContext & {
+  item: WorkItem;
+  muted?: boolean;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
   const Icon = resourceIcons[item.root.type][item.root.state];
+  const { repository } = item.root;
 
   return (
     <Item variant={selected ? "muted" : "default"} role="listitem">
       <ItemMedia variant="icon">
-        <Icon aria-hidden="true" />
+        <Icon
+          aria-hidden="true"
+          className={cn(muted && "text-muted-foreground")}
+        />
       </ItemMedia>
       <ItemContent>
         <ItemTitle>
@@ -149,15 +169,23 @@ function WorkItemRow({
             params={{ projectId }}
             search={{ item: item.id }}
             resetScroll={false}
+            className="min-w-0"
           >
-            {workItemTitle(item)}
+            <span
+              className={cn(
+                "block truncate text-sm",
+                muted && "text-muted-foreground font-normal"
+              )}
+            >
+              {workItemTitle(item)}
+            </span>
           </ItemLink>
+          <span className="text-muted-foreground shrink-0 font-normal">
+            {workItemReferences(item)}
+            {repository.id !== soleRepositoryId && ` · ${repository.path}`}
+          </span>
         </ItemTitle>
-        <ItemDescription>
-          {workItemReferences(item)}
-          {` · ${item.root.repository.path}`}
-          {children}
-        </ItemDescription>
+        <ItemDescription>{children}</ItemDescription>
       </ItemContent>
       <ItemActions>{actions}</ItemActions>
     </Item>

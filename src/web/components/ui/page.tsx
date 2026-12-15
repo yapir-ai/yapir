@@ -62,11 +62,13 @@ function PageDescription({ children }: { children: ReactNode }) {
 
 export function PageSection({
   title,
+  count,
   description,
   action,
   children,
 }: {
   title: string;
+  count?: number;
   description?: string;
   action?: ReactNode;
   children: ReactNode;
@@ -75,7 +77,14 @@ export function PageSection({
     <section className="grid gap-3">
       <header className="flex items-end justify-between gap-4">
         <div className="space-y-0.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <div className="flex items-baseline gap-2">
+            <h2 className="text-sm font-semibold">{title}</h2>
+            {count !== undefined && (
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {count}
+              </span>
+            )}
+          </div>
           {description && (
             <p className="text-muted-foreground text-xs">{description}</p>
           )}

@@ -21,6 +21,7 @@ import {
   TimelineLabel,
 } from "@web/components/ui/timeline";
 import { AgentIcon } from "@web/lib/agents/agent-icon";
+import { EventActor } from "@web/lib/events/event-actor";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { TaskResource } from "@web/lib/tasks/task-resource";
 import { TaskState } from "@web/lib/tasks/task-state";
@@ -28,9 +29,10 @@ import { TaskStopButton } from "@web/lib/tasks/task-stop-button";
 import { X } from "lucide-react";
 import { Suspense } from "react";
 
+import { FactIcon } from "./work-item-fact-icon";
 import type { WorkItem } from "./work-item.collection";
 import {
-  factVerb,
+  factPredicate,
   resourceIcons,
   resourceStates,
   workItemFacts,
@@ -46,6 +48,7 @@ export function WorkItemDetail({
   item: WorkItem;
 }) {
   const Icon = resourceIcons[item.root.type][item.root.state];
+  const state = resourceStates[item.root.state];
   const facts = workItemFacts(item);
 
   return (
@@ -56,9 +59,9 @@ export function WorkItemDetail({
         </CardTitle>
         <CardDescription>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Status tone="muted">
+            <Status tone={state.tone}>
               <Icon aria-hidden="true" />
-              {resourceStates[item.root.state]}
+              {state.label}
             </Status>
             {[item.root, ...item.changeRequests].map((resource) => (
               <TaskResource
@@ -90,23 +93,14 @@ export function WorkItemDetail({
             {facts.map((fact) => (
               <TimelineItem
                 key={`${fact.resource.id}:${fact.at}:${fact.type}:${fact.actor?.name}`}
-                variant="outline"
+                marker={<FactIcon type={fact.type} />}
                 time={<RelativeTime date={fact.at} />}
               >
                 <span>
                   <TimelineLabel>
-                    {fact.actor?.agentId ? (
-                      <TextLink
-                        to="/agents/$agentId"
-                        params={{ agentId: fact.actor.agentId }}
-                      >
-                        {fact.actor.name}
-                      </TextLink>
-                    ) : (
-                      (fact.actor?.name ?? "Someone")
-                    )}
+                    {fact.actor ? <EventActor actor={fact.actor} /> : "Someone"}
                   </TimelineLabel>{" "}
-                  {factVerb(fact)} {fact.resource.label}
+                  {factPredicate(fact)}
                 </span>
               </TimelineItem>
             ))}
