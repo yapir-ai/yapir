@@ -35,3 +35,5 @@ export function connectionFormFields(
     }
   );
 }
+
+export const settingsDescription = "From the steps above.";

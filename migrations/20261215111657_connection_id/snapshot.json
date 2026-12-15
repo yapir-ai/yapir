@@ -1,0 +1,100 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "7d8daa23-740e-43bc-85c8-3a77aa8c1395",
+  "prevIds": ["2f9d365a-1f72-4dc7-97fc-2a6e78cd5c95"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "connection", "id"],
+      "writes": [
+        "s|col|public.connection.id",
+        "n|col|public.connection.id",
+        "e|col|public.connection.id"
+      ],
+      "reads": ["n|tbl|public.connection", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "connection"],
+      "writes": ["s|pk|public.connection"],
+      "reads": [
+        "n|tbl|public.connection",
+        "n|sch|public",
+        "n|col|public.connection.id"
+      ],
+      "sharedWrites": ["e|uniqueness|public.connection.type"],
+      "sqlHash": "3848d1e421af1922"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "connection",
+        "connection_type_index"
+      ],
+      "writes": [
+        "s|idx|public.connection_type_index",
+        "n|idx|public.connection_type_index",
+        "e|idx|public.connection_type_index",
+        "n|rel|public.connection_type_index"
+      ],
+      "reads": [
+        "n|tbl|public.connection",
+        "n|sch|public",
+        "n|col|public.connection.type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection",
+        "name": "connection_type_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"connection\",\"connection_pkey\"]",
+      "set": {
+        "columns": ["id"]
+      }
+    }
+  ]
+}

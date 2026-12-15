@@ -24,7 +24,7 @@ export function connectionCreateOperation({
 
     const [connection] = await db
       .insert(connectionTable)
-      .values(toConnectionRow(requestDto))
+      .values({ ...toConnectionRow(requestDto), id: requestDto.id })
       .onConflictDoNothing()
       .returning();
 

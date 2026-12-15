@@ -233,12 +233,17 @@ export const connectionTypeEnum = pgEnum(
 );
 
 // The organization's access to an external service: at most one per type.
-export const connectionTable = pgTable("connection", {
-  type: connectionTypeEnum().primaryKey(),
-  settings: jsonb().$type<ConnectionSettings>().notNull(),
-  // Its secrets as JSON, encrypted as a whole.
-  secrets: encryptedText().notNull(),
-});
+export const connectionTable = pgTable(
+  "connection",
+  {
+    id: uuid().primaryKey().$defaultFn(uuidv7),
+    type: connectionTypeEnum().notNull(),
+    settings: jsonb().$type<ConnectionSettings>().notNull(),
+    // Its secrets as JSON, encrypted as a whole.
+    secrets: encryptedText().notNull(),
+  },
+  (table) => [uniqueIndex().on(table.type)]
+);
 
 export type ConnectionSelect = typeof connectionTable.$inferSelect;
 

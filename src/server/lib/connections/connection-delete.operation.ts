@@ -12,9 +12,11 @@ export function connectionDeleteOperation({
   db: Db;
   currentUser: CurrentUser;
 }) {
-  async function execute({ type }: ConnectionInfoParamsDto) {
+  async function execute({ connectionId }: ConnectionInfoParamsDto) {
     await currentUser.requireAdmin();
-    await db.delete(connectionTable).where(eq(connectionTable.type, type));
+    await db
+      .delete(connectionTable)
+      .where(eq(connectionTable.id, connectionId));
   }
 
   return { execute };

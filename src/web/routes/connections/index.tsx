@@ -113,23 +113,37 @@ function ServiceList() {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {ConnectionTypeSchema.options.map((type) => (
-          <TableRow key={type}>
-            <TableCell grow>
-              <span className="flex items-center gap-2">
-                <ProviderIcon provider={type} />
-                <TableRowLink to="/connections/$type" params={{ type }}>
-                  {connectionLabels[type]}
-                </TableRowLink>
-              </span>
-            </TableCell>
-            <TableCell>
-              <ConnectionStatus
-                connected={data.some((connection) => connection.type === type)}
-              />
-            </TableCell>
-          </TableRow>
-        ))}
+        {ConnectionTypeSchema.options.map((type) => {
+          const connection = data.find((item) => item.type === type);
+
+          return (
+            <TableRow key={type}>
+              <TableCell grow>
+                <span className="flex items-center gap-2">
+                  <ProviderIcon provider={type} />
+                  {connection ? (
+                    <TableRowLink
+                      to="/connections/$connectionId"
+                      params={{ connectionId: connection.id }}
+                    >
+                      {connectionLabels[type]}
+                    </TableRowLink>
+                  ) : (
+                    <TableRowLink
+                      to="/connections/create/$type"
+                      params={{ type }}
+                    >
+                      {connectionLabels[type]}
+                    </TableRowLink>
+                  )}
+                </span>
+              </TableCell>
+              <TableCell>
+                <ConnectionStatus connected={!!connection} />
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );

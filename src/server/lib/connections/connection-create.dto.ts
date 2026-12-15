@@ -3,9 +3,12 @@ import { z } from "zod";
 
 import { connectionFields } from "./connection.dto";
 
+const id = z.uuidv7().optional();
+
 export const ConnectionCreateRequest = z.discriminatedUnion("type", [
-  connectionFields.github.extend({ type: z.literal("github") }),
+  connectionFields.github.extend({ id, type: z.literal("github") }),
   connectionFields.gitlab.extend({
+    id,
     webhookSigningToken: gitlabConnection.generated.shape.webhookSigningToken
       .unwrap()
       .optional()
@@ -14,7 +17,7 @@ export const ConnectionCreateRequest = z.discriminatedUnion("type", [
       ),
     type: z.literal("gitlab"),
   }),
-  connectionFields.jira.extend({ type: z.literal("jira") }),
+  connectionFields.jira.extend({ id, type: z.literal("jira") }),
 ]);
 
 export type ConnectionCreateRequestDto = z.infer<

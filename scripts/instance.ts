@@ -327,7 +327,10 @@ async function importGithubRepositories(instance: Instance, seed: Seed) {
     return;
   }
 
-  const github = await githubService(connection, {}).client();
+  const github = await githubService(
+    { ...connection, id: crypto.randomUUID() },
+    {}
+  ).client();
 
   const repositories = await github.paginate(
     github.apps.listReposAccessibleToInstallation

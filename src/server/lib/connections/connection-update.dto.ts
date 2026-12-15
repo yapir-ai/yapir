@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { connectionFields } from "./connection.dto";
 
-// Fits the Connection's type: the operation validates the resulting Connection.
+// Fits the connection's type: the operation validates the resulting connection.
 export const ConnectionUpdateRequest = z.union([
   connectionFields.github.partial(),
   connectionFields.gitlab.partial(),

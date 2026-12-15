@@ -7,7 +7,7 @@ export function connectionListOperation({ db }: { db: Db }) {
   async function execute({ offset, limit }: ConnectionListRequestDto) {
     const connections = await db.query.connectionTable.findMany({
       columns: { secrets: false },
-      orderBy: { type: "asc" },
+      orderBy: { type: "asc", id: "asc" },
       offset,
       limit,
     });

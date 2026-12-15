@@ -9,7 +9,7 @@ import type { ConnectionInfoParamsDto } from "./connection-info.dto";
 import type { ConnectionUpdateRequestDto } from "./connection-update.dto";
 import {
   ConnectionSchema,
-  toConnection,
+  toConnectionFields,
   toConnectionRow,
   toResponseDto,
 } from "./connection.dto";
@@ -22,13 +22,13 @@ export function connectionUpdateOperation({
   currentUser: CurrentUser;
 }) {
   async function execute(
-    { type }: ConnectionInfoParamsDto,
+    { connectionId }: ConnectionInfoParamsDto,
     requestDto: ConnectionUpdateRequestDto
   ) {
     await currentUser.requireAdmin();
 
     const current = await db.query.connectionTable.findFirst({
-      where: { type },
+      where: { id: connectionId },
     });
 
     if (!current) {
@@ -37,9 +37,8 @@ export function connectionUpdateOperation({
 
     // The resulting Connection must be valid for its type, not only the changed fields.
     const result = ConnectionSchema.safeParse({
-      ...toConnection(current),
+      ...toConnectionFields(current),
       ...requestDto,
-      type,
     });
 
     if (!result.success) {
@@ -49,7 +48,7 @@ export function connectionUpdateOperation({
     const [connection] = await db
       .update(connectionTable)
       .set(toConnectionRow(result.data))
-      .where(eq(connectionTable.type, type))
+      .where(eq(connectionTable.id, connectionId))
       .returning();
 
     return toResponseDto(connection!);

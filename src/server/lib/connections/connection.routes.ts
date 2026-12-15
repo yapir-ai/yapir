@@ -24,10 +24,10 @@ export const connectionRoutes = hono()
     }
   )
   .get(
-    "/:type",
+    "/:connectionId",
     describeRoute({
       operationId: "connectionInfo",
-      summary: "Read the connection of a type, without its secrets",
+      summary: "Read a connection, without its secrets",
     }),
     validator("param", ConnectionInfoParams),
     async (c) => {
@@ -39,11 +39,10 @@ export const connectionRoutes = hono()
     }
   )
   .patch(
-    "/:type",
+    "/:connectionId",
     describeRoute({
       operationId: "connectionUpdate",
-      summary:
-        "Update fields of the connection of a type, such as replacing a secret",
+      summary: "Update fields of a connection, such as replacing a secret",
     }),
     validator("param", ConnectionInfoParams),
     validator("json", ConnectionUpdateRequest),
@@ -58,11 +57,11 @@ export const connectionRoutes = hono()
     }
   )
   .delete(
-    "/:type",
+    "/:connectionId",
     describeRoute({
       operationId: "connectionDelete",
       summary:
-        "Delete the connection of a type: Yapir stops receiving its events and offering its capabilities",
+        "Delete a connection: Yapir stops receiving its events and offering its capabilities",
     }),
     validator("param", ConnectionInfoParams),
     async (c) => {
