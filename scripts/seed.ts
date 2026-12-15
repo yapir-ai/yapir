@@ -12,11 +12,13 @@ import type { ConnectionCreateRequestDto } from "@server/lib/connections/connect
 import { ConnectionSchema } from "@server/lib/connections/connection.dto";
 import { DefaultsUpdateRequest } from "@server/lib/defaults/defaults-update.dto";
 import type { DefaultsUpdateRequestDto } from "@server/lib/defaults/defaults-update.dto";
+import { jiraConnection } from "@server/lib/jira/jira.connection";
 import { ModelProviderCreateRequest } from "@server/lib/model-providers/model-provider-create.dto";
 import type { ModelProviderCreateRequestDto } from "@server/lib/model-providers/model-provider-create.dto";
 import type { ProjectRepositoryCreateRequestDto } from "@server/lib/project-repositories/project-repository-create.dto";
 import { ProjectCreateRequest } from "@server/lib/projects/project-create.dto";
 import type { ProjectCreateRequestDto } from "@server/lib/projects/project-create.dto";
+import type { ProjectUpdateRequestDto } from "@server/lib/projects/project-update.dto";
 import type { TaskMessageCreateRequestDto } from "@server/lib/tasks/task-message-create.dto";
 import { z } from "zod";
 
@@ -31,7 +33,11 @@ const SeedSchema = z.strictObject({
   }),
   connections: z.array(ConnectionSchema),
   projects: z.array(
-    ProjectCreateRequest.extend({ repositories: z.array(NameSchema) })
+    ProjectCreateRequest.extend({
+      repositories: z.array(NameSchema),
+      // The URL of a Jira Connection of the seed: the project links its site.
+      jiraSite: jiraConnection.settings.shape.url.optional(),
+    })
   ),
   agents: z.array(
     AgentCreateRequest.omit({ modelProviderId: true }).extend({
@@ -58,6 +64,7 @@ export type ApiRequest =
   | ConnectionCreateRequestDto
   | AgentCreateRequestDto
   | ProjectCreateRequestDto
+  | ProjectUpdateRequestDto
   | ProjectRepositoryCreateRequestDto
   | AutomationCreateRequestDto
   | AutomationExecutionCreateRequestDto
@@ -139,8 +146,19 @@ export async function applySeed(
     modelProviderId: idOf(modelProviders, defaultModelProvider),
   });
 
+  const jiraSites = new Map<string, string>();
+
   for (const connection of seed.connections) {
-    await api(z.unknown(), "POST", "/connections", connection);
+    const created = await api(
+      CreatedSchema,
+      "POST",
+      "/connections",
+      connection
+    );
+
+    if (connection.type === "jira") {
+      jiraSites.set(connection.url, created.id);
+    }
   }
 
   await importGithubRepositories();
@@ -161,12 +179,18 @@ export async function applySeed(
 
   const projects = await createEach(
     seed.projects,
-    async ({ repositories: paths, ...project }) => {
+    async ({ repositories: paths, jiraSite, ...project }) => {
       const created = await api(CreatedSchema, "POST", "/projects", project);
 
       for (const repositoryPath of paths) {
         await api(z.unknown(), "POST", `/projects/${created.id}/repositories`, {
           repositoryId: idOf(repositories, repositoryPath),
+        });
+      }
+
+      if (jiraSite) {
+        await api(z.unknown(), "PATCH", `/projects/${created.id}`, {
+          jiraConnectionId: idOf(jiraSites, jiraSite),
         });
       }
 
