@@ -5,6 +5,7 @@ import type { EventFilterService } from "@server/lib/events/event-filter.service
 import { providerEvents } from "@server/lib/events/provider-events";
 import { gitHostEventCandidates } from "@server/lib/git/git-host-event-candidates";
 import { ResourceActivityTypeSchema } from "@server/lib/resources/resource.dto";
+import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
 import { z } from "zod";
 
 import {
@@ -41,6 +42,11 @@ const pullRequestSchema = z.object({
   repository: githubRepositorySchema,
   sender: githubUserSchema,
 });
+
+const pullRequestActivities = new Map<string, ResourceActivityType>([
+  ...githubStatusActivities,
+  ["synchronize", "pushed"],
+]);
 
 const reviewVerdictSchema = ResourceActivityTypeSchema.extract([
   "approved",
@@ -131,7 +137,7 @@ export function githubPullRequestEvents({
       activity: ({ action, pull_request }) =>
         action === "closed" && pull_request.merged_at
           ? "merged"
-          : githubStatusActivities.get(action),
+          : pullRequestActivities.get(action),
     }),
     ...providerEvents({
       ...metadata,

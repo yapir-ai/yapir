@@ -10,6 +10,7 @@ export type ResourceState = z.infer<typeof ResourceStateSchema>;
 
 export const ResourceActivityTypeSchema = z.enum([
   "opened",
+  "pushed",
   "approved",
   "changes_requested",
   "commented",

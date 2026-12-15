@@ -130,6 +130,10 @@ function ProjectWork({ projectId }: { projectId: string }) {
     runningNowQuery(projectId, paginationMaxLimit)
   );
 
+  const { data: repositories } = useLiveSuspenseQuery(
+    projectRepositoryListQuery(projectId)
+  );
+
   const canWrite = useProjectAccess("write", projectId);
 
   if (automations.length === 0 && items.length === 0 && blocked.length === 0) {
@@ -163,10 +167,14 @@ function ProjectWork({ projectId }: { projectId: string }) {
   const done = listed.filter(({ root }) => root.state !== "open");
   const recent = done.filter((item) => isRecent(item.updatedAt, now));
 
+  const soleRepositoryId =
+    repositories.length === 1 ? repositories[0]?.id : undefined;
+
   const activityRow = (item: WorkItem) => (
     <WorkItemActivityRow
       key={item.id}
       projectId={projectId}
+      soleRepositoryId={soleRepositoryId}
       selected={item === selected}
       item={item}
       active={item.taskIds
@@ -190,12 +198,13 @@ function ProjectWork({ projectId }: { projectId: string }) {
       >
         <div className="grid gap-8">
           {attention.length > 0 && (
-            <PageSection title="Needs attention">
+            <PageSection title="Needs attention" count={attention.length}>
               <ItemGroup aria-label="Needs attention">
                 {attention.map((row) => (
                   <BlockedTaskRow
                     key={row.task.id}
                     projectId={projectId}
+                    soleRepositoryId={soleRepositoryId}
                     selected={row.item !== undefined && row.item === selected}
                     canWrite={canWrite}
                     {...row}
@@ -252,7 +261,7 @@ function WorkItemSection({
   }
 
   return (
-    <PageSection title={title}>
+    <PageSection title={title} count={items.length}>
       {visible.length > 0 && (
         <ItemGroup aria-label={title}>{visible.map(children)}</ItemGroup>
       )}

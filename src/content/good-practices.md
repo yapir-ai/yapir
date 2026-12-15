@@ -57,7 +57,7 @@ The executions of a task keep the files of the agent's home and workspace. Each 
 - Read the issues that the agent opened before, to update them instead of opening duplicates.
 - Read the change requests that a reviewer closed without a merge, so that the agent does not propose the same idea again.
 
-To let the agent answer comments on its change requests, add a comment trigger with the filter `yapir.task != null`. The comment then continues the task that opened the change request, in the same session. The instructions need no change.
+To let the agent answer comments on its change requests, add a comment trigger with the filter `yapir.task != null`. The comment then continues the task that opened the change request, in the same session. Without this filter, a comment on any change request of the project starts a new task. The instructions need no change.
 
 ## Give the Project Admin role
 

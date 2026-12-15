@@ -231,26 +231,32 @@ test("shows the metrics of the last 30 days, the blocked work, and the open and 
     - term: Comments
     - definition: "0"
     - heading "Needs attention" [level=2]
+    - text: "1"
     - list "Needs attention":
       - /children: equal
       - listitem:
         - link "Apply promo codes"
-        - paragraph: "!3 · acme/shop · Reviewer failed · 401 from the model provider"
+        - text: "!3"
+        - paragraph: Reviewer failed · 401 from the model provider
         - time: 2 hr. ago
         - button "Dismiss"
     - heading "Open" [level=2]
+    - text: "1"
     - list "Open":
       - /children: equal
       - listitem:
         - link "Refund twice"
-        - paragraph: "#4 · acme/shop · Opened by Alice · Reviewer running"
+        - text: "#4"
+        - paragraph: "Alice opened #4 · Reviewer running"
         - time: 1 hr. ago
     - heading "Done" [level=2]
+    - text: "1"
     - list "Done":
       - /children: equal
       - listitem:
         - link "Export the report"
-        - paragraph: "#1 → !2 · acme/shop · Merged by Bob"
+        - text: "#1 → !2"
+        - paragraph: Bob merged !2
         - time: 2 hr. ago
   `);
 });
@@ -272,7 +278,7 @@ test("shows a new activity of a work item without a reload", async ({
 
   await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
     - listitem:
-      - paragraph: "!3 · acme/shop · Opened by Alice"
+      - paragraph: Alice opened !3
   `);
 
   await db
@@ -293,7 +299,7 @@ test("shows a new activity of a work item without a reload", async ({
 
   await expect(page.getByRole("list", { name: "Done" })).toMatchAriaSnapshot(`
     - listitem:
-      - paragraph: "!3 · acme/shop · Merged by Bob"
+      - paragraph: Bob merged !3
   `);
 });
 
@@ -325,7 +331,8 @@ test("shows a task that became blocked without a reload", async ({
     .toMatchAriaSnapshot(`
     - listitem:
       - link "Apply promo codes"
-      - paragraph: "!3 · acme/shop · Reviewer failed · 401 from the model provider"
+      - text: "!3"
+      - paragraph: Reviewer failed · 401 from the model provider
   `);
 });
 
@@ -385,6 +392,77 @@ test("opening a blocked work item shows its history and the full error of its ta
   `);
 });
 
+test("separates the review rounds of a change request in its history", async ({
+  page,
+  insert,
+  clock,
+}) => {
+  const { project, promo } = await insertBlockedTask(insert);
+
+  const reviewer = { name: "Bob" };
+  const author = { name: "Alice" };
+
+  await insert(resourceActivityRow, [
+    {
+      id: "01960000-0000-7000-8000-000000000931",
+      resourceId: promo.id,
+      eventId: "gitlab:gitlab.com:delivery-6",
+      type: "commented",
+      actor: reviewer,
+      at: new Date("2026-09-01T08:00:00Z"),
+    },
+    {
+      id: "01960000-0000-7000-8000-000000000932",
+      resourceId: promo.id,
+      eventId: "gitlab:gitlab.com:delivery-7",
+      type: "commented",
+      actor: reviewer,
+      at: new Date("2026-09-01T08:05:00Z"),
+    },
+    {
+      id: "01960000-0000-7000-8000-000000000933",
+      resourceId: promo.id,
+      eventId: "gitlab:gitlab.com:delivery-8",
+      type: "pushed",
+      actor: author,
+      at: new Date("2026-09-01T08:10:00Z"),
+    },
+    {
+      id: "01960000-0000-7000-8000-000000000934",
+      resourceId: promo.id,
+      eventId: "gitlab:gitlab.com:delivery-9",
+      type: "pushed",
+      actor: author,
+      at: new Date("2026-09-01T08:15:00Z"),
+    },
+    {
+      id: "01960000-0000-7000-8000-000000000935",
+      resourceId: promo.id,
+      eventId: "gitlab:gitlab.com:delivery-10",
+      type: "commented",
+      actor: reviewer,
+      at: new Date("2026-09-01T08:20:00Z"),
+    },
+  ]);
+
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+  await page.getByRole("link", { name: "Apply promo codes" }).click();
+
+  await expect(page.getByRole("list", { name: "History" }))
+    .toMatchAriaSnapshot(`
+    - /children: equal
+    - listitem:
+      - text: Alice opened !3
+    - listitem:
+      - text: Bob left 2 comments on !3
+    - listitem:
+      - text: Alice pushed to !3
+    - listitem:
+      - text: Bob left 1 comment on !3
+  `);
+});
+
 test("keeps the repository of a work item after the repository leaves the project", async ({
   page,
   db,
@@ -400,7 +478,8 @@ test("keeps the repository of a work item after the repository leaves the projec
 
   await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
     - listitem:
-      - paragraph: "!3 · acme/shop · Opened by Alice"
+      - text: "!3 · acme/shop"
+      - paragraph: Alice opened !3
   `);
 
   await page.getByRole("link", { name: "Apply promo codes" }).click();
@@ -428,7 +507,8 @@ test("shows the work of a project whose automations were deleted", async ({
     .toMatchAriaSnapshot(`
     - listitem:
       - link "Apply promo codes"
-      - paragraph: "!3 · acme/shop · Reviewer failed · 401 from the model provider"
+      - text: "!3"
+      - paragraph: Reviewer failed · 401 from the model provider
   `);
 
   await expect(page.getByText("No automations yet")).toBeHidden();

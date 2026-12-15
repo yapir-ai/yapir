@@ -2,7 +2,7 @@ import type { AgentResponseDto } from "@server/lib/agents/agent.dto";
 import { avatarColors } from "@web/lib/avatars/avatar-colors";
 import Avatar from "boring-avatars";
 
-const sizes = { xs: 20, sm: 32, default: 40 };
+const sizes = { "2xs": 16, xs: 20, sm: 32, default: 40 };
 
 export function AgentIcon({
   agent,
