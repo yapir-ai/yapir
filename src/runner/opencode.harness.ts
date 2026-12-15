@@ -17,6 +17,28 @@ const skillDirectories = [
   ".agents/skills",
 ];
 
+const toolsReloadDelay = 150;
+
+async function yapirToolsRegistered(client: ReturnType<typeof OpenCode.make>) {
+  while (true) {
+    const { data } = await client.mcp.list({
+      location: { directory: workspaceDirectory },
+    });
+
+    if (
+      data.some(
+        ({ name, status }) => name === "yapir" && status.status !== "pending"
+      )
+    ) {
+      await Bun.sleep(toolsReloadDelay);
+
+      return;
+    }
+
+    await Bun.sleep(50);
+  }
+}
+
 export const opencodeHarness: Harness = {
   skillsDirectory: ".agents/skills",
   async open({
@@ -99,6 +121,8 @@ export const opencodeHarness: Harness = {
       key: "yapir",
       value: instructions,
     });
+
+    await yapirToolsRegistered(client);
 
     // OpenCode's stats count the messages created since then: the execution's, subagents included.
     const openedAt = Date.now();
