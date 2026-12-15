@@ -1,8 +1,12 @@
 import type { CurrentUser } from "@server/lib/auth/current-user";
 import type { Db } from "@server/lib/db";
 import { connectionTable } from "@server/lib/db/schema";
-import { badRequest, notFound } from "@server/lib/errors/error.factory";
-import { eq } from "drizzle-orm";
+import {
+  badRequest,
+  conflict,
+  notFound,
+} from "@server/lib/errors/error.factory";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import type { ConnectionInfoParamsDto } from "./connection-info.dto";
@@ -45,6 +49,13 @@ export function connectionUpdateOperation({
       throw badRequest("CONNECTION_INVALID", z.prettifyError(result.error));
     }
 
+    if (
+      result.data.type === "jira" &&
+      (await isSiteOfAnotherConnection(result.data.url, connectionId))
+    ) {
+      throw conflict("CONNECTION_EXISTS");
+    }
+
     const [connection] = await db
       .update(connectionTable)
       .set(toConnectionRow(result.data))
@@ -52,6 +63,22 @@ export function connectionUpdateOperation({
       .returning();
 
     return toResponseDto(connection!);
+  }
+
+  async function isSiteOfAnotherConnection(url: string, connectionId: string) {
+    const [other] = await db
+      .select({ id: connectionTable.id })
+      .from(connectionTable)
+      .where(
+        and(
+          eq(connectionTable.type, "jira"),
+          ne(connectionTable.id, connectionId),
+          sql`${connectionTable.settings}->>'url' = ${url}`
+        )
+      )
+      .limit(1);
+
+    return other !== undefined;
   }
 
   return { execute };
