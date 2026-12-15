@@ -58,11 +58,11 @@ Yapir coordinates agents and humans around connected tools, with software develo
 
 **Organization**: The single team or organization served by a Yapir instance, encompassing its users, projects, repositories, and connected services. _Avoid_: Tenant, project
 
-**Project**: A work scope that groups repositories and holds their automations, members, and instructions. _Avoid_: Workspace, repository group, tenant
+**Project**: A work scope that groups repositories, links at most one Jira site, and holds their automations, members, and instructions. Its agents reach only the issues of its Jira site, and its automations receive only the events of that site. _Avoid_: Workspace, repository group, tenant
 
 **Repository**: A Git repository of a Git host, known to Yapir, that projects link. _Avoid_: Project, working repository
 
-**Connection**: The organization's configured access to an external service, such as GitHub, a GitLab instance, or a Jira Cloud site. _Avoid_: Connector, integration settings
+**Connection**: The organization's configured access to an external service, such as GitHub, a GitLab instance, or a Jira Cloud site. The organization has at most one GitHub and one GitLab Connection, and one Connection for each Jira site. _Avoid_: Connector, integration settings
 
 **MCP server**: A remote MCP server configured by the organization, whose tools Yapir proxies to agents. _Avoid_: Connection, connector
 

@@ -74,7 +74,7 @@ Locally, open an instance with the sign-in link that `bun instance up` prints. S
 
 GitHub, GitLab and Jira are optional Connections. An Organization Admin configures them on the **Connections** page. This page tells what to create at each service: see [src/content/connections/](../src/content/connections/). Use a different GitHub App and Jira webhook for each instance, because each one points to the webhook URL of its instance. Yapir installs its own GitLab webhook.
 
-Without a Connection, Yapir does not offer the events, capabilities or execution environment of its service. Its webhook under `/api/webhooks/` responds 404. Schedule triggers, manual executions and the Yapir execution environment work without a Connection.
+Without a Connection, Yapir does not offer the events, capabilities or execution environment of its service. The GitHub and GitLab webhooks respond 404. The Jira webhook responds 401, as it does for a delivery of a site that has no Connection. Schedule triggers, manual executions and the Yapir execution environment work without a Connection.
 
 Agents reach Git only through the proxy of Yapir. The GitHub and GitLab tokens stay in the server. Automations with the push capability can create, update or delete only `yapir/*` branches. The proxy refuses other branches, the default branch and tags.
 

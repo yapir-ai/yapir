@@ -29,7 +29,7 @@ To open an instance in a browser outside the host, use the sign-in link: `<servi
 
 `up` applies `~/.config/yapir/seed.json` to the instance, through its API. The file contains the setup of the organization, with its secrets in clear text: keep its mode `0600`. `SeedSchema` in `scripts/seed.ts` gives its format: the request bodies of the API, with references by name.
 
-The seed holds the model providers, the defaults, the Connections, the agents, the projects with their repositories and the automations of the organization.
+The seed holds the model providers, the defaults, the Connections, the agents, the projects with their repositories and the automations of the organization. A project links a Jira site with `jiraSite`, the `url` of a Jira Connection of the seed. Without it, the project gets no Jira event.
 
 ## Local executions
 
