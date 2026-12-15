@@ -54,7 +54,15 @@ export function modelProxyOperation({
       throw forbidden("MODEL_UPSTREAM_REDIRECT");
     }
 
-    return response;
+    const responseHeaders = new Headers(response.headers);
+    responseHeaders.delete("content-encoding");
+    responseHeaders.delete("content-length");
+
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: responseHeaders,
+    });
   }
 
   return { execute };
