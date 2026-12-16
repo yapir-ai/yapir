@@ -60,7 +60,7 @@ export function jiraIssueEvents({
     id: string,
     site: JiraSite,
     issue: z.infer<typeof jiraIssueSchema>,
-    // The change or comment a Yapir agent's action created, if the event reports one.
+    // The issue, change or comment a Yapir agent's action created, if the event reports one.
     authored?: ResourceReference
   ) {
     return {
@@ -104,7 +104,9 @@ export function jiraIssueEvents({
           id,
           site,
           issue,
-          authoredChange(site, changelog, comment)
+          webhookEvent === "issue_created"
+            ? site.reference("issue", issue.id)
+            : authoredChange(site, changelog, comment)
         );
       },
       present: ({ issue, user }, author) => ({

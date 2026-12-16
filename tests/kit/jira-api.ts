@@ -161,6 +161,14 @@ function answer(method: string, pathname: string, isEdited: boolean) {
     return null;
   }
 
+  if (method === "POST" && pathname.endsWith("/issue")) {
+    return {
+      id: jiraApiIssue.id,
+      key: jiraApiIssue.key,
+      self: `https://tima.atlassian.net/rest/api/2/issue/${jiraApiIssue.id}`,
+    };
+  }
+
   return isEdited ? jiraApiUpdatedIssue : jiraApiIssue;
 }
 

@@ -7,7 +7,7 @@ Each Jira site has its own Connection. To connect another site, do these steps a
 1. In **admin.atlassian.com → Directory → Service accounts**, create a service account with the **User** role on the site. Give it access to the projects.
 2. Create its API token with these scopes:
    - `read:jira-work`: read issues and comments.
-   - `write:jira-work`: comment, assign, edit, and change the status.
+   - `write:jira-work`: create, comment, assign, edit, and change the status.
    - `read:jira-user`: find its own account.
 3. As a Jira admin, create a webhook in **Jira settings → System → WebHooks**. Set the URL to `{{origin}}/api/webhooks/jira` and set a secret.
 4. Select **Issue created**, **Issue updated** and **Comment created**.

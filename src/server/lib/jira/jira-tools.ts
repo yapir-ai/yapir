@@ -53,6 +53,26 @@ const transitionsSchema = z.object({
 
 const fields = Object.keys(issueSchema.shape.fields.shape).join(",");
 
+const editableFields = {
+  description: z
+    .string()
+    .optional()
+    .describe("The description, in Jira wiki markup"),
+  labels: z.array(z.string()).optional(),
+  priority: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("The name of the priority, such as High"),
+};
+
+function issueFields<T extends { priority?: string }>({
+  priority,
+  ...input
+}: T) {
+  return { ...input, ...(priority && { priority: { name: priority } }) };
+}
+
 async function getIssue(service: JiraService, idOrKey: string) {
   return await service.request(
     `/issue/${encodeURIComponent(idOrKey)}?fields=${fields}`,
@@ -172,6 +192,49 @@ export function jiraTools({
     },
   });
 
+  const issueCreate = tool({
+    name: "jira_issue_create",
+    description:
+      "Create an issue, as Jira's POST /rest/api/2/issue. The issue becomes associated with this task.",
+    inputSchema: z.object({
+      projectKey: z
+        .string()
+        .min(1)
+        .describe("The key of the Jira project, such as KAN"),
+      issueType: z
+        .string()
+        .min(1)
+        .describe("The name of the issue type, such as Task"),
+      summary: z.string().min(1),
+      ...editableFields,
+    }),
+    async execute({ projectKey, issueType, ...input }, context) {
+      const { site, service } = sites.requireProject(context.project);
+
+      const { id, key } = await service.request(
+        "/issue",
+        z.object({ id: z.string(), key: z.string() }),
+        {
+          method: "POST",
+          body: {
+            fields: {
+              project: { key: projectKey },
+              issuetype: { name: issueType },
+              ...issueFields(input),
+            },
+          },
+        }
+      );
+
+      const resource = site.reference("issue", id);
+      const presentation = site.issuePresentation({ key, fields: input });
+      await taskService.associate(context.task, resource, presentation);
+      await effectService.record(resource, presentation, context);
+
+      return await getIssue(service, id);
+    },
+  });
+
   const issueCommentsList = tool({
     name: "jira_issue_comments_list",
     description:
@@ -263,25 +326,13 @@ export function jiraTools({
     inputSchema: z.object({
       issueIdOrKey,
       summary: z.string().min(1).optional(),
-      description: z
-        .string()
-        .optional()
-        .describe("The description, in Jira wiki markup"),
-      labels: z.array(z.string()).optional(),
-      priority: z
-        .string()
-        .min(1)
-        .optional()
-        .describe("The name of the priority, such as High"),
+      ...editableFields,
     }),
-    async execute({ issueIdOrKey: key, priority, ...edited }, context) {
+    async execute({ issueIdOrKey: key, ...edited }, context) {
       const access = await requireIssue(context, key, "task");
       const { issue, service } = access;
 
-      const changes = {
-        ...edited,
-        ...(priority && { priority: { name: priority } }),
-      };
+      const changes = issueFields(edited);
 
       await changeIssue(
         {
@@ -344,6 +395,7 @@ export function jiraTools({
   return {
     issueGet,
     searchJql,
+    issueCreate,
     issueCommentsList,
     issueCommentAdd,
     issueAssign,

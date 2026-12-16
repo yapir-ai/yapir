@@ -19,6 +19,13 @@ export function jiraCapabilities(
       tools: [tools.issueGet, tools.searchJql, tools.issueCommentsList],
     },
     {
+      name: "jira.issues.create",
+      ...metadata,
+      label: "Create issue",
+      description: "Open an issue and associate it with this task",
+      tools: [tools.issueCreate],
+    },
+    {
       name: "jira.issues.comment",
       scopable: true,
       ...metadata,
