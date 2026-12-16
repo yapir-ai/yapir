@@ -81,7 +81,10 @@ export function automationCreateOperation({
       dispatcher,
     };
 
-    await automationValidator.validate({ ...automation, enabled: false });
+    await automationValidator.validate(
+      { ...automation, enabled: false },
+      defaults.capabilities
+    );
 
     const [created] = await db
       .insert(automationTable)

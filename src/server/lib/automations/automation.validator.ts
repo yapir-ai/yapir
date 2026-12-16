@@ -9,10 +9,13 @@ import type { TriggerEventRegistry } from "@server/lib/events/event-definition";
 import type { Dispatchers } from "@server/lib/executions/dispatcher";
 import { fitsProject } from "@server/lib/git/repository-provider";
 import { requireProject } from "@server/lib/projects/project.validator";
-import { acceptsFixedArguments } from "@server/lib/tools/capability-definition";
 import type { CapabilityRegistry } from "@server/lib/tools/capability-definition";
+import {
+  changedGrants,
+  requireValidGrants,
+} from "@server/lib/tools/capability.validator";
 
-import type { Trigger } from "./automation.dto";
+import type { CapabilityGrant, Trigger } from "./automation.dto";
 
 export function automationValidator({
   db,
@@ -47,24 +50,27 @@ export function automationValidator({
     return definition;
   }
 
-  async function validate({
-    agentId,
-    projectId,
-    ciRepositoryId,
-    enabled,
-    triggers,
-    capabilities,
-    dispatcher,
-  }: Pick<
-    AutomationSelect,
-    | "agentId"
-    | "projectId"
-    | "ciRepositoryId"
-    | "enabled"
-    | "triggers"
-    | "capabilities"
-    | "dispatcher"
-  >) {
+  async function validate(
+    {
+      agentId,
+      projectId,
+      ciRepositoryId,
+      enabled,
+      triggers,
+      capabilities,
+      dispatcher,
+    }: Pick<
+      AutomationSelect,
+      | "agentId"
+      | "projectId"
+      | "ciRepositoryId"
+      | "enabled"
+      | "triggers"
+      | "capabilities"
+      | "dispatcher"
+    >,
+    storedCapabilities: CapabilityGrant[]
+  ) {
     if (enabled && triggers.length === 0) {
       throw badRequest("AUTOMATION_REQUIRES_TRIGGER");
     }
@@ -81,8 +87,10 @@ export function automationValidator({
       }
     }
 
-    for (const { name, fixedArguments } of capabilities) {
-      const definition = (await capabilityRegistry).get(name);
+    const registry = await capabilityRegistry;
+
+    for (const { name } of changedGrants(capabilities, storedCapabilities)) {
+      const definition = registry.get(name);
 
       if (!definition) {
         throw badRequest("UNKNOWN_CAPABILITY");
@@ -91,11 +99,9 @@ export function automationValidator({
       if (!fitsProject(definition, project)) {
         throw badRequest("GIT_HOST_MISMATCH");
       }
-
-      if (!acceptsFixedArguments(definition, fixedArguments)) {
-        throw badRequest("INVALID_FIXED_ARGUMENT");
-      }
     }
+
+    requireValidGrants(registry, capabilities, storedCapabilities);
 
     const dispatcherDefinition = (await dispatchers).get(dispatcher);
 

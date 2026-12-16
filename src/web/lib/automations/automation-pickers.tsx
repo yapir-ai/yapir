@@ -249,10 +249,10 @@ export function CapabilityPicker({
                     </span>
                   )}
               </div>
-              {grant && capability.parameters?.length ? (
+              {grant && (
                 <FixedArgumentFields
                   label={capability.label}
-                  parameters={capability.parameters}
+                  parameters={capability.parameters ?? []}
                   fixedArguments={grant.fixedArguments ?? {}}
                   onChange={(fixedArguments) =>
                     field.handleChange([
@@ -261,7 +261,7 @@ export function CapabilityPicker({
                     ])
                   }
                 />
-              ) : null}
+              )}
             </div>
           );
         }}

@@ -52,8 +52,9 @@ const ErrorCodes = {
     "A CI execution environment requires a CI repository, which must belong to the automation's project",
   UNKNOWN_EVENT_TYPE: "This event type is not registered",
   UNKNOWN_CAPABILITY: "This capability is not registered",
+  DUPLICATE_CAPABILITY: "A capability can be granted only once",
   INVALID_FIXED_ARGUMENT:
-    "A fixed argument must name a parameter of the tool, with its type",
+    "A fixed argument must name a parameter of the tool and follow its schema",
   UNKNOWN_DISPATCHER: "This dispatcher is not registered",
   GIT_HOST_MISMATCH:
     "This trigger, capability, dispatcher or repository belongs to another Git host than the project's",

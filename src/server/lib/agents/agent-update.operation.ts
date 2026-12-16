@@ -6,6 +6,8 @@ import { conflict, notFound } from "@server/lib/errors/error.factory";
 import type { TriggerEventRegistry } from "@server/lib/events/event-definition";
 import type { EventFilterService } from "@server/lib/events/event-filter.service";
 import { requireModelProvider } from "@server/lib/model-providers/model-provider.validator";
+import type { CapabilityRegistry } from "@server/lib/tools/capability-definition";
+import { requireValidGrants } from "@server/lib/tools/capability.validator";
 import { eq } from "drizzle-orm";
 
 import type { AgentInfoParamsDto } from "./agent-info.dto";
@@ -18,11 +20,13 @@ export function agentUpdateOperation({
   currentUser,
   triggerEventRegistry,
   eventFilterService,
+  capabilityRegistry,
 }: {
   db: Db;
   currentUser: CurrentUser;
   triggerEventRegistry: Promise<TriggerEventRegistry>;
   eventFilterService: EventFilterService;
+  capabilityRegistry: Promise<CapabilityRegistry>;
 }) {
   async function execute(
     { agentId }: AgentInfoParamsDto,
@@ -59,6 +63,14 @@ export function agentUpdateOperation({
         triggerEventRegistry,
         eventFilterService,
         requestDto.triggers
+      );
+    }
+
+    if (requestDto.capabilities) {
+      requireValidGrants(
+        await capabilityRegistry,
+        requestDto.capabilities,
+        current.capabilities
       );
     }
 
