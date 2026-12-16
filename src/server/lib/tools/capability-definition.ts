@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import type { FixedArguments } from "@server/lib/automations/automation.dto";
 import type { ExecutionSelect } from "@server/lib/db/schema";
 import type { CatalogMetadata } from "@server/lib/events/event-definition";
 import type { TaskContext } from "@server/lib/tasks/task.service";
@@ -10,16 +11,47 @@ export type ToolCallContext = ToolContext & { unscoped: boolean };
 
 export type ToolScope = "scoped" | "unscoped" | undefined;
 
+export interface ToolGrant {
+  scope: ToolScope;
+  fixedArguments?: FixedArguments;
+}
+
 export interface ToolDefinition {
   name: string;
-  register: (server: McpServer, context: ToolContext, scope: ToolScope) => void;
+  register: (server: McpServer, context: ToolContext, grant: ToolGrant) => void;
+}
+
+const parameterSchemas = {
+  string: z.string(),
+  number: z.number(),
+  boolean: z.boolean(),
+};
+
+export interface CapabilityParameter {
+  name: string;
+  description?: string;
+  type: keyof typeof parameterSchemas;
 }
 
 export interface CapabilityDefinition extends CatalogMetadata {
   name: string;
   description: string;
   scopable?: boolean;
+  parameters?: CapabilityParameter[];
   tools: ToolDefinition[];
+}
+
+export function acceptsFixedArguments(
+  { parameters }: CapabilityDefinition,
+  fixedArguments: FixedArguments = {}
+) {
+  return Object.entries(fixedArguments).every(([name, value]) =>
+    parameters?.some(
+      (parameter) =>
+        parameter.name === name &&
+        parameterSchemas[parameter.type].safeParse(value).success
+    )
+  );
 }
 
 export type CapabilityRegistry = ReadonlyMap<string, CapabilityDefinition>;
@@ -58,7 +90,7 @@ export function tool<Input extends z.ZodObject>({
 }): ToolDefinition {
   return {
     name,
-    register(server, context, scope) {
+    register(server, context, { scope }) {
       // The server sees any object schema: execute gets the input parsed by this tool's.
       const schema: z.ZodObject = inputSchema;
       server.registerTool(

@@ -4,18 +4,20 @@ import type { EventRegistry } from "@server/lib/events/event-definition";
 import type { TaskService } from "@server/lib/tasks/task.service";
 import { createMcpHandler } from "agents/mcp/server";
 
+import { acceptsFixedArguments } from "./capability-definition";
 import type {
   CapabilityDefinition,
   CapabilityRegistry,
   ToolDefinition,
+  ToolGrant,
   ToolScope,
 } from "./capability-definition";
 
 function grantScope(
-  capability: CapabilityDefinition | undefined,
+  capability: CapabilityDefinition,
   unscoped: boolean
 ): ToolScope {
-  if (capability?.scopable) {
+  if (capability.scopable) {
     return unscoped ? "unscoped" : "scoped";
   }
 }
@@ -44,31 +46,38 @@ export function taskMcpOperation({
       ...context.automation.triggers.flatMap(({ type }) =>
         // A trigger can name a type that left the registry, such as a former event type.
         (eventDefinitions.get(type)?.capabilities ?? []).map(
-          (name) => [name, false] as const
+          (name) => [name, { name, unscoped: false }] as const
         )
       ),
       ...context.automation.capabilities.map(
-        ({ name, unscoped }) => [name, unscoped] as const
+        (grant) => [grant.name, grant] as const
       ),
     ]);
 
     const tools = new Map<
       string,
-      { definition: ToolDefinition; scope: ToolScope }
+      { definition: ToolDefinition; grant: ToolGrant }
     >();
 
-    for (const [name, unscoped] of grants) {
-      // A granted capability can leave the registry, such as the tool of a deleted MCP server.
+    for (const [name, { unscoped, fixedArguments }] of grants) {
+      // A granted capability can leave the registry, such as the tool of a deleted MCP server, or lose a fixed parameter: its tools are then not exposed.
       const capability = capabilityDefinitions.get(name);
 
-      for (const definition of capability?.tools ?? []) {
-        const known = tools.get(definition.name)?.scope;
+      if (!capability || !acceptsFixedArguments(capability, fixedArguments)) {
+        continue;
+      }
+
+      for (const definition of capability.tools) {
+        const known = tools.get(definition.name)?.grant.scope;
         tools.set(definition.name, {
           definition,
-          scope:
-            known === "unscoped"
-              ? known
-              : (grantScope(capability, unscoped) ?? known),
+          grant: {
+            scope:
+              known === "unscoped"
+                ? known
+                : (grantScope(capability, unscoped) ?? known),
+            fixedArguments,
+          },
         });
       }
     }
@@ -77,8 +86,8 @@ export function taskMcpOperation({
       () => {
         const server = new McpServer({ name: "yapir", version: "1.0.0" });
 
-        for (const { definition, scope } of tools.values()) {
-          definition.register(server, context, scope);
+        for (const { definition, grant } of tools.values()) {
+          definition.register(server, context, grant);
         }
 
         return server;

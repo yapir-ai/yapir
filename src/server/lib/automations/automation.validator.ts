@@ -9,6 +9,7 @@ import type { TriggerEventRegistry } from "@server/lib/events/event-definition";
 import type { Dispatchers } from "@server/lib/executions/dispatcher";
 import { fitsProject } from "@server/lib/git/repository-provider";
 import { requireProject } from "@server/lib/projects/project.validator";
+import { acceptsFixedArguments } from "@server/lib/tools/capability-definition";
 import type { CapabilityRegistry } from "@server/lib/tools/capability-definition";
 
 import type { Trigger } from "./automation.dto";
@@ -80,7 +81,7 @@ export function automationValidator({
       }
     }
 
-    for (const { name } of capabilities) {
+    for (const { name, fixedArguments } of capabilities) {
       const definition = (await capabilityRegistry).get(name);
 
       if (!definition) {
@@ -89,6 +90,10 @@ export function automationValidator({
 
       if (!fitsProject(definition, project)) {
         throw badRequest("GIT_HOST_MISMATCH");
+      }
+
+      if (!acceptsFixedArguments(definition, fixedArguments)) {
+        throw badRequest("INVALID_FIXED_ARGUMENT");
       }
     }
 

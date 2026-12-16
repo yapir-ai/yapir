@@ -226,7 +226,7 @@ export const AutomationConfigurationFields = withFieldGroup({
                     {items.map((capability) => (
                       <span
                         key={capability.name}
-                        className="flex items-center gap-2"
+                        className="flex flex-wrap items-center gap-2"
                       >
                         <ConfigurationTitle>
                           {capability.label}
@@ -240,6 +240,15 @@ export const AutomationConfigurationFields = withFieldGroup({
                           ({ name, unscoped }) =>
                             name === capability.name && unscoped
                         ) && <Badge variant="outline">Unscoped</Badge>}
+                        {Object.entries(
+                          values.capabilities.find(
+                            ({ name }) => name === capability.name
+                          )?.fixedArguments ?? {}
+                        ).map(([name, value]) => (
+                          <Badge key={name} variant="outline">
+                            {name}: {String(value)}
+                          </Badge>
+                        ))}
                       </span>
                     ))}
                   </span>

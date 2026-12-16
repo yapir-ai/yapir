@@ -66,6 +66,8 @@ Yapir coordinates agents and humans around connected tools, with software develo
 
 **MCP server**: A remote MCP server configured by the organization, whose tools Yapir proxies to agents. _Avoid_: Connection, connector
 
+**Fixed argument**: The value of a parameter of an MCP server's tool that a grant of an automation or an agent sets. Yapir sends it with each call, and the agent neither sees nor sets it. _Avoid_: Default value, preset
+
 **Webhook**: An endpoint configured by the organization whose deliveries are events. _Avoid_: Connection, integration
 
 **Git host**: A connected Git hosting service, such as GitHub or a GitLab instance, from which Yapir knows repositories. _Avoid_: Origin, repository

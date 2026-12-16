@@ -38,6 +38,15 @@ export function mcp(baseURL: string) {
     );
   }
 
+  async function inputSchema(token: string, name: string) {
+    return await withClient(
+      token,
+      async (client) =>
+        (await client.listTools()).tools.find((tool) => tool.name === name)
+          ?.inputSchema
+    );
+  }
+
   // The JSON result of a tool call.
   async function call(
     token: string,
@@ -58,5 +67,5 @@ export function mcp(baseURL: string) {
     });
   }
 
-  return { tools, call };
+  return { tools, inputSchema, call };
 }
