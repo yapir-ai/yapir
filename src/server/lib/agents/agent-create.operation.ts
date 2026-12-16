@@ -4,6 +4,8 @@ import { agentTable } from "@server/lib/db/schema";
 import type { TriggerEventRegistry } from "@server/lib/events/event-definition";
 import type { EventFilterService } from "@server/lib/events/event-filter.service";
 import { requireModelProvider } from "@server/lib/model-providers/model-provider.validator";
+import type { CapabilityRegistry } from "@server/lib/tools/capability-definition";
+import { requireValidGrants } from "@server/lib/tools/capability.validator";
 
 import type { AgentCreateRequestDto } from "./agent-create.dto";
 import { toResponseDto } from "./agent.dto";
@@ -14,11 +16,13 @@ export function agentCreateOperation({
   currentUser,
   triggerEventRegistry,
   eventFilterService,
+  capabilityRegistry,
 }: {
   db: Db;
   currentUser: CurrentUser;
   triggerEventRegistry: Promise<TriggerEventRegistry>;
   eventFilterService: EventFilterService;
+  capabilityRegistry: Promise<CapabilityRegistry>;
 }) {
   async function execute(requestDto: AgentCreateRequestDto) {
     await currentUser.requireAdmin();
@@ -34,6 +38,10 @@ export function agentCreateOperation({
         eventFilterService,
         requestDto.triggers
       );
+    }
+
+    if (requestDto.capabilities) {
+      requireValidGrants(await capabilityRegistry, requestDto.capabilities, []);
     }
 
     const [agent] = await db.insert(agentTable).values(requestDto).returning();

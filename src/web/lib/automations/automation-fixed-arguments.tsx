@@ -1,11 +1,24 @@
-import type { FixedArguments } from "@server/lib/automations/automation.dto";
+import type {
+  FixedArgument,
+  FixedArguments,
+} from "@server/lib/automations/automation.dto";
+import {
+  fixedArgumentChoices,
+  fixedArgumentError,
+} from "@server/lib/tools/capability-parameter";
+import { Button } from "@web/components/ui/button";
 import {
   Disclosure,
   DisclosureContent,
   DisclosureHeader,
   DisclosureTrigger,
 } from "@web/components/ui/disclosure";
-import { Field, FieldDescription, FieldLabel } from "@web/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@web/components/ui/field";
 import { Input } from "@web/components/ui/input";
 import {
   Select,
@@ -14,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@web/components/ui/select";
+import { Trash2 } from "lucide-react";
 import { useId } from "react";
 
 import type { AutomationCapability } from "./automation-catalog.queries";
@@ -22,43 +36,38 @@ type Parameter = NonNullable<AutomationCapability["parameters"]>[number];
 
 const agentChooses = "Chosen by the agent";
 
-const booleanOptions = [
-  { value: null, label: agentChooses },
-  { value: "true", label: "true" },
-  { value: "false", label: "false" },
-];
-
-function ParameterField({
-  id,
-  parameter,
+function ParameterInput({
+  schema,
   value,
   onChange,
+  ...controlProps
 }: {
   id: string;
-  parameter: Parameter;
-  value?: FixedArguments[string];
-  onChange: (value?: FixedArguments[string]) => void;
+  "aria-invalid": boolean;
+  "aria-describedby"?: string;
+  schema: Parameter["schema"];
+  value?: FixedArgument;
+  onChange: (value?: FixedArgument) => void;
 }) {
-  if (parameter.type === "boolean") {
+  const choices = fixedArgumentChoices(schema);
+
+  if (choices) {
     return (
-      <Select
-        items={booleanOptions}
-        value={value === undefined ? null : String(value)}
-        onValueChange={(selected) =>
-          onChange(selected === null ? undefined : selected === "true")
-        }
+      <Select<FixedArgument>
+        value={value ?? null}
+        onValueChange={(selected) => onChange(selected ?? undefined)}
       >
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger {...controlProps} className="w-full">
           <SelectValue>
-            {(selected: string | null) =>
-              booleanOptions.find((option) => option.value === selected)?.label
+            {(selected: FixedArgument | null) =>
+              String(selected ?? agentChooses)
             }
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {booleanOptions.map((option) => (
-            <SelectItem key={option.value ?? ""} value={option.value}>
-              {option.label}
+          {[null, ...choices].map((choice) => (
+            <SelectItem key={String(choice)} value={choice}>
+              {String(choice ?? agentChooses)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -66,18 +75,78 @@ function ParameterField({
     );
   }
 
-  const parse = parameter.type === "number" ? Number : String;
+  const isText = schema.type === "string";
+  const parse = isText ? String : Number;
 
   return (
     <Input
-      id={id}
-      type={parameter.type === "number" ? "number" : "text"}
+      {...controlProps}
+      type={isText ? "text" : "number"}
       placeholder={agentChooses}
-      value={value === undefined ? "" : String(value)}
+      value={value === true || value === false ? String(value) : (value ?? "")}
       onChange={({ target }) =>
         onChange(target.value === "" ? undefined : parse(target.value))
       }
     />
+  );
+}
+
+function FixedArgumentField({
+  name,
+  schema,
+  value,
+  onChange,
+}: {
+  name: string;
+  schema?: Parameter["schema"];
+  value?: FixedArgument;
+  onChange: (value?: FixedArgument) => void;
+}) {
+  const id = useId();
+  const errorId = `${id}-error`;
+
+  const error =
+    value === undefined ? undefined : fixedArgumentError(schema, value);
+
+  const controlProps = {
+    id,
+    "aria-invalid": error !== undefined,
+    "aria-describedby": error && errorId,
+  };
+
+  return (
+    <Field data-invalid={error !== undefined}>
+      <FieldLabel htmlFor={id}>{name}</FieldLabel>
+      {schema?.description && (
+        <FieldDescription className="wrap-break-word">
+          {schema.description}
+        </FieldDescription>
+      )}
+      {schema ? (
+        <ParameterInput
+          {...controlProps}
+          schema={schema}
+          value={value}
+          onChange={onChange}
+        />
+      ) : (
+        <div className="flex gap-2">
+          <Input {...controlProps} readOnly value={String(value)} />
+          <Button
+            type="button"
+            variant="outline"
+            aria-label={`Remove ${name}`}
+            onClick={() => onChange()}
+          >
+            <Trash2 />
+            Remove
+          </Button>
+        </div>
+      )}
+      <FieldError id={errorId} className="wrap-break-word">
+        {error}
+      </FieldError>
+    </Field>
   );
 }
 
@@ -92,7 +161,12 @@ export function FixedArgumentFields({
   fixedArguments: FixedArguments;
   onChange: (fixedArguments: FixedArguments) => void;
 }) {
-  const id = useId();
+  const schemas = new Map(parameters.map(({ name, schema }) => [name, schema]));
+  const names = new Set([...schemas.keys(), ...Object.keys(fixedArguments)]);
+
+  if (names.size === 0) {
+    return null;
+  }
 
   return (
     <Disclosure defaultOpen={Object.keys(fixedArguments).length > 0}>
@@ -106,38 +180,25 @@ export function FixedArgumentFields({
         aria-label={`Fixed arguments of ${label}`}
       >
         <div className="flex flex-col gap-3">
-          {parameters.map((parameter) => {
-            const parameterId = `${id}-${parameter.name}`;
+          {[...names].map((name) => (
+            <FixedArgumentField
+              key={name}
+              name={name}
+              schema={schemas.get(name)}
+              value={fixedArguments[name]}
+              onChange={(value) => {
+                const others = Object.fromEntries(
+                  Object.entries(fixedArguments).filter(
+                    ([other]) => other !== name
+                  )
+                );
 
-            return (
-              <Field key={parameter.name}>
-                <FieldLabel htmlFor={parameterId}>{parameter.name}</FieldLabel>
-                {parameter.description && (
-                  <FieldDescription className="wrap-break-word">
-                    {parameter.description}
-                  </FieldDescription>
-                )}
-                <ParameterField
-                  id={parameterId}
-                  parameter={parameter}
-                  value={fixedArguments[parameter.name]}
-                  onChange={(value) => {
-                    const others = Object.fromEntries(
-                      Object.entries(fixedArguments).filter(
-                        ([name]) => name !== parameter.name
-                      )
-                    );
-
-                    onChange(
-                      value === undefined
-                        ? others
-                        : { ...others, [parameter.name]: value }
-                    );
-                  }}
-                />
-              </Field>
-            );
-          })}
+                onChange(
+                  value === undefined ? others : { ...others, [name]: value }
+                );
+              }}
+            />
+          ))}
         </div>
       </DisclosureContent>
     </Disclosure>

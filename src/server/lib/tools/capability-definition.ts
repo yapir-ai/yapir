@@ -5,6 +5,8 @@ import type { CatalogMetadata } from "@server/lib/events/event-definition";
 import type { TaskContext } from "@server/lib/tasks/task.service";
 import { z } from "zod";
 
+import type { CapabilityParameter } from "./capability-parameter";
+
 export type ToolContext = TaskContext & { execution: ExecutionSelect };
 
 export type ToolCallContext = ToolContext & { unscoped: boolean };
@@ -21,37 +23,12 @@ export interface ToolDefinition {
   register: (server: McpServer, context: ToolContext, grant: ToolGrant) => void;
 }
 
-const parameterSchemas = {
-  string: z.string(),
-  number: z.number(),
-  boolean: z.boolean(),
-};
-
-export interface CapabilityParameter {
-  name: string;
-  description?: string;
-  type: keyof typeof parameterSchemas;
-}
-
 export interface CapabilityDefinition extends CatalogMetadata {
   name: string;
   description: string;
   scopable?: boolean;
   parameters?: CapabilityParameter[];
   tools: ToolDefinition[];
-}
-
-export function acceptsFixedArguments(
-  { parameters }: CapabilityDefinition,
-  fixedArguments: FixedArguments = {}
-) {
-  return Object.entries(fixedArguments).every(([name, value]) =>
-    parameters?.some(
-      (parameter) =>
-        parameter.name === name &&
-        parameterSchemas[parameter.type].safeParse(value).success
-    )
-  );
 }
 
 export type CapabilityRegistry = ReadonlyMap<string, CapabilityDefinition>;

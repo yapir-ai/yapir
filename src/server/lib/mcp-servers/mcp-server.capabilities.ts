@@ -1,10 +1,8 @@
 import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import type { FixedArguments } from "@server/lib/automations/automation.dto";
 import type { McpServerSelect } from "@server/lib/db/schema";
-import type {
-  CapabilityDefinition,
-  CapabilityParameter,
-} from "@server/lib/tools/capability-definition";
+import type { CapabilityDefinition } from "@server/lib/tools/capability-definition";
+import { ParameterSchema } from "@server/lib/tools/capability-parameter";
 import { z } from "zod";
 
 import type { McpServerClient } from "./mcp-server.client";
@@ -13,24 +11,11 @@ import type { McpTool } from "./mcp-server.dto";
 
 const ToolArguments = z.record(z.string(), z.json());
 
-const ParameterType = z.object({
-  type: z.enum(["string", "number", "integer", "boolean"]),
-  description: z.string().optional(),
-});
-
 function toParameters({ properties = {} }: McpTool["inputSchema"]) {
   return Object.entries(properties).flatMap(([name, property]) => {
-    const parsed = ParameterType.safeParse(property);
+    const parsed = ParameterSchema.safeParse(property);
 
-    return parsed.success
-      ? [
-          {
-            name,
-            description: parsed.data.description,
-            type: parsed.data.type === "integer" ? "number" : parsed.data.type,
-          } satisfies CapabilityParameter,
-        ]
-      : [];
+    return parsed.success ? [{ name, schema: parsed.data }] : [];
   });
 }
 

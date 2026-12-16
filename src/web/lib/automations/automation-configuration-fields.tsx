@@ -3,6 +3,7 @@ import type {
   Trigger,
 } from "@server/lib/automations/automation.dto";
 import { scheduleEventType } from "@server/lib/schedules/schedule.trigger";
+import { fixedArgumentErrors } from "@server/lib/tools/capability-parameter";
 import { webhookEventType } from "@server/lib/webhooks/webhook.dto";
 import { useLiveSuspenseQuery } from "@tanstack/react-db";
 import { useSelector } from "@tanstack/react-store";
@@ -113,6 +114,14 @@ export const AutomationConfigurationFields = withFieldGroup({
       capabilities.filter((capability) =>
         effectiveCapabilities.has(capability.name)
       )
+    );
+
+    const capabilityErrors = capabilities.flatMap((capability) =>
+      values.capabilities
+        .filter(({ name }) => name === capability.name)
+        .flatMap(({ fixedArguments }) =>
+          fixedArgumentErrors(capability, fixedArguments)
+        )
     );
 
     function removeTrigger(index: number) {
@@ -262,6 +271,11 @@ export const AutomationConfigurationFields = withFieldGroup({
             </span>
             <Pencil size={13} />
           </ConfigurationSummary>
+          {capabilityErrors.map((error) => (
+            <FieldError key={error} className="wrap-break-word">
+              {error}
+            </FieldError>
+          ))}
         </FormSection>
         <Dialog
           open={!readOnly && picker !== null}

@@ -74,3 +74,32 @@ test("an agent whose grant fixes a parameter that the tool no longer has gets no
 
   expect(await mcp.tools(executionToken)).toEqual([]);
 });
+
+test("an agent whose grant fixes a value that the tool no longer accepts keeps the tool", async ({
+  insert,
+  mcp,
+}) => {
+  const server = await insert(mcpServerRow, {
+    tools: [
+      {
+        name: "send",
+        inputSchema: {
+          type: "object",
+          properties: { channelId: { type: "string", enum: ["spaces/BBB"] } },
+        },
+      },
+    ],
+  });
+
+  await insertRunningExecution(insert, {
+    capabilities: [
+      {
+        name: `mcp.${server.id}.send`,
+        unscoped: false,
+        fixedArguments: { channelId: channel },
+      },
+    ],
+  });
+
+  expect(await mcp.tools(executionToken)).toEqual([`mcp_${server.slug}_send`]);
+});

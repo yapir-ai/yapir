@@ -20,8 +20,16 @@ export const triggersSchema = z
   .array(triggerSchema)
   .describe("Rules selecting the events that activate the agent");
 
+export const FixedArgumentSchema = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+]);
+
+export type FixedArgument = z.infer<typeof FixedArgumentSchema>;
+
 const fixedArgumentsSchema = z
-  .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+  .record(z.string(), FixedArgumentSchema)
   .describe(
     "For a tool of an MCP server: the values of its parameters. Yapir sends them with each call: the agent neither sees nor sets them"
   );
@@ -47,7 +55,7 @@ export const ciRepositoryIdSchema = z
 export const capabilitiesSchema = z
   .array(capabilityGrantSchema)
   .describe(
-    "Capabilities beyond those the triggers' events grant. A capability a trigger grants is listed only to unscope it"
+    "Capabilities beyond those the triggers' events grant. A capability a trigger grants is listed only to unscope it. List each capability once"
   );
 
 export const AutomationInstructionsSchema = z

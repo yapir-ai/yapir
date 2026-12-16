@@ -1,10 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/server";
+import type { FixedArguments } from "@server/lib/automations/automation.dto";
 import type { ExecutionSelect } from "@server/lib/db/schema";
 import type { EventRegistry } from "@server/lib/events/event-definition";
 import type { TaskService } from "@server/lib/tasks/task.service";
 import { createMcpHandler } from "agents/mcp/server";
 
-import { acceptsFixedArguments } from "./capability-definition";
 import type {
   CapabilityDefinition,
   CapabilityRegistry,
@@ -21,6 +21,14 @@ function grantScope(
     return unscoped ? "unscoped" : "scoped";
   }
 }
+
+const hasParameters = (
+  { parameters = [] }: CapabilityDefinition,
+  fixedArguments: FixedArguments = {}
+) =>
+  Object.keys(fixedArguments).every((name) =>
+    parameters.some((parameter) => parameter.name === name)
+  );
 
 export function taskMcpOperation({
   taskService,
@@ -63,7 +71,7 @@ export function taskMcpOperation({
       // A granted capability can leave the registry, such as the tool of a deleted MCP server, or lose a fixed parameter: its tools are then not exposed.
       const capability = capabilityDefinitions.get(name);
 
-      if (!capability || !acceptsFixedArguments(capability, fixedArguments)) {
+      if (!capability || !hasParameters(capability, fixedArguments)) {
         continue;
       }
 
