@@ -23,7 +23,7 @@ export const effectKinds = new Map<
   ],
   ["note", { label: "Comment", action: "Commented on", group: "comment" }],
   ["comment", { label: "Comment", action: "Commented on", group: "comment" }],
-  ["changelog", { label: "Assignment" }],
+  ["changelog", { label: "Update", action: "Updated" }],
   ["commit", { label: "Commit", action: "Pushed to" }],
 ]);
 

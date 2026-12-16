@@ -1,4 +1,5 @@
 import type { EffectService } from "@server/lib/effects/effect.service";
+import { badRequest } from "@server/lib/errors/error.factory";
 import type {
   AssociationScope,
   TaskService,
@@ -40,6 +41,15 @@ const issueIdOrKey = z
   .min(1)
   .describe("An issue ID or key, such as KAN-12");
 
+const transitionsSchema = z.object({
+  transitions: z.array(
+    z.object({
+      id: z.string(),
+      to: z.object({ id: z.string(), name: z.string() }),
+    })
+  ),
+});
+
 const fields = Object.keys(issueSchema.shape.fields.shape).join(",");
 
 export function jiraTools({
@@ -72,6 +82,32 @@ export function jiraTools({
     }
 
     return { issue, site, service };
+  }
+
+  async function recordChange(
+    { issue, site, service }: Awaited<ReturnType<typeof requireIssue>>,
+    isChange: (item: z.infer<typeof jiraChangelogItemSchema>) => boolean,
+    context: ToolCallContext
+  ) {
+    const yapir = await service.myself();
+
+    const changelog = await service.list(
+      `/issue/${issue.id}/changelog`,
+      changelogPageSchema
+    );
+
+    const change = changelog.findLast(
+      ({ author, items }) =>
+        author.accountId === yapir.accountId && items.some(isChange)
+    );
+
+    if (change) {
+      await effectService.record(
+        site.reference("changelog", change.id),
+        site.issuePresentation(issue),
+        context
+      );
+    }
   }
 
   const issueGet = tool({
@@ -200,36 +236,101 @@ export function jiraTools({
     async execute({ issueIdOrKey: key, accountId }, context) {
       const { issue, site, service } = await requireIssue(context, key, "task");
 
-      const yapir = await service.myself();
-      const assignee = accountId ?? yapir.accountId;
+      const assignee = accountId ?? (await service.myself()).accountId;
       await service.request(`/issue/${issue.id}/assignee`, z.null(), {
         method: "PUT",
         body: { accountId: assignee },
       });
 
-      // The assignment returns nothing: its changelog entry identifies the effect.
-      const changelog = await service.list(
-        `/issue/${issue.id}/changelog`,
-        changelogPageSchema
+      await recordChange(
+        { issue, site, service },
+        (item) => item.field === "assignee" && item.to === assignee,
+        context
       );
 
-      const assignment = changelog.findLast(
-        ({ author, items }) =>
-          author.accountId === yapir.accountId &&
-          items.some(
-            (item) => item.field === "assignee" && item.to === assignee
-          )
+      return { key: issue.key, accountId: assignee };
+    },
+  });
+
+  const issueUpdate = tool({
+    name: "jira_issue_update",
+    description:
+      "Edit an issue, as Jira's PUT /rest/api/2/issue/{issueIdOrKey}. Only the given fields change, and the labels replace the current ones.",
+    inputSchema: z.object({
+      issueIdOrKey,
+      summary: z.string().min(1).optional(),
+      description: z
+        .string()
+        .optional()
+        .describe("The description, in Jira wiki markup"),
+      labels: z.array(z.string()).optional(),
+      priority: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("The name of the priority, such as High"),
+    }),
+    async execute({ issueIdOrKey: key, priority, ...edited }, context) {
+      const { issue, service } = await requireIssue(context, key, "task");
+
+      const changes = {
+        ...edited,
+        ...(priority && { priority: { name: priority } }),
+      };
+
+      await service.request(`/issue/${issue.id}`, z.null(), {
+        method: "PUT",
+        body: { fields: changes },
+      });
+
+      const updated = await requireIssue(context, issue.id, "task");
+
+      await recordChange(updated, (item) => item.field in changes, context);
+
+      return updated.issue;
+    },
+  });
+
+  const issueTransition = tool({
+    name: "jira_issue_transition",
+    description:
+      "Change the status of an issue, as Jira's POST /rest/api/2/issue/{issueIdOrKey}/transitions. The status must be reachable from the current one.",
+    inputSchema: z.object({
+      issueIdOrKey,
+      status: z
+        .string()
+        .min(1)
+        .describe("The name of the status, such as In Progress"),
+    }),
+    async execute({ issueIdOrKey: key, status }, context) {
+      const { issue, site, service } = await requireIssue(context, key, "task");
+
+      const { transitions } = await service.request(
+        `/issue/${issue.id}/transitions`,
+        transitionsSchema
       );
 
-      if (assignment) {
-        await effectService.record(
-          site.reference("changelog", assignment.id),
-          site.issuePresentation(issue),
-          context
+      const transition = transitions.find(({ to }) => to.name === status);
+
+      if (!transition) {
+        throw badRequest(
+          "JIRA_STATUS_UNREACHABLE",
+          `${issue.key} cannot reach "${status}". Its reachable statuses are: ${transitions.map(({ to }) => to.name).join(", ")}`
         );
       }
 
-      return { key: issue.key, accountId: assignee };
+      await service.request(`/issue/${issue.id}/transitions`, z.null(), {
+        method: "POST",
+        body: { transition: { id: transition.id } },
+      });
+
+      await recordChange(
+        { issue, site, service },
+        (item) => item.field === "status" && item.to === transition.to.id,
+        context
+      );
+
+      return { key: issue.key, status: transition.to.name };
     },
   });
 
@@ -239,5 +340,7 @@ export function jiraTools({
     issueCommentsList,
     issueCommentAdd,
     issueAssign,
+    issueUpdate,
+    issueTransition,
   };
 }

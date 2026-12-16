@@ -34,5 +34,22 @@ export function jiraCapabilities(
       description: "Assign the issues",
       tools: [tools.issueAssign],
     },
+    {
+      name: "jira.issues.update",
+      scopable: true,
+      ...metadata,
+      label: "Update",
+      description:
+        "Change the summary, description, labels and priority of the issues",
+      tools: [tools.issueUpdate],
+    },
+    {
+      name: "jira.issues.transition",
+      scopable: true,
+      ...metadata,
+      label: "Change status",
+      description: "Change the status of the issues",
+      tools: [tools.issueTransition],
+    },
   ];
 }
