@@ -1,5 +1,5 @@
 import type { Clock } from "@server/lib/clock/clock";
-import type { Db } from "@server/lib/db";
+import type { Db, Transaction } from "@server/lib/db";
 import { effectTable } from "@server/lib/db/schema";
 import { forbidden } from "@server/lib/errors/error.factory";
 import type {
@@ -40,13 +40,14 @@ export function effectService({ db, clock }: { db: Db; clock: Clock }) {
   }
 
   async function author(
-    resource: ResourceReference | undefined
+    resource: ResourceReference | null | undefined,
+    reader: Db | Transaction = db
   ): Promise<YapirAuthor | null> {
     if (!resource) {
       return null;
     }
 
-    const effect = await db.query.effectTable.findFirst({
+    const effect = await reader.query.effectTable.findFirst({
       columns: {
         agentId: true,
         agentName: true,

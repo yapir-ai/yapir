@@ -68,6 +68,9 @@ export type EventNotificationData = Pick<
   "type" | "data" | "author"
 >;
 
+export type TaskEventNotification = EventNotificationData &
+  Partial<Pick<PreparedEvent, "authored">>;
+
 // How an accepted event reads in a task's timeline.
 export interface EventPresentation {
   // A Yapir agent or user is identified by its ID, a person of a provider by their avatar.

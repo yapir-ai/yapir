@@ -9,9 +9,9 @@ import type {
 import { ConnectionTypeSchema } from "@server/lib/connections/connection.dto";
 import type { ConnectionSettings } from "@server/lib/connections/connection.dto";
 import type {
-  EventNotificationData,
   EventPresentation,
   ResourcePresentation,
+  TaskEventNotification,
 } from "@server/lib/events/event-definition";
 import { TaskEventStateSchema } from "@server/lib/events/task-event.dto";
 import type { DispatcherName } from "@server/lib/executions/dispatcher.dto";
@@ -562,7 +562,7 @@ export const taskEventTable = pgTable(
       .notNull()
       .references(() => taskTable.id, { onDelete: "cascade" }),
     eventId: text("event_id").notNull(),
-    notification: jsonb().$type<EventNotificationData>().notNull(),
+    notification: jsonb().$type<TaskEventNotification>().notNull(),
     receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
     state: taskEventStateEnum().notNull().default("pending"),
     executionId: uuid("execution_id").references(() => executionTable.id, {

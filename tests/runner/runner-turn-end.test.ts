@@ -2,6 +2,7 @@ import type { ExecutionSelect, TaskSelect } from "@server/lib/db/schema";
 import { hashSecret } from "@server/lib/executions/execution-secret";
 import { agentRow } from "@test/kit/factories/agent";
 import { automationRow } from "@test/kit/factories/automation";
+import { effectRow } from "@test/kit/factories/effect";
 import { executionRow } from "@test/kit/factories/execution";
 import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
@@ -44,7 +45,7 @@ async function insertClaimedTask(
     ...override.execution,
   });
 
-  return { automation, task, execution };
+  return { agent, automation, task, execution };
 }
 
 test("a turn end acknowledges the turn's events and starts the next turn with the pending ones", async ({
@@ -137,5 +138,53 @@ test("a turn end without pending events ends the execution and rests the task", 
       consecutiveFailures: 0,
       stateChangedAt: clock.now,
     },
+  ]);
+});
+
+test("a turn end ignores the event of the agent's own action, received before its effect", async ({
+  request,
+  db,
+  insert,
+  clock,
+}) => {
+  const { agent, automation, task, execution } =
+    await insertClaimedTask(insert);
+
+  const comment = {
+    integration: "github",
+    host: "github.com",
+    kind: "issue_comment",
+    externalId: "9001",
+  };
+
+  await insert(taskEventRow, {
+    taskId: task.id,
+    notification: {
+      type: "github.issue_comment.created",
+      data: {},
+      author: null,
+      authored: comment,
+    },
+    receivedAt: clock.now,
+  });
+
+  await insert(effectRow, {
+    ...comment,
+    automationId: automation.id,
+    taskId: task.id,
+    agentId: agent.id,
+    executionId: execution.id,
+  });
+
+  const response = await request.post("/api/runner/turn-end", {
+    headers: { authorization: `Bearer ${token}` },
+    data: {},
+  });
+
+  expect(await response.json()).toEqual({ attempt: "succeeded" });
+  expect(await db.query.taskEventTable.findMany()).toEqual([]);
+
+  expect(await db.query.taskTable.findMany()).toEqual([
+    { ...task, state: "idle", stateChangedAt: clock.now },
   ]);
 });

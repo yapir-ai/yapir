@@ -6,8 +6,10 @@ import {
   taskTable,
 } from "@server/lib/db/schema";
 import type { ExecutionSelect, TaskSelect } from "@server/lib/db/schema";
+import type { EffectService } from "@server/lib/effects/effect.service";
 import { notFound } from "@server/lib/errors/error.factory";
 import type {
+  EventNotificationData,
   EventResource,
   PreparedEvent,
 } from "@server/lib/events/event-definition";
@@ -16,6 +18,7 @@ import type { ExecutionFailRequestDto } from "@server/lib/executions/execution-f
 import {
   claimTimeout,
   leaseDuration,
+  pullInterval,
 } from "@server/lib/executions/execution-lease";
 import type { ExecutionPullRequestDto } from "@server/lib/executions/execution-pull.dto";
 import { usageColumns } from "@server/lib/executions/execution-usage";
@@ -64,6 +67,7 @@ export function taskLifecycle({
   clock,
   executionContext,
   taskService,
+  effectService,
   executionDispatchService,
   modelProviderResolveOperation,
 }: {
@@ -71,6 +75,7 @@ export function taskLifecycle({
   clock: Clock;
   executionContext: Pick<ExecutionContext, "waitUntil">;
   taskService: TaskService;
+  effectService: EffectService;
   executionDispatchService: ExecutionDispatchService;
   modelProviderResolveOperation: ModelProviderResolveOperation;
 }) {
@@ -86,6 +91,7 @@ export function taskLifecycle({
             type: event.type,
             data: event.data,
             author: event.author,
+            authored: event.authored,
           },
         })
         .onConflictDoNothing()
@@ -140,7 +146,7 @@ export function taskLifecycle({
 
       return {
         attempt: "running" as const,
-        events: await takeWaitingEvents(change, execution),
+        events: await takeWaitingEvents(change, execution, { midTurn: true }),
       };
     });
   }
@@ -163,7 +169,9 @@ export function taskLifecycle({
         .set({ state: "acknowledged" })
         .where(heldEvents(execution.id));
 
-      const events = await takeWaitingEvents(change, execution);
+      const events = await takeWaitingEvents(change, execution, {
+        midTurn: false,
+      });
 
       if (events.length > 0) {
         return { attempt: "running" as const, events };
@@ -278,19 +286,55 @@ export function taskLifecycle({
       .where(eq(executionTable.id, execution.id));
   }
 
-  async function takeWaitingEvents({ tx }: Change, execution: ExecutionSelect) {
+  async function takeWaitingEvents(
+    { tx, task, now }: Change,
+    execution: ExecutionSelect,
+    { midTurn }: { midTurn: boolean }
+  ) {
     const waiting = await tx
-      .select({ notification: taskEventTable.notification })
+      .select()
       .from(taskEventTable)
-      .where(waitingEvents(execution.taskId))
+      .where(waitingEvents(task.id))
       .orderBy(taskEventTable.receivedAt);
 
-    await tx
-      .update(taskEventTable)
-      .set({ state: "delivered", executionId: execution.id })
-      .where(waitingEvents(execution.taskId));
+    const taken: EventNotificationData[] = [];
 
-    return waiting.map(({ notification }) => notification);
+    for (const { eventId, receivedAt, notification } of waiting) {
+      const { type, data, authored } = notification;
+
+      const author =
+        notification.author ?? (await effectService.author(authored, tx));
+
+      const row = and(
+        eq(taskEventTable.taskId, task.id),
+        eq(taskEventTable.eventId, eventId)
+      );
+
+      if (author?.automationId === task.automationId) {
+        await tx.delete(taskEventTable).where(row);
+        continue;
+      }
+
+      const effectMayFollow =
+        midTurn && authored && !author && later(receivedAt, pullInterval) > now;
+
+      if (effectMayFollow) {
+        continue;
+      }
+
+      await tx
+        .update(taskEventTable)
+        .set({
+          state: "delivered",
+          executionId: execution.id,
+          notification: { ...notification, author },
+        })
+        .where(row);
+
+      taken.push({ type, data, author });
+    }
+
+    return taken;
   }
 
   async function interrupt(
