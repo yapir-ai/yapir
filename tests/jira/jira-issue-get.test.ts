@@ -35,8 +35,10 @@ test("an execution reads an issue of the Jira site of its project, with the toke
 
   expect(await jiraApi.requests()).toEqual([
     {
+      method: "GET",
       path: "/ex/jira/cloud-tima/rest/api/2/issue/KAN-1",
       authorization: "Bearer jira-api-token",
+      body: null,
     },
   ]);
 });

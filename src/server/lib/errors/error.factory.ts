@@ -47,6 +47,7 @@ const ErrorCodes = {
   PROJECT_JIRA_CONNECTION_INVALID: "The Jira connection could not be found",
   JIRA_SITE_NOT_LINKED:
     "The project of the current Task links no Jira site: a Project Admin links one in the project settings",
+  JIRA_STATUS_UNREACHABLE: "No transition of this issue reaches this status",
   CI_REPOSITORY_INVALID:
     "A CI execution environment requires a CI repository, which must belong to the automation's project",
   UNKNOWN_EVENT_TYPE: "This event type is not registered",

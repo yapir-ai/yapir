@@ -1,4 +1,5 @@
 import type { EffectService } from "@server/lib/effects/effect.service";
+import { badRequest } from "@server/lib/errors/error.factory";
 import type {
   AssociationScope,
   TaskService,
@@ -14,6 +15,7 @@ import {
   jiraUserSchema,
 } from "./jira-event";
 import type { JiraSites } from "./jira-sites";
+import type { JiraService } from "./jira.service";
 
 const issueSchema = jiraIssueDetailsSchema.extend({
   fields: jiraIssueDetailsSchema.shape.fields.extend({
@@ -40,7 +42,23 @@ const issueIdOrKey = z
   .min(1)
   .describe("An issue ID or key, such as KAN-12");
 
+const transitionsSchema = z.object({
+  transitions: z.array(
+    z.object({
+      id: z.string(),
+      to: z.object({ id: z.string(), name: z.string() }),
+    })
+  ),
+});
+
 const fields = Object.keys(issueSchema.shape.fields.shape).join(",");
+
+async function getIssue(service: JiraService, idOrKey: string) {
+  return await service.request(
+    `/issue/${encodeURIComponent(idOrKey)}?fields=${fields}`,
+    issueSchema
+  );
+}
 
 export function jiraTools({
   sites,
@@ -58,10 +76,7 @@ export function jiraTools({
   ) {
     const { site, service } = sites.requireProject(project);
 
-    const issue = await service.request(
-      `/issue/${encodeURIComponent(key)}?fields=${fields}`,
-      issueSchema
-    );
+    const issue = await getIssue(service, key);
 
     if (!unscoped) {
       await taskService.requireAssociation(
@@ -72,6 +87,34 @@ export function jiraTools({
     }
 
     return { issue, site, service };
+  }
+
+  async function changeIssue(
+    { issue, site, service }: Awaited<ReturnType<typeof requireIssue>>,
+    { path = "", ...write }: { path?: string; method: string; body: unknown },
+    isChange: (item: z.infer<typeof jiraChangelogItemSchema>) => boolean,
+    context: ToolCallContext
+  ) {
+    const yapir = await service.myself();
+    await service.request(`/issue/${issue.id}${path}`, z.null(), write);
+
+    const changelog = await service.list(
+      `/issue/${issue.id}/changelog`,
+      changelogPageSchema
+    );
+
+    const change = changelog.findLast(
+      ({ author, items }) =>
+        author.accountId === yapir.accountId && items.some(isChange)
+    );
+
+    if (change) {
+      await effectService.record(
+        site.reference("changelog", change.id),
+        site.issuePresentation(issue),
+        context
+      );
+    }
   }
 
   const issueGet = tool({
@@ -198,38 +241,103 @@ export function jiraTools({
       accountId: z.string().min(1).optional(),
     }),
     async execute({ issueIdOrKey: key, accountId }, context) {
-      const { issue, site, service } = await requireIssue(context, key, "task");
+      const access = await requireIssue(context, key, "task");
 
-      const yapir = await service.myself();
-      const assignee = accountId ?? yapir.accountId;
-      await service.request(`/issue/${issue.id}/assignee`, z.null(), {
-        method: "PUT",
-        body: { accountId: assignee },
-      });
+      const assignee = accountId ?? (await access.service.myself()).accountId;
 
-      // The assignment returns nothing: its changelog entry identifies the effect.
-      const changelog = await service.list(
-        `/issue/${issue.id}/changelog`,
-        changelogPageSchema
+      await changeIssue(
+        access,
+        { path: "/assignee", method: "PUT", body: { accountId: assignee } },
+        (item) => item.field === "assignee" && item.to === assignee,
+        context
       );
 
-      const assignment = changelog.findLast(
-        ({ author, items }) =>
-          author.accountId === yapir.accountId &&
-          items.some(
-            (item) => item.field === "assignee" && item.to === assignee
-          )
+      return { key: access.issue.key, accountId: assignee };
+    },
+  });
+
+  const issueUpdate = tool({
+    name: "jira_issue_update",
+    description:
+      "Edit an issue, as Jira's PUT /rest/api/2/issue/{issueIdOrKey}. Only the given fields change, and the labels replace the current ones.",
+    inputSchema: z.object({
+      issueIdOrKey,
+      summary: z.string().min(1).optional(),
+      description: z
+        .string()
+        .optional()
+        .describe("The description, in Jira wiki markup"),
+      labels: z.array(z.string()).optional(),
+      priority: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("The name of the priority, such as High"),
+    }),
+    async execute({ issueIdOrKey: key, priority, ...edited }, context) {
+      const access = await requireIssue(context, key, "task");
+      const { issue, service } = access;
+
+      const changes = {
+        ...edited,
+        ...(priority && { priority: { name: priority } }),
+      };
+
+      await changeIssue(
+        {
+          ...access,
+          issue: { ...issue, fields: { ...issue.fields, ...changes } },
+        },
+        { method: "PUT", body: { fields: changes } },
+        (item) => item.field in changes,
+        context
       );
 
-      if (assignment) {
-        await effectService.record(
-          site.reference("changelog", assignment.id),
-          site.issuePresentation(issue),
-          context
+      return await getIssue(service, issue.id);
+    },
+  });
+
+  const issueTransition = tool({
+    name: "jira_issue_transition",
+    description:
+      "Change the status of an issue, as Jira's POST /rest/api/2/issue/{issueIdOrKey}/transitions. The status must be reachable from the current one.",
+    inputSchema: z.object({
+      issueIdOrKey,
+      status: z
+        .string()
+        .min(1)
+        .describe("The name of the status, such as In Progress"),
+    }),
+    async execute({ issueIdOrKey: key, status }, context) {
+      const access = await requireIssue(context, key, "task");
+      const { issue, service } = access;
+
+      const { transitions } = await service.request(
+        `/issue/${issue.id}/transitions`,
+        transitionsSchema
+      );
+
+      const transition = transitions.find(({ to }) => to.name === status);
+
+      if (!transition) {
+        throw badRequest(
+          "JIRA_STATUS_UNREACHABLE",
+          `${issue.key} cannot reach "${status}". Its reachable statuses are: ${transitions.map(({ to }) => to.name).join(", ")}`
         );
       }
 
-      return { key: issue.key, accountId: assignee };
+      await changeIssue(
+        access,
+        {
+          path: "/transitions",
+          method: "POST",
+          body: { transition: { id: transition.id } },
+        },
+        (item) => item.field === "status" && item.to === transition.to.id,
+        context
+      );
+
+      return { key: issue.key, status: transition.to.name };
     },
   });
 
@@ -239,5 +347,7 @@ export function jiraTools({
     issueCommentsList,
     issueCommentAdd,
     issueAssign,
+    issueUpdate,
+    issueTransition,
   };
 }
