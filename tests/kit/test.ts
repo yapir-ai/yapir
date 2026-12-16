@@ -12,6 +12,8 @@ import { serverClock } from "./clock";
 import { truncate } from "./database";
 import { userRow } from "./factories/user";
 import { github } from "./github";
+import { gitlab } from "./gitlab";
+import { gitlabApi } from "./gitlab-api";
 import { inserter } from "./insert";
 import { jira } from "./jira";
 import { jiraApi } from "./jira-api";
@@ -27,6 +29,8 @@ export const test = base.extend<{
   insert: ReturnType<typeof inserter>;
   clock: ReturnType<typeof serverClock>;
   github: ReturnType<typeof github>;
+  gitlab: ReturnType<typeof gitlab>;
+  gitlabApi: ReturnType<typeof gitlabApi>;
   jira: ReturnType<typeof jira>;
   jiraApi: ReturnType<typeof jiraApi>;
   oidc: ReturnType<typeof oidc>;
@@ -59,6 +63,12 @@ export const test = base.extend<{
   },
   github: async ({ db, request }, use) => {
     await use(github(db, request));
+  },
+  gitlab: async ({ request }, use) => {
+    await use(gitlab(request));
+  },
+  gitlabApi: async ({ instance }, use) => {
+    await use(gitlabApi(instance.env.GITLAB_API_URL!));
   },
   jira: async ({ request }, use) => {
     await use(jira(request));
