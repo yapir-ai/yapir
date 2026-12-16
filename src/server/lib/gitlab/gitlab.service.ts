@@ -12,6 +12,16 @@ export function gitlabApiUrl(
   return GITLAB_API_URL ?? connection.url;
 }
 
+export class GitlabError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "GitlabError";
+    this.status = status;
+  }
+}
+
 export function gitlabService(
   connection: ConnectionOf<"gitlab">,
   env: Pick<ApiEnv, "GITLAB_API_URL">
@@ -50,8 +60,9 @@ export function gitlabService(
     });
 
     if (!response.ok) {
-      throw new Error(
-        `GitLab ${method} ${path} failed with ${response.status}: ${await response.text()}`
+      throw new GitlabError(
+        `GitLab ${method} ${path} failed with ${response.status}: ${await response.text()}`,
+        response.status
       );
     }
 

@@ -1,7 +1,10 @@
 import type { Db } from "@server/lib/db";
 import { resourceActivityTable, resourceTable } from "@server/lib/db/schema";
 import type { ResourceActivitySelect } from "@server/lib/db/schema";
-import type { PreparedEvent } from "@server/lib/events/event-definition";
+import type {
+  PreparedEvent,
+  ResourceReference,
+} from "@server/lib/events/event-definition";
 import { and, eq, lt, lte, notExists } from "drizzle-orm";
 
 import type { ResourceActivityType } from "./resource.dto";
@@ -74,23 +77,38 @@ export async function observeResources(
       continue;
     }
 
-    const resource = await db.query.resourceTable.findFirst({
-      columns: { id: true },
-      where: reference,
+    await recordActivity(db, reference, event.authored, {
+      ...activity,
+      eventId: event.id,
+      at,
     });
-
-    await db
-      .insert(resourceActivityTable)
-      .values({
-        ...activity,
-        resourceId: resource!.id,
-        eventId: event.id,
-        authoredIntegration: event.authored?.integration,
-        authoredHost: event.authored?.host,
-        authoredKind: event.authored?.kind,
-        authoredExternalId: event.authored?.externalId,
-        at,
-      })
-      .onConflictDoNothing();
   }
+}
+
+export async function recordActivity(
+  db: Db,
+  reference: ResourceReference,
+  authored: ResourceReference | null,
+  activity: Activity & Pick<ResourceActivitySelect, "eventId" | "at">
+) {
+  const resource = await db.query.resourceTable.findFirst({
+    columns: { id: true },
+    where: reference,
+  });
+
+  if (!resource) {
+    return;
+  }
+
+  await db
+    .insert(resourceActivityTable)
+    .values({
+      ...activity,
+      resourceId: resource.id,
+      authoredIntegration: authored?.integration,
+      authoredHost: authored?.host,
+      authoredKind: authored?.kind,
+      authoredExternalId: authored?.externalId,
+    })
+    .onConflictDoNothing();
 }

@@ -7,6 +7,8 @@ import type {
   ResourceReference,
   YapirAuthor,
 } from "@server/lib/events/event-definition";
+import { recordActivity } from "@server/lib/resources/resource-observe";
+import type { ResourceActivityType } from "@server/lib/resources/resource.dto";
 import type { ToolContext } from "@server/lib/tools/capability-definition";
 
 function header(agentName: string) {
@@ -33,6 +35,22 @@ export function effectService({ db, clock }: { db: Db; clock: Clock }) {
       })
       // A commit pushed again is already recorded.
       .onConflictDoNothing();
+  }
+
+  async function recordWithActivity(
+    effect: ResourceReference,
+    presentation: ResourcePresentation,
+    context: ToolContext,
+    activity: { resource: ResourceReference; type: ResourceActivityType }
+  ) {
+    await record(effect, presentation, context);
+
+    await recordActivity(db, activity.resource, effect, {
+      type: activity.type,
+      eventId: `${effect.integration}:${effect.host}:${effect.kind}:${effect.externalId}`,
+      actor: { name: context.agent.name, agentId: context.agent.id },
+      at: clock.now,
+    });
   }
 
   function withHeader(body: string, context: ToolContext) {
@@ -71,7 +89,13 @@ export function effectService({ db, clock }: { db: Db; clock: Clock }) {
     }
   }
 
-  return { record, withHeader, author, requireThreadAuthor };
+  return {
+    record,
+    recordWithActivity,
+    withHeader,
+    author,
+    requireThreadAuthor,
+  };
 }
 
 export type EffectService = ReturnType<typeof effectService>;

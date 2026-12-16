@@ -113,6 +113,24 @@ export function gitlabIidReference(
   return gitlabReference(host, kind, `${projectId}#${iid}`);
 }
 
+export function gitlabApprovalReference(
+  host: string,
+  approval: {
+    projectId: string | number;
+    iid: number;
+    sha: string;
+    approverId: string | number;
+  }
+) {
+  const { projectId, iid, sha, approverId } = approval;
+
+  return gitlabReference(
+    host,
+    "approval",
+    `${projectId}#${iid}@${sha}:${approverId}`
+  );
+}
+
 // Issues read as #iid and merge requests as !iid.
 const references = { issue: "#", merge_request: "!" };
 

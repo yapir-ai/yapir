@@ -14,11 +14,13 @@ import type {
 import { z } from "zod";
 
 import {
+  gitlabApprovalReference,
   gitlabIidReference,
   gitlabReference,
   gitlabResourcePresentation,
   gitlabUserSchema,
 } from "./gitlab-event";
+import { GitlabError } from "./gitlab.service";
 import type { GitlabService } from "./gitlab.service";
 
 const discussionFields = {
@@ -93,6 +95,11 @@ const draftNoteSchema = z.object({
   commit_id: z.string().nullable(),
   discussion_id: z.string().nullable(),
   position: z.json().optional(),
+});
+
+const approvalsSchema = z.object({
+  approved_by: z.array(z.object({ user: gitlabUserSchema })),
+  user_has_approved: z.boolean(),
 });
 
 const iid = z.number().int().positive();
@@ -434,13 +441,15 @@ export function gitlabTools({
       ),
   });
 
+  async function botId() {
+    const { id } = await request("/user", gitlabUserSchema.pick({ id: true }));
+
+    return id;
+  }
+
   // Yapir's bot by default: the agent does not know its user ID.
   async function assigneeIds(assignee_ids?: number[]) {
-    return (
-      assignee_ids ?? [
-        (await request("/user", gitlabUserSchema.pick({ id: true }))).id,
-      ]
-    );
+    return assignee_ids ?? [await botId()];
   }
 
   const issuesEdit = tool({
@@ -597,10 +606,70 @@ export function gitlabTools({
     },
   });
 
+  async function approve(path: string, sha: string) {
+    try {
+      const approvals = await request(`${path}/approve`, approvalsSchema, {
+        method: "POST",
+        body: { sha },
+      });
+
+      return { approvals, created: true };
+    } catch (error) {
+      if (!(error instanceof GitlabError && error.status === 401)) {
+        throw error;
+      }
+
+      const approvals = await request(`${path}/approvals`, approvalsSchema);
+
+      if (!approvals.user_has_approved) {
+        throw error;
+      }
+
+      return { approvals, created: false };
+    }
+  }
+
+  async function recordApproval(
+    context: ToolContext,
+    repository: RepositorySelect,
+    presentation: ResourcePresentation,
+    approved: { iid: number; sha: string },
+    created: boolean
+  ) {
+    const approvalBy = (approverId: string | number) =>
+      gitlabApprovalReference(repository.host, {
+        ...approved,
+        projectId: repository.externalId,
+        approverId,
+      });
+
+    const botApproval = approvalBy(await botId());
+
+    if (created) {
+      await effectService.record(botApproval, presentation, context);
+
+      return;
+    }
+
+    const author = await effectService.author(botApproval);
+
+    if (author?.agentId !== context.agent.id) {
+      await effectService.recordWithActivity(
+        approvalBy(context.agent.id),
+        presentation,
+        context,
+        {
+          resource: reference(repository, "merge_request", approved.iid),
+          type: "approved",
+        }
+      );
+    }
+  }
+
   const mergeRequestApprovalsApprove = tool({
     name: "gitlab_merge_request_approvals_approve",
     description:
-      "Approve a merge request at the commit you inspected, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/approve. It replaces your requested changes. A 401 means that your approval of an earlier commit still stands.",
+      "Approve a merge request at the commit you inspected, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/approve. It replaces your requested changes. The Yapir agents share one approval on GitLab: approve also when another agent already did.",
     inputSchema: z.object({
       repository: repositoryInput,
       merge_request_iid: iid,
@@ -611,7 +680,8 @@ export function gitlabTools({
       context
     ) {
       const repository = requireRepository(context, repositoryPath);
-      await requireIid(
+
+      const presentation = await requireIid(
         context,
         repository,
         "merge_request",
@@ -619,13 +689,20 @@ export function gitlabTools({
         "task"
       );
 
-      return await request(
-        `${apiPath(repository)}/merge_requests/${merge_request_iid}/approve`,
-        z.object({
-          approved_by: z.array(z.object({ user: gitlabUserSchema })),
-        }),
-        { method: "POST", body: { sha } }
+      const { approvals, created } = await approve(
+        `${apiPath(repository)}/merge_requests/${merge_request_iid}`,
+        sha
       );
+
+      await recordApproval(
+        context,
+        repository,
+        presentation,
+        { iid: merge_request_iid, sha },
+        created
+      );
+
+      return approvals;
     },
   });
 

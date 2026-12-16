@@ -25,7 +25,6 @@ const mergeRequest = {
   },
 };
 
-// Two agents, each with a running execution whose task is associated with the same merge request.
 export async function insertGitlabMergeRequestTasks(
   insert: ReturnType<typeof inserter>
 ) {
