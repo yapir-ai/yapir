@@ -113,7 +113,9 @@ export function FixedArgumentFields({
               <Field key={parameter.name}>
                 <FieldLabel htmlFor={parameterId}>{parameter.name}</FieldLabel>
                 {parameter.description && (
-                  <FieldDescription>{parameter.description}</FieldDescription>
+                  <FieldDescription className="wrap-break-word">
+                    {parameter.description}
+                  </FieldDescription>
                 )}
                 <ParameterField
                   id={parameterId}

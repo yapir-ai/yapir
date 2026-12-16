@@ -173,7 +173,7 @@ function WorkItemRow({
           >
             <span
               className={cn(
-                "block truncate text-sm",
+                "line-clamp-1 text-sm break-all",
                 muted && "text-muted-foreground font-normal"
               )}
             >

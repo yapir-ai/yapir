@@ -186,7 +186,7 @@ function MetricsPage() {
     <Page width="wide">
       <PageHeader
         title="Metrics"
-        description="The executions of the last 30 days and the contributions of their agents: pull requests, reviews, comments and commits."
+        description="The executions of the last 30 days and the contributions of their agents: pull requests, reviews, comments, commits and Jira issue updates."
       />
       <ListToolbar>
         <ListFilter
@@ -336,7 +336,7 @@ function MetricsPage() {
         </SectionCard>
         <SectionCard
           title="Contributions"
-          description="The pull requests, merge requests, reviews, comments, assignments and commits that agents made."
+          description="The pull requests, merge requests, reviews, comments, assignments, commits and Jira issue updates that agents made."
         >
           <MetricsChart
             rows={effects}
