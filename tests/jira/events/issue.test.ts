@@ -1,8 +1,11 @@
 import { agentRow } from "@test/kit/factories/agent";
 import { automationRow } from "@test/kit/factories/automation";
+import { effectRow } from "@test/kit/factories/effect";
+import { executionRow } from "@test/kit/factories/execution";
 import { jiraConnectionRow } from "@test/kit/factories/jira-connection";
 import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
+import { taskRow } from "@test/kit/factories/task";
 import type { inserter } from "@test/kit/insert";
 import { issue, issueCreatedPayload } from "@test/kit/payloads/jira/issue";
 import { expect, test } from "@test/kit/test";
@@ -43,7 +46,7 @@ async function insertSites(insert: ReturnType<typeof inserter>) {
     },
   ]);
 
-  return { tima, itewa, timaAutomation };
+  return { tima, itewa, agent, timaAutomation };
 }
 
 const createdAt = (url: string) =>
@@ -96,6 +99,37 @@ test("an issue created on a Jira site starts only the automations of the project
       createdAt: clock.now,
     },
   ]);
+});
+
+test("an issue that an agent of an automation created starts no task for this automation", async ({
+  db,
+  insert,
+  jira,
+}) => {
+  const { tima, agent, timaAutomation } = await insertSites(insert);
+
+  const task = await insert(taskRow, { automationId: timaAutomation.id });
+
+  const execution = await insert(executionRow, { taskId: task.id });
+
+  await insert(effectRow, {
+    automationId: timaAutomation.id,
+    taskId: task.id,
+    agentId: agent.id,
+    executionId: execution.id,
+    integration: "jira",
+    host: "tima.atlassian.net",
+    externalId: issue.id,
+  });
+
+  const response = await jira.send(
+    tima,
+    createdAt(tima.settings.url),
+    "delivery-1"
+  );
+
+  expect(response.status()).toBe(204);
+  expect(await db.query.taskTable.findMany()).toEqual([task]);
 });
 
 for (const { name, signedBy, site } of [
