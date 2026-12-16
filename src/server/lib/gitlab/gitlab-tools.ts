@@ -600,7 +600,7 @@ export function gitlabTools({
   const mergeRequestApprovalsApprove = tool({
     name: "gitlab_merge_request_approvals_approve",
     description:
-      "Approve a merge request at the commit you inspected, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/approve.",
+      "Approve a merge request at the commit you inspected, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/approve. It replaces your requested changes. A 401 means that your approval of an earlier commit still stands.",
     inputSchema: z.object({
       repository: repositoryInput,
       merge_request_iid: iid,
@@ -678,7 +678,7 @@ export function gitlabTools({
   const mergeRequestDraftNotesBulkPublish = tool({
     name: "gitlab_merge_request_draft_notes_bulk_publish",
     description:
-      "Publish your pending review notes of a merge request, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/draft_notes/bulk_publish. note adds an optional comment to the merge request, and reviewer_state sets your review's state.",
+      "Publish your pending review notes of a merge request, as GitLab's POST /projects/:id/merge_requests/:merge_request_iid/draft_notes/bulk_publish. note adds an optional comment to the merge request, and reviewer_state sets your review's state. To approve, call gitlab_merge_request_approvals_approve after it.",
     inputSchema: z.object({
       repository: repositoryInput,
       merge_request_iid: iid,

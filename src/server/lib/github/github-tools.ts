@@ -521,7 +521,7 @@ export function githubTools({
   const pullsCreateReview = tool({
     name: "github_pulls_create_review",
     description:
-      "Submit a review on a pull request at the commit you inspected, with inline comments on lines of its diff, as GitHub's pulls.createReview REST operation.",
+      "Submit a review on a pull request at the commit you inspected, with inline comments on lines of its diff, as GitHub's pulls.createReview REST operation. Only APPROVE works without a body or comments, and only COMMENT works on your own pull request.",
     inputSchema: z.object({
       repository: repositoryInput,
       pull_number: pullNumber,
