@@ -109,12 +109,14 @@ export function jiraTools({
     return { issue, site, service };
   }
 
-  async function recordChange(
+  async function changeIssue(
     { issue, site, service }: Awaited<ReturnType<typeof requireIssue>>,
+    { path = "", ...write }: { path?: string; method: string; body: unknown },
     isChange: (item: z.infer<typeof jiraChangelogItemSchema>) => boolean,
     context: ToolCallContext
   ) {
     const yapir = await service.myself();
+    await service.request(`/issue/${issue.id}${path}`, z.null(), write);
 
     const changelog = await service.list(
       `/issue/${issue.id}/changelog`,
@@ -302,21 +304,18 @@ export function jiraTools({
       accountId: z.string().min(1).optional(),
     }),
     async execute({ issueIdOrKey: key, accountId }, context) {
-      const { issue, site, service } = await requireIssue(context, key, "task");
+      const access = await requireIssue(context, key, "task");
 
-      const assignee = accountId ?? (await service.myself()).accountId;
-      await service.request(`/issue/${issue.id}/assignee`, z.null(), {
-        method: "PUT",
-        body: { accountId: assignee },
-      });
+      const assignee = accountId ?? (await access.service.myself()).accountId;
 
-      await recordChange(
-        { issue, site, service },
+      await changeIssue(
+        access,
+        { path: "/assignee", method: "PUT", body: { accountId: assignee } },
         (item) => item.field === "assignee" && item.to === assignee,
         context
       );
 
-      return { key: issue.key, accountId: assignee };
+      return { key: access.issue.key, accountId: assignee };
     },
   });
 
@@ -330,20 +329,22 @@ export function jiraTools({
       ...editableFields,
     }),
     async execute({ issueIdOrKey: key, ...edited }, context) {
-      const { issue, service } = await requireIssue(context, key, "task");
+      const access = await requireIssue(context, key, "task");
+      const { issue, service } = access;
 
       const changes = issueFields(edited);
 
-      await service.request(`/issue/${issue.id}`, z.null(), {
-        method: "PUT",
-        body: { fields: changes },
-      });
+      await changeIssue(
+        {
+          ...access,
+          issue: { ...issue, fields: { ...issue.fields, ...changes } },
+        },
+        { method: "PUT", body: { fields: changes } },
+        (item) => item.field in changes,
+        context
+      );
 
-      const updated = await requireIssue(context, issue.id, "task");
-
-      await recordChange(updated, (item) => item.field in changes, context);
-
-      return updated.issue;
+      return await getIssue(service, issue.id);
     },
   });
 
@@ -359,7 +360,8 @@ export function jiraTools({
         .describe("The name of the status, such as In Progress"),
     }),
     async execute({ issueIdOrKey: key, status }, context) {
-      const { issue, site, service } = await requireIssue(context, key, "task");
+      const access = await requireIssue(context, key, "task");
+      const { issue, service } = access;
 
       const { transitions } = await service.request(
         `/issue/${issue.id}/transitions`,
@@ -375,13 +377,13 @@ export function jiraTools({
         );
       }
 
-      await service.request(`/issue/${issue.id}/transitions`, z.null(), {
-        method: "POST",
-        body: { transition: { id: transition.id } },
-      });
-
-      await recordChange(
-        { issue, site, service },
+      await changeIssue(
+        access,
+        {
+          path: "/transitions",
+          method: "POST",
+          body: { transition: { id: transition.id } },
+        },
         (item) => item.field === "status" && item.to === transition.to.id,
         context
       );
