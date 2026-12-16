@@ -463,6 +463,37 @@ test("separates the review rounds of a change request in its history", async ({
   `);
 });
 
+test("keeps the reference and the time of a work item with a long title on a narrow screen", async ({
+  page,
+  db,
+  insert,
+  clock,
+}) => {
+  const { project, promo } = await insertBlockedTask(
+    insert,
+    {},
+    { state: "idle" }
+  );
+
+  await db
+    .update(resourceTable)
+    .set({
+      presentation: { label: "!3", title: "Apply promo codes ".repeat(8) },
+    })
+    .where(eq(resourceTable.id, promo.id));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(clock.now);
+  await page.goto(`/projects/${project.id}`);
+
+  const open = page.getByRole("list", { name: "Open" });
+
+  await expect(open.getByText("!3", { exact: true })).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(open.getByRole("time")).toBeInViewport({ ratio: 1 });
+});
+
 test("keeps the repository of a work item after the repository leaves the project", async ({
   page,
   db,

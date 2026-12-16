@@ -141,7 +141,7 @@ export const AutomationConfigurationFields = withFieldGroup({
             >
               <field.CodeField
                 label="CEL condition"
-                description="A true condition starts a task. Read the payload in event."
+                description="When true, the event continues the task of its issue or change request, or starts a task if there is none. Read the payload in event."
                 example="yapir.task != null"
                 placeholder="Write CEL, or describe the condition and generate it"
                 multiline
