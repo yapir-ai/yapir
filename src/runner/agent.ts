@@ -73,6 +73,10 @@ export function startAgent(
   );
 }
 
+export async function killAgentProcesses() {
+  await $`pkill --signal KILL --uid agent`.nothrow();
+}
+
 // The agent passes the events on to the harness as they are.
 type Events = unknown[];
 
@@ -93,7 +97,7 @@ export async function runAgent() {
     await runTurns(server, agentInput);
   } catch (error) {
     if (error instanceof ExecutionEndedError) {
-      return;
+      process.exit();
     }
 
     await server.fail(failure(error));
