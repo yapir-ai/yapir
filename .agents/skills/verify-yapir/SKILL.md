@@ -76,7 +76,7 @@ A proof follows these rules:
 - Capture the action and the resulting state, not only the final screen.
 - Read each side effect back from another surface: a project created in the UI shows in `project list` of the CLI.
 - Prefer a real delivery that porthole received to a built payload. A signed payload replaces the Git host at its boundary only: it must have the shape that the Git host sends.
-- The seed's playground repositories, `yapir-ai/playground` on GitHub and `yapir1/yapir-playground` on GitLab, are for live verification. Open branches, issues and merge requests there, and let agents of the instance act on them. Do not create, comment on or change anything else on GitHub, GitLab or Jira, unless the user asks.
+- When the change only needs a connector to work, use local data: a delivery that porthole stored, or a signed payload. When the change touches an integration, use the Connections of the seed: they exist for this purpose. Create and change what the verification needs in the playground repositories, `yapir-ai/playground` on GitHub and `yapir1/yapir-playground` on GitLab, and in the Jira project `KAN`, and let agents of the instance act there. At the end of the session, restore or delete what you can.
 - Report each journey that you could not drive, with the command and the missing precondition. A journey proved through another entry point stays unverified.
 
 ## 5. Cleanup
