@@ -91,19 +91,163 @@ test("keeps the grants that did not change, even for a tool that left the regist
   });
 });
 
-test.describe("refuses to fix an argument of a granted tool", () => {
-  const cases = [
+test("fixes a decimal typed key by key, and a choice of the tool", async ({
+  page,
+  db,
+  insert,
+}) => {
+  const server = await insert(mcpServerRow, {
+    tools: [
+      {
+        name: "send",
+        inputSchema: {
+          type: "object",
+          properties: {
+            delay: { type: "number" },
+            priority: { type: "string", enum: ["low", "high"] },
+          },
+        },
+      },
+    ],
+  });
+
+  const { project, automation } = await insertAutomation(insert, {
+    capabilities: [{ name: `mcp.${server.id}.send`, unscoped: false }],
+  });
+
+  await page.goto(`/projects/${project.id}/automations/${automation.id}`);
+  await page.getByRole("button", { name: "Google Chat · Tools" }).click();
+  await page.getByRole("button", { name: "Fixed arguments of send" }).click();
+  await page.getByLabel("delay").pressSequentially("1.05");
+  await page.getByLabel("priority").click();
+  await page.getByRole("option", { name: "high" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save automation" }).click();
+
+  await expect
+    .poll(async () => await db.query.automationTable.findFirst())
+    .toEqual({
+      ...automation,
+      capabilities: [
+        {
+          name: `mcp.${server.id}.send`,
+          unscoped: false,
+          fixedArguments: { delay: 1.05, priority: "high" },
+        },
+      ],
+    });
+});
+
+test("shows a fixed argument that the tool no longer has, and removes it", async ({
+  page,
+  db,
+  insert,
+}) => {
+  const server = await insert(mcpServerRow);
+
+  const { project, automation } = await insertAutomation(insert, {
+    capabilities: [
+      {
+        name: `mcp.${server.id}.send`,
+        unscoped: false,
+        fixedArguments: { spaceId: "spaces/AAA" },
+      },
+    ],
+  });
+
+  await page.goto(`/projects/${project.id}/automations/${automation.id}`);
+  await expect(
+    page.getByText(
+      "Fixed argument spaceId of send: The tool does not have this parameter"
+    )
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Google Chat · Tools" }).click();
+  await page.getByRole("button", { name: "Remove spaceId" }).click();
+  await page.getByLabel("channelId").fill("spaces/BBB");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save automation" }).click();
+
+  await expect
+    .poll(async () => await db.query.automationTable.findFirst())
+    .toEqual({
+      ...automation,
+      capabilities: [
+        {
+          name: `mcp.${server.id}.send`,
+          unscoped: false,
+          fixedArguments: { channelId: "spaces/BBB" },
+        },
+      ],
+    });
+});
+
+test("fixes an argument whose schema has rules that Yapir cannot check", async ({
+  page,
+  db,
+  insert,
+}) => {
+  const server = await insert(mcpServerRow, {
+    tools: [
+      {
+        name: "send",
+        inputSchema: {
+          type: "object",
+          properties: {
+            channelId: { type: "string", pattern: "(?i)^spaces/", $ref: "#" },
+          },
+        },
+      },
+    ],
+  });
+
+  const { automation } = await insertAutomation(insert, {});
+
+  const capabilities = [
     {
-      name: "that the tool does not have",
-      fixedArguments: { threadId: "spaces/AAA/threads/1" },
-    },
-    {
-      name: "with another type than the tool's",
-      fixedArguments: { channelId: 42 },
+      name: `mcp.${server.id}.send`,
+      unscoped: false,
+      fixedArguments: { channelId: "spaces/AAA" },
     },
   ];
 
-  for (const { name, fixedArguments } of cases) {
+  const response = await page.request.patch(
+    `/api/automations/${automation.id}`,
+    { data: { capabilities } }
+  );
+
+  expect(response.status()).toBe(200);
+  expect(await db.query.automationTable.findFirst()).toEqual({
+    ...automation,
+    capabilities,
+  });
+});
+
+test.describe("refuses the grants of a tool", () => {
+  const cases = [
+    {
+      name: "that fix an argument that the tool does not have",
+      grants: [{ fixedArguments: { threadId: "spaces/AAA/threads/1" } }],
+      title: "INVALID_FIXED_ARGUMENT",
+      detail:
+        "Fixed argument threadId of send: The tool does not have this parameter",
+    },
+    {
+      name: "that fix an argument against the schema of the tool",
+      grants: [{ fixedArguments: { channelId: 42 } }],
+      title: "INVALID_FIXED_ARGUMENT",
+      detail:
+        "Fixed argument channelId of send: Invalid input: expected string, received number",
+    },
+    {
+      name: "that list the tool twice",
+      grants: [{ fixedArguments: { channelId: "spaces/AAA" } }, {}],
+      title: "DUPLICATE_CAPABILITY",
+      detail: "mcp.01960000-0000-7000-8000-000000000601.send is granted twice",
+    },
+  ];
+
+  for (const { name, grants, title, detail } of cases) {
     test(name, async ({ page, db, insert }) => {
       const server = await insert(mcpServerRow);
 
@@ -115,21 +259,17 @@ test.describe("refuses to fix an argument of a granted tool", () => {
         `/api/automations/${automation.id}`,
         {
           data: {
-            capabilities: [
-              {
-                name: `mcp.${server.id}.send`,
-                unscoped: false,
-                fixedArguments,
-              },
-            ],
+            capabilities: grants.map((grant) => ({
+              name: `mcp.${server.id}.send`,
+              unscoped: false,
+              ...grant,
+            })),
           },
         }
       );
 
       expect(response.status()).toBe(400);
-      expect(await response.json()).toMatchObject({
-        title: "INVALID_FIXED_ARGUMENT",
-      });
+      expect(await response.json()).toEqual({ title, status: 400, detail });
       expect(await db.query.automationTable.findFirst()).toEqual(automation);
     });
   }

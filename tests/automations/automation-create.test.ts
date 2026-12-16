@@ -1,5 +1,6 @@
 import { agentRow } from "@test/kit/factories/agent";
 import { githubConnectionRow } from "@test/kit/factories/github-connection";
+import { mcpServerRow } from "@test/kit/factories/mcp-server";
 import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
 import { projectRepositoryRow } from "@test/kit/factories/project-repository";
@@ -48,5 +49,40 @@ test("creates a disabled automation that runs in the GitHub Actions of the proje
     capabilities: [],
     dispatcher: "github-actions",
     deletedAt: null,
+  });
+});
+
+test("creates an automation with the default grants of its agent, even for a parameter that the tool no longer has", async ({
+  page,
+  db,
+  insert,
+}) => {
+  const server = await insert(mcpServerRow);
+  const project = await insert(projectRow);
+  const modelProvider = await insert(modelProviderRow);
+
+  const agent = await insert(agentRow, {
+    modelProviderId: modelProvider.id,
+    capabilities: [
+      {
+        name: `mcp.${server.id}.send`,
+        unscoped: false,
+        fixedArguments: { spaceId: "spaces/AAA" },
+      },
+    ],
+  });
+
+  const response = await page.request.post("/api/automations", {
+    data: {
+      name: "Announce releases",
+      agentId: agent.id,
+      projectId: project.id,
+      dispatcher: "local",
+    },
+  });
+
+  expect(response.status()).toBe(201);
+  expect(await db.query.automationTable.findFirst()).toMatchObject({
+    capabilities: agent.capabilities,
   });
 });
