@@ -1,6 +1,10 @@
 import { DispatchPayload } from "@server/lib/executions/dispatch-payload.dto";
 
-import { prepareAgentDirectories, startAgent } from "./agent";
+import {
+  killAgentProcesses,
+  prepareAgentDirectories,
+  startAgent,
+} from "./agent";
 import { dockerEnvironment, startDocker } from "./docker";
 import {
   egressEnvironment,
@@ -49,6 +53,7 @@ async function runExecution({ dockerDataRoot }: RunOptions) {
     stack.defer(async () => {
       await proxy.stop(true);
     });
+    stack.defer(killAgentProcesses);
     let agentEnvironment = {};
     const credentials = injectedCredentials();
 
@@ -83,9 +88,6 @@ async function runExecution({ dockerDataRoot }: RunOptions) {
       agentEnvironment
     );
 
-    stack.defer(() => {
-      agent.kill();
-    });
     const exitCode = await agent.exited;
 
     if (exitCode !== 0 && server.outcome === undefined) {
