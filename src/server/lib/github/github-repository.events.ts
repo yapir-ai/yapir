@@ -92,6 +92,7 @@ export function githubRepositoryEvents({
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: githubProvider,
+    gitHost: "github" as const,
     capabilities: [],
     findCandidates: gitHostEventCandidates(db, "github"),
     filter: eventFilterService,

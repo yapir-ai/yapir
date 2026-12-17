@@ -125,12 +125,13 @@ export function gitlabMergeRequestEvents({
   eventFilterService,
 }: {
   db: Db;
-  host: string;
+  host: () => string;
   effectService: EffectService;
   eventFilterService: EventFilterService;
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: gitlabProvider,
+    gitHost: "gitlab" as const,
     capabilities: ["gitlab.merge_requests.read"],
     findCandidates: gitHostEventCandidates(db, "gitlab"),
     filter: eventFilterService,
@@ -160,7 +161,7 @@ export function gitlabMergeRequestEvents({
           id,
           project,
           [event.resource("merge_request", project, mergeRequest)],
-          authoredResource(host, project, user, mergeRequest)
+          authoredResource(host(), project, user, mergeRequest)
         ),
       present: (
         { project, user, object_attributes: mergeRequest },
@@ -194,7 +195,7 @@ export function gitlabMergeRequestEvents({
           merge_request
             ? {
                 reference: gitlabIidReference(
-                  host,
+                  host(),
                   "merge_request",
                   project.id,
                   merge_request.iid

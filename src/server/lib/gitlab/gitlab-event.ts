@@ -151,7 +151,7 @@ export function gitlabResourcePresentation(
   };
 }
 
-export function gitlabEvent(host: string, effectService: EffectService) {
+export function gitlabEvent(host: () => string, effectService: EffectService) {
   return {
     resource: (
       kind: keyof typeof references,
@@ -164,7 +164,7 @@ export function gitlabEvent(host: string, effectService: EffectService) {
         updated_at: string;
       }
     ): EventResource => ({
-      reference: gitlabIidReference(host, kind, project.id, resource.iid),
+      reference: gitlabIidReference(host(), kind, project.id, resource.iid),
       presentation: gitlabResourcePresentation(kind, resource, resource.url),
       tracked: {
         type: resourceTypes[kind],
@@ -177,7 +177,7 @@ export function gitlabEvent(host: string, effectService: EffectService) {
       id: string,
       presentation: ResourcePresentation
     ): EventResource => ({
-      reference: gitlabReference(host, "delivery", id),
+      reference: gitlabReference(host(), "delivery", id),
       presentation,
     }),
     prepare: async (
@@ -187,8 +187,8 @@ export function gitlabEvent(host: string, effectService: EffectService) {
       // The resource a Yapir agent's action created, if the event reports one.
       authored?: ResourceReference
     ): Promise<Omit<PreparedEvent, "type" | "data">> => ({
-      id: `gitlab:${host}:${id}`,
-      source: gitlabReference(host, "repository", project.id),
+      id: `gitlab:${host()}:${id}`,
+      source: gitlabReference(host(), "repository", project.id),
       resources,
       author: await effectService.author(authored),
       authored: authored ?? null,

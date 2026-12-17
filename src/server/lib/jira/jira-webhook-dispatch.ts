@@ -12,7 +12,7 @@ import type { JiraSites } from "./jira-sites";
 
 const payloadSchema = z.looseObject({
   webhookEvent: z.string(),
-  issue: z.looseObject({ self: z.url() }),
+  issue: z.looseObject({ self: z.url() }).optional(),
 });
 
 // Jira signs the raw body with the webhook's secret: "sha256=<hex HMAC>".
@@ -36,6 +36,10 @@ export function jiraWebhookDispatch({
     body: string;
   }) {
     const payload = parseWebhookBody(payloadSchema, body);
+
+    if (!payload.issue) {
+      return;
+    }
 
     const access = (await jiraSites).findHost(issueSite(payload.issue).host);
 

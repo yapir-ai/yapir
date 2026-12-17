@@ -48,12 +48,14 @@ import { defaultsInfoOperation } from "@server/lib/defaults/defaults-info.operat
 import { defaultsUpdateOperation } from "@server/lib/defaults/defaults-update.operation";
 import { effectListOperation } from "@server/lib/effects/effect-list.operation";
 import { effectService } from "@server/lib/effects/effect.service";
+import type { EffectService } from "@server/lib/effects/effect.service";
 import { apiEnvSchema } from "@server/lib/env";
 import type { ApiEnv } from "@server/lib/env";
 import { eventCatalogInfoOperation } from "@server/lib/events/event-catalog-info.operation";
 import { eventCatalogListOperation } from "@server/lib/events/event-catalog-list.operation";
 import type {
   EventRegistry,
+  TriggerEventDefinition,
   TriggerEventRegistry,
 } from "@server/lib/events/event-definition";
 import { eventFilterService } from "@server/lib/events/event-filter.service";
@@ -72,15 +74,17 @@ import { gitHostEntries } from "@server/lib/git/git-host";
 import type { GitHosts } from "@server/lib/git/git-host";
 import { gitProxyOperation } from "@server/lib/git/git-proxy.operation";
 import { githubInstallationOperation } from "@server/lib/github/github-installation.operation.ts";
+import { githubEvents } from "@server/lib/github/github.events";
 import { githubHost } from "@server/lib/github/github.host";
 import { gitlabSyncOperation } from "@server/lib/gitlab/gitlab-sync.operation";
 import { gitlabWebhookSync } from "@server/lib/gitlab/gitlab-webhook-sync";
+import { gitlabEvents } from "@server/lib/gitlab/gitlab.events";
 import { gitlabHost } from "@server/lib/gitlab/gitlab.host";
+import { jiraIssueEvents } from "@server/lib/jira/jira-issue.events";
 import { jiraSites } from "@server/lib/jira/jira-sites";
 import type { JiraSites } from "@server/lib/jira/jira-sites";
 import { jiraWebhookDispatch } from "@server/lib/jira/jira-webhook-dispatch";
-import { jiraIntegration } from "@server/lib/jira/jira.integration";
-import type { JiraIntegration } from "@server/lib/jira/jira.integration";
+import { jiraCapabilities } from "@server/lib/jira/jira.capabilities";
 import { mcpServerCreateOperation } from "@server/lib/mcp-servers/mcp-server-create.operation";
 import { mcpServerDeleteOperation } from "@server/lib/mcp-servers/mcp-server-delete.operation";
 import { mcpServerInfoOperation } from "@server/lib/mcp-servers/mcp-server-info.operation";
@@ -134,6 +138,7 @@ import { taskSessionUpdateOperation } from "@server/lib/tasks/task-session-updat
 import { taskStopOperation } from "@server/lib/tasks/task-stop.operation";
 import { taskLifecycle } from "@server/lib/tasks/task.lifecycle";
 import { taskService } from "@server/lib/tasks/task.service";
+import type { TaskService } from "@server/lib/tasks/task.service";
 import type {
   CapabilityDefinition,
   CapabilityRegistry,
@@ -244,17 +249,6 @@ function createServices(
           env
         )
     ),
-    jira: asFunction(
-      async (
-        services: Parameters<typeof jiraIntegration>[1] & {
-          jiraSites: Promise<JiraSites>;
-        }
-      ) => {
-        const sites = await services.jiraSites;
-
-        return sites.size > 0 ? jiraIntegration(sites, services) : undefined;
-      }
-    ),
     dispatchers: asFunction(
       async ({
         env,
@@ -275,24 +269,40 @@ function createServices(
         );
       }
     ),
+    connectionEvents: asFunction(
+      async (
+        services: Parameters<typeof githubEvents>[0] &
+          Parameters<typeof jiraIssueEvents>[0] & {
+            connections: Promise<Connection[]>;
+          }
+      ): Promise<TriggerEventDefinition[]> => [
+        ...githubEvents(services),
+        ...gitlabEvents(
+          findConnection(await services.connections, "gitlab"),
+          services
+        ),
+        ...jiraIssueEvents(services),
+      ]
+    ),
     triggerEventRegistry: asFunction(
       async (
         services: Parameters<typeof scheduleEvent>[0] &
           Parameters<typeof webhookEvents>[0] & {
-            gitHosts: Promise<GitHosts>;
-            jira: Promise<JiraIntegration | undefined>;
+            connections: Promise<Connection[]>;
+            connectionEvents: Promise<TriggerEventDefinition[]>;
           }
       ): Promise<TriggerEventRegistry> => {
-        const [gitHosts, jira, webhooks] = await Promise.all([
-          services.gitHosts,
-          services.jira,
+        const [connections, connectionEvents, webhooks] = await Promise.all([
+          services.connections,
+          services.connectionEvents,
           webhookEvents(services),
         ]);
 
         const definitions = [
           scheduleEvent(services),
-          ...gitHostEntries(gitHosts, (host) => host.events),
-          ...(jira?.events ?? []),
+          ...connectionEvents.filter(({ provider }) =>
+            connections.some(({ type }) => type === provider.id)
+          ),
           ...webhooks,
         ];
 
@@ -305,10 +315,12 @@ function createServices(
       async (
         services: Parameters<typeof manualEvent>[0] &
           Parameters<typeof taskMessageEvent>[0] & {
+            connectionEvents: Promise<TriggerEventDefinition[]>;
             triggerEventRegistry: Promise<TriggerEventRegistry>;
           }
       ): Promise<EventRegistry> => {
         const definitions = [
+          ...(await services.connectionEvents),
           ...(await services.triggerEventRegistry).values(),
           manualEvent(services),
           taskMessageEvent(services),
@@ -326,13 +338,15 @@ function createServices(
         eventRegistry: Promise<EventRegistry>;
         triggerEventRegistry: Promise<TriggerEventRegistry>;
         gitHosts: Promise<GitHosts>;
-        jira: Promise<JiraIntegration | undefined>;
+        jiraSites: Promise<JiraSites>;
+        taskService: TaskService;
+        effectService: EffectService;
         mcpServers: Promise<McpServerSelect[]>;
         mcpServerClient: McpServerClient;
       }): Promise<CapabilityRegistry> => {
-        const [gitHosts, jira, mcpServers] = await Promise.all([
+        const [gitHosts, sites, mcpServers] = await Promise.all([
           services.gitHosts,
-          services.jira,
+          services.jiraSites,
           services.mcpServers,
         ]);
 
@@ -340,7 +354,7 @@ function createServices(
 
         const definitions = [
           ...gitHostEntries(gitHosts, (host) => host.capabilities),
-          ...(jira?.capabilities ?? []),
+          ...(sites.size > 0 ? jiraCapabilities({ ...services, sites }) : []),
           ...mcpServers.flatMap((server) =>
             mcpServerCapabilities(server, services.mcpServerClient)
           ),

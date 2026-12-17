@@ -104,6 +104,7 @@ export function githubPullRequestEvents({
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: githubProvider,
+    gitHost: "github" as const,
     capabilities: ["github.pull_requests.read"],
     findCandidates: gitHostEventCandidates(db, "github"),
     filter: eventFilterService,

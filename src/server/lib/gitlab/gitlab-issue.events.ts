@@ -58,12 +58,13 @@ export function gitlabIssueEvents({
   eventFilterService,
 }: {
   db: Db;
-  host: string;
+  host: () => string;
   effectService: EffectService;
   eventFilterService: EventFilterService;
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: gitlabProvider,
+    gitHost: "gitlab" as const,
     findCandidates: gitHostEventCandidates(db, "gitlab"),
     filter: eventFilterService,
   };
@@ -125,7 +126,7 @@ export function gitlabIssueEvents({
           project,
           [noteable(id, note.noteable_type, project, issue, merge_request)],
           note.action === "create"
-            ? gitlabReference(host, "note", note.id)
+            ? gitlabReference(host(), "note", note.id)
             : undefined
         ),
       present: (

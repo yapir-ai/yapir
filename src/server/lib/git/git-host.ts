@@ -1,8 +1,5 @@
 import type { RepositorySelect } from "@server/lib/db/schema";
-import type {
-  ResourceReference,
-  TriggerEventDefinition,
-} from "@server/lib/events/event-definition";
+import type { ResourceReference } from "@server/lib/events/event-definition";
 import type { EventProcessOperation } from "@server/lib/events/event-process.operation";
 import type { Dispatcher } from "@server/lib/executions/dispatcher";
 import type { CapabilityDefinition } from "@server/lib/tools/capability-definition";
@@ -16,7 +13,6 @@ export interface GitCredential {
 
 export interface GitHost {
   provider: RepositoryProvider;
-  events: TriggerEventDefinition[];
   capabilities: CapabilityDefinition[];
   dispatchers: Dispatcher[];
   // Grants Git push access through the proxy.
@@ -27,7 +23,7 @@ export interface GitHost {
     sha: string
   ) => { reference: ResourceReference; url: string };
   // Verifies and handles a delivery to the host's webhook. Event processing depends on
-  // the Git hosts' events: it is resolved per delivery.
+  // the Git hosts' dispatchers: it is resolved per delivery.
   receiveWebhook: (
     request: Request,
     services: { eventProcessOperation: EventProcessOperation }
