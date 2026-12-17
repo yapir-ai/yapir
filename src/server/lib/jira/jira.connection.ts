@@ -4,7 +4,10 @@ import { z } from "zod";
 export const jiraConnection = {
   settings: z.object({
     url: z
-      .url({ protocol: /^https$/u })
+      .url({
+        protocol: /^https$/u,
+        error: "The URL must be valid and start with https://.",
+      })
       .transform((url) => new URL(url).origin)
       .meta({
         title: "URL",

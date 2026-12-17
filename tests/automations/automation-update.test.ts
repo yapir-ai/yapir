@@ -1,6 +1,7 @@
 import type { AutomationSelect } from "@server/lib/db/schema";
 import { agentRow } from "@test/kit/factories/agent";
 import { automationRow } from "@test/kit/factories/automation";
+import { jiraConnectionRow } from "@test/kit/factories/jira-connection";
 import { mcpServerRow } from "@test/kit/factories/mcp-server";
 import { modelProviderRow } from "@test/kit/factories/model-provider";
 import { projectRow } from "@test/kit/factories/project";
@@ -221,6 +222,42 @@ test("fixes an argument whose schema has rules that Yapir cannot check", async (
     ...automation,
     capabilities,
   });
+});
+
+test("warns that Jira does not work in a project without a Jira site, until the project has one", async ({
+  page,
+  insert,
+}) => {
+  await insert(jiraConnectionRow);
+
+  const { project, automation } = await insertAutomation(insert, {
+    triggers: [{ type: "jira.issue_created", expression: "true" }],
+    capabilities: [{ name: "jira.issues.comment", unscoped: false }],
+  });
+
+  await page.goto(`/projects/${project.id}/automations/${automation.id}`);
+
+  const warnings = page.getByRole("alert");
+
+  await expect(warnings).toContainText([
+    "Its Jira triggers never activate the agent.",
+    "The Jira tools of the agent fail.",
+  ]);
+
+  await warnings
+    .first()
+    .getByRole("link", { name: "project settings" })
+    .click();
+  await page.getByLabel("Jira site").click();
+  await page.getByRole("option", { name: "atlassian.net" }).click();
+  await page.getByRole("button", { name: "Save project" }).click();
+  await expect(page.getByText("Project updated")).toBeVisible();
+  await page.goBack();
+
+  await expect(
+    page.getByRole("button", { name: "Jira · Issues issue_created" })
+  ).toBeVisible();
+  await expect(warnings).toHaveCount(0);
 });
 
 test.describe("refuses the grants of a tool", () => {

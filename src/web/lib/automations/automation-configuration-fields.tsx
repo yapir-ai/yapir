@@ -29,6 +29,7 @@ import { FormSection } from "@web/components/ui/form-section";
 import { ProviderIcon } from "@web/components/ui/provider-icon";
 import { AssistantNudgeField } from "@web/lib/assistant/assistant-nudge";
 import type { EventDefinition } from "@web/lib/events/event-catalog.collection";
+import { JiraSiteWarning } from "@web/lib/projects/jira-site-warning";
 import { Pencil, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 
@@ -53,6 +54,7 @@ interface AutomationConfigurationProps {
   events: EventDefinition[];
   capabilities: AutomationCapability[];
   readOnly: boolean;
+  projectId?: string;
   hideUnknownTriggers?: boolean;
 }
 
@@ -82,6 +84,7 @@ export const AutomationConfigurationFields = withFieldGroup({
     events,
     capabilities,
     readOnly,
+    projectId,
     hideUnknownTriggers,
   }) {
     const values = useSelector(group.store, (state) => state.values);
@@ -122,6 +125,18 @@ export const AutomationConfigurationFields = withFieldGroup({
         .flatMap(({ fixedArguments }) =>
           fixedArgumentErrors(capability, fixedArguments)
         )
+    );
+
+    const hasJiraTrigger = events.some(
+      ({ type, provider }) =>
+        provider.id === "jira" &&
+        values.triggers.some((trigger) => trigger.type === type)
+    );
+
+    const hasJiraCapability = capabilities.some(
+      ({ name, provider }) =>
+        provider.id === "jira" &&
+        values.capabilities.some((grant) => grant.name === name)
     );
 
     function removeTrigger(index: number) {
@@ -170,6 +185,12 @@ export const AutomationConfigurationFields = withFieldGroup({
           title="Triggers"
           description="The events that activate the agent."
         >
+          {projectId && hasJiraTrigger && (
+            <JiraSiteWarning
+              projectId={projectId}
+              consequence="Its Jira triggers never activate the agent."
+            />
+          )}
           <div>
             {values.triggers.map((trigger, index) => {
               const event = events.find((entry) => entry.type === trigger.type);
@@ -218,6 +239,12 @@ export const AutomationConfigurationFields = withFieldGroup({
           title="Capabilities"
           description="The tools that the agent can use."
         >
+          {projectId && hasJiraCapability && (
+            <JiraSiteWarning
+              projectId={projectId}
+              consequence="The Jira tools of the agent fail."
+            />
+          )}
           <ConfigurationSummary
             onClick={() => setPicker({ kind: "capabilities" })}
           >

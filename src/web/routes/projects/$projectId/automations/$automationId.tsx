@@ -235,6 +235,7 @@ function AutomationInfoPage() {
                 fitsProject(capability, project)
               )}
               readOnly={readOnly}
+              projectId={projectId}
             />
           </fieldset>
           {!readOnly && <form.SaveBar>Save automation</form.SaveBar>}
