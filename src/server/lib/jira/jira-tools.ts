@@ -51,6 +51,8 @@ const transitionsSchema = z.object({
   ),
 });
 
+const defaultAssignee = "-1";
+
 const fields = Object.keys(issueSchema.shape.fields.shape).join(",");
 
 const editableFields = {
@@ -128,13 +130,19 @@ export function jiraTools({
         author.accountId === yapir.accountId && items.some(isChange)
     );
 
+    const presentation = site.issuePresentation(issue);
+
     if (change) {
       await effectService.record(
         site.reference("changelog", change.id),
-        site.issuePresentation(issue),
+        presentation,
         context
       );
     }
+
+    await taskService.rememberPresentations(context.task.id, [
+      { reference: site.reference("issue", issue.id), presentation },
+    ]);
   }
 
   const issueGet = tool({
@@ -305,17 +313,25 @@ export function jiraTools({
     }),
     async execute({ issueIdOrKey: key, accountId }, context) {
       const access = await requireIssue(context, key, "task");
+      const { issue, service } = access;
 
-      const assignee = accountId ?? (await access.service.myself()).accountId;
+      const assignee = accountId ?? (await service.myself()).accountId;
 
       await changeIssue(
         access,
         { path: "/assignee", method: "PUT", body: { accountId: assignee } },
-        (item) => item.field === "assignee" && item.to === assignee,
+        (item) =>
+          item.field === "assignee" &&
+          (assignee === defaultAssignee || item.to === assignee),
         context
       );
 
-      return { key: access.issue.key, accountId: assignee };
+      const updated = await getIssue(service, issue.id);
+
+      return {
+        key: updated.key,
+        accountId: updated.fields.assignee?.accountId ?? null,
+      };
     },
   });
 
