@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
@@ -21,9 +20,6 @@ import { workspaceDirectory } from "./workspace";
 
 // The image installs the SDK's native binary there: the compiled runner cannot carry it.
 const executable = "/usr/local/bin/claude";
-
-// Claude Code reports the session's usage, which includes the previous executions: HOME keeps its last report.
-const usageFile = path.join(homedir(), ".yapir/claude-code-usage.json");
 
 // Claude Code keeps the sessions of a directory in a folder named after its path, each other character replaced.
 const sessionDirectory = path.join(
@@ -46,8 +42,8 @@ export const claudeCodeHarness: Harness = {
     const started =
       (await getSessionInfo(taskId, { dir: workspaceDirectory })) !== undefined;
 
-    const previousUsage =
-      started && existsSync(usageFile) ? await readUsage() : {};
+    const transcriptFile = path.join(sessionDirectory, `${taskId}.jsonl`);
+    const previousUsage = started ? await savedUsage(transcriptFile) : {};
 
     // Claude Code reports the session's usage when a turn ends: until then, the streamed responses give the turn's.
     let sessionUsage = previousUsage;
@@ -130,8 +126,6 @@ export const claudeCodeHarness: Harness = {
             inbox.read(uuid);
           }
 
-          await mkdir(path.dirname(usageFile), { recursive: true });
-          await writeFile(usageFile, JSON.stringify(message.modelUsage));
           sessionUsage = message.modelUsage;
           turnUsage = [];
 
@@ -211,10 +205,7 @@ export const claudeCodeHarness: Harness = {
       async export() {
         return {
           sessionId: taskId,
-          content: await readFile(
-            path.join(sessionDirectory, `${taskId}.jsonl`),
-            "utf-8"
-          ),
+          content: await readFile(transcriptFile, "utf-8"),
         };
       },
       // Interrupts the running turn, for example on a lost lease.
@@ -226,10 +217,25 @@ export const claudeCodeHarness: Harness = {
   },
 };
 
-async function readUsage() {
-  const usage = await readFile(usageFile, "utf-8");
+interface CostState {
+  modelUsage: Record<
+    string,
+    Omit<ModelUsage, "contextWindow" | "maxOutputTokens">
+  >;
+}
 
-  // SAFETY: the adapter writes this file from Claude Code's report.
+async function savedUsage(transcriptFile: string) {
+  const transcript = await readFile(transcriptFile, "utf-8");
+
+  const line = transcript
+    .split("\n")
+    .findLast((entry) => entry.startsWith('{"type":"cost-state"'));
+
+  if (line === undefined) {
+    return {};
+  }
+
+  // SAFETY: Claude Code writes this entry from the usage that it reports.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return JSON.parse(usage) as Record<string, ModelUsage>;
+  return (JSON.parse(line) as CostState).modelUsage;
 }
