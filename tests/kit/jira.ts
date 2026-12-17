@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import type { commentCreatedPayload } from "./payloads/jira/comment";
 import type { issueCreatedPayload } from "./payloads/jira/issue";
+import type { worklogCreatedPayload } from "./payloads/jira/worklog";
 
 const SecretsSchema = z.object({ webhookSecret: z.string() });
 
@@ -13,7 +14,9 @@ export function jira(request: APIRequestContext) {
   async function send(
     connection: Pick<ConnectionSelect, "secrets">,
     payload: ReturnType<
-      typeof issueCreatedPayload | typeof commentCreatedPayload
+      | typeof issueCreatedPayload
+      | typeof commentCreatedPayload
+      | typeof worklogCreatedPayload
     >,
     delivery: string
   ) {

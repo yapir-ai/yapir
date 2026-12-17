@@ -76,12 +76,13 @@ export function gitlabRepositoryEvents({
   eventFilterService,
 }: {
   db: Db;
-  host: string;
+  host: () => string;
   effectService: EffectService;
   eventFilterService: EventFilterService;
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: gitlabProvider,
+    gitHost: "gitlab" as const,
     capabilities: [],
     findCandidates: gitHostEventCandidates(db, "gitlab"),
     filter: eventFilterService,
@@ -103,7 +104,7 @@ export function gitlabRepositoryEvents({
           data.project,
           [event.delivery(id, pushPresentation(data))],
           type === "push"
-            ? gitlabReference(host, "commit", data.after)
+            ? gitlabReference(host(), "commit", data.after)
             : undefined
         ),
       present: (data, author) => ({

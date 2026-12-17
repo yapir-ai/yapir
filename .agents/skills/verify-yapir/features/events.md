@@ -52,5 +52,5 @@ Preconditions:
 - `requests` shows no request from a cron tick: the traces of the cron have no request of the instance as their root.
 - `automation update` replaces the whole `triggers` array.
 - The state of a Task is in `task list --id <taskId>`; the outcome of each attempt is in `execution list --task-id <taskId>`.
-- A Jira delivery whose site has no Connection, or that another site's secret signed, gets `401 WEBHOOK_SIGNATURE_INVALID`. A Jira delivery without `issue.self` gets `400 WEBHOOK_BODY_INVALID`. `--file` does not sign for `jira`: sign a built payload yourself with `sha256=<hex HMAC-SHA256 of the body>` in `x-hub-signature`.
+- A Jira delivery whose site has no Connection, or that another site's secret signed, gets `401 WEBHOOK_SIGNATURE_INVALID`. A Jira delivery without an issue, such as `worklog_created`, gets `204` without a check of its signature, and starts nothing. `--file` does not sign for `jira`: sign a built payload yourself with `sha256=<hex HMAC-SHA256 of the body>` in `x-hub-signature`.
 - A malformed GitHub or GitLab payload for a registered event gets `500`, and `vite.log` has the `ZodError` with the path of the bad field (non-JSON bodies on Jira or custom webhooks get `400 WEBHOOK_BODY_INVALID`; unregistered events skip schema parsing and get `204`).

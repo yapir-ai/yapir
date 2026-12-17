@@ -3,13 +3,13 @@ import type { ResourceReference } from "@server/lib/events/event-definition";
 
 import type { JiraSites } from "./jira-sites";
 
-export function jiraEventCandidates(db: Db, sites: JiraSites) {
+export function jiraEventCandidates(db: Db, sites: Promise<JiraSites>) {
   return async ({ source }: { source: ResourceReference }) =>
     await db.query.automationTable.findMany({
       where: {
         enabled: true,
         project: {
-          jiraConnectionId: sites.findHost(source.host)!.connection.id,
+          jiraConnectionId: (await sites).findHost(source.host)!.connection.id,
         },
       },
     });

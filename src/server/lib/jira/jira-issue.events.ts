@@ -1,3 +1,4 @@
+import type { Db } from "@server/lib/db";
 import type { EffectService } from "@server/lib/effects/effect.service";
 import type {
   ResourceReference,
@@ -19,6 +20,8 @@ import {
   jiraUserSchema,
 } from "./jira-event";
 import type { JiraSite } from "./jira-event";
+import { jiraEventCandidates } from "./jira-event-candidates";
+import type { JiraSites } from "./jira-sites";
 
 const self = z.url();
 
@@ -40,19 +43,21 @@ const commentEventSchema = z.object({
 });
 
 export function jiraIssueEvents({
+  db,
+  jiraSites,
   effectService,
   eventFilterService,
-  findCandidates,
 }: {
+  db: Db;
+  jiraSites: Promise<JiraSites>;
   effectService: EffectService;
   eventFilterService: EventFilterService;
-  findCandidates: TriggerEventDefinition["findCandidates"];
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: jiraProvider,
     capabilities: ["jira.issues.read"],
     actions: [],
-    findCandidates,
+    findCandidates: jiraEventCandidates(db, jiraSites),
     filter: eventFilterService,
   };
 

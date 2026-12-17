@@ -54,6 +54,7 @@ export function githubIssueEvents({
 }): TriggerEventDefinition[] {
   const metadata = {
     provider: githubProvider,
+    gitHost: "github" as const,
     findCandidates: gitHostEventCandidates(db, "github"),
     filter: eventFilterService,
   };

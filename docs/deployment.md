@@ -65,7 +65,7 @@ Do not put the domain behind an authenticating proxy, such as a Cloudflare Acces
 
 The other API routes require a Better Auth session, or an API key of the user in the `x-api-key` header. These routes are exceptions:
 
-- `/api/webhooks/`: the Git host and Jira webhooks require a valid signature.
+- `/api/webhooks/`: the Git host and Jira webhooks require a valid signature. A Jira webhook without an issue has no site to check the signature with: Yapir ignores it.
 - `/api/runner/`: the runner routes require a claim ID, with the CI job's OIDC token for the CI execution environments, or an execution token.
 
 Locally, open an instance with the sign-in link that `bun instance up` prints. See [Local development](local-development.md).
