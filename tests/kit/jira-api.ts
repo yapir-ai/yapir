@@ -49,6 +49,11 @@ export const jiraApiYapir = {
   displayName: "Yapir",
 };
 
+export const jiraApiDefaultAssignee = {
+  accountId: "default-assignee-account",
+  displayName: "Dana Default",
+};
+
 const human = { accountId: "human-account", displayName: "Uma Human" };
 
 const changedFields = [
@@ -97,6 +102,7 @@ const changedFields = [
 ];
 
 export const jiraApiChangelogEntryId = "10101";
+export const jiraApiDefaultAssigneeEntryId = "10103";
 
 const changelog = {
   total: 4,
@@ -105,15 +111,15 @@ const changelog = {
     { id: jiraApiChangelogEntryId, author: jiraApiYapir, items: changedFields },
     { id: "10102", author: human, items: changedFields },
     {
-      id: "10103",
+      id: jiraApiDefaultAssigneeEntryId,
       author: jiraApiYapir,
       items: [
         {
           field: "assignee",
           from: null,
           fromString: null,
-          to: "other-account",
-          toString: "Other",
+          to: jiraApiDefaultAssignee.accountId,
+          toString: jiraApiDefaultAssignee.displayName,
         },
         {
           field: "status",
@@ -144,7 +150,38 @@ const transitions = {
   ],
 };
 
-function answer(method: string, pathname: string, isEdited: boolean) {
+function currentIssue(
+  requests: z.infer<typeof RequestsSchema>,
+  pathname: string
+) {
+  const write = requests.findLast(
+    ({ method, path }) => method === "PUT" && path.startsWith(pathname)
+  );
+
+  if (!write) {
+    return jiraApiIssue;
+  }
+
+  if (write.path === pathname) {
+    return jiraApiUpdatedIssue;
+  }
+
+  const { accountId } = z.object({ accountId: z.string() }).parse(write.body);
+
+  return {
+    ...jiraApiIssue,
+    fields: {
+      ...jiraApiIssue.fields,
+      assignee: accountId === "-1" ? jiraApiDefaultAssignee : jiraApiYapir,
+    },
+  };
+}
+
+function answer(
+  method: string,
+  pathname: string,
+  requests: z.infer<typeof RequestsSchema>
+) {
   if (pathname.endsWith("/myself")) {
     return jiraApiYapir;
   }
@@ -169,7 +206,7 @@ function answer(method: string, pathname: string, isEdited: boolean) {
     };
   }
 
-  return isEdited ? jiraApiUpdatedIssue : jiraApiIssue;
+  return currentIssue(requests, pathname);
 }
 
 export async function startJiraApi() {
@@ -199,11 +236,7 @@ export async function startJiraApi() {
       body: body ? z.json().parse(JSON.parse(body)) : null,
     });
 
-    const isEdited = requests.some(
-      (sent) => sent.method === "PUT" && sent.path === pathname
-    );
-
-    const result = answer(method, pathname, isEdited);
+    const result = answer(method, pathname, requests);
 
     if (result === null) {
       response.statusCode = 204;

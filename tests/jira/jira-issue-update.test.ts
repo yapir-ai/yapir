@@ -8,7 +8,7 @@ import { insertJiraIssueTask, jiraApiPath } from "@test/kit/jira-issue-task";
 import { executionToken } from "@test/kit/running-execution";
 import { expect, test } from "@test/kit/test";
 
-test("an agent edits the issue of its task, and the change is recorded as its effect", async ({
+test("an agent edits the issue of its task, the change is recorded as its effect, and the task takes the new title", async ({
   insert,
   db,
   clock,
@@ -64,5 +64,20 @@ test("an agent edits the issue of its task, and the change is recorded as its ef
         url: "https://tima.atlassian.net/browse/KAN-1",
       },
     }),
+  ]);
+
+  expect(
+    await db.query.taskAssociationTable.findMany({
+      columns: { externalId: true, presentation: true },
+    })
+  ).toEqual([
+    {
+      externalId: jiraApiIssue.id,
+      presentation: {
+        label: "KAN-1",
+        title: "Fix the sign-in page",
+        url: "https://tima.atlassian.net/browse/KAN-1",
+      },
+    },
   ]);
 });
