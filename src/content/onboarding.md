@@ -53,6 +53,8 @@ When the repository is absent, `yapir connection list` shows if Yapir has a conn
 
 Check again once the user confirms.
 
+If agents must work on Jira issues, ask the user to have a Project Admin select the Jira site on the **Settings** page of the project, as {{origin}}/api/content/connections/jira.md describes.
+
 Done when a project of the user contains the repository, or the user moves on without it: then skip step 5.
 
 ## 5. Set up the CI execution environment
