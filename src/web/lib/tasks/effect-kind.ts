@@ -13,6 +13,7 @@ export const effectKinds = new Map<
     { label: "Merge request", action: "Opened", group: "changeRequest" },
   ],
   ["review", { label: "Review", action: "Reviewed" }],
+  ["approval", { label: "Approval", action: "Approved" }],
   [
     "review_comment",
     { label: "Review comment", action: "Replied on", group: "comment" },

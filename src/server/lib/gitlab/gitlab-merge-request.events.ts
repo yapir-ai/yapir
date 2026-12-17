@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import {
   gitlabActor,
+  gitlabApprovalReference,
   gitlabChangesSchema,
   gitlabEvent,
   gitlabIidReference,
@@ -83,10 +84,11 @@ const mergeRequestActivities = new Map<string, ResourceActivityType>([
   ["merge", "merged"],
 ]);
 
-// A Yapir agent opens a merge request with its tool, and pushes through the Git proxy.
+// A Yapir agent opens and approves a merge request with its tools, and pushes through the Git proxy.
 function authoredResource(
   host: string,
   project: { id: number },
+  user: { id: number },
   mergeRequest: z.infer<typeof mergeRequestSchema>["object_attributes"]
 ) {
   if (mergeRequest.action === "open") {
@@ -98,8 +100,21 @@ function authoredResource(
     );
   }
 
-  if (mergeRequest.oldrev && mergeRequest.last_commit) {
+  if (!mergeRequest.last_commit) {
+    return;
+  }
+
+  if (mergeRequest.oldrev) {
     return gitlabReference(host, "commit", mergeRequest.last_commit.id);
+  }
+
+  if (mergeRequestActivities.get(mergeRequest.action) === "approved") {
+    return gitlabApprovalReference(host, {
+      projectId: project.id,
+      iid: mergeRequest.iid,
+      sha: mergeRequest.last_commit.id,
+      approverId: user.id,
+    });
   }
 }
 
@@ -140,12 +155,12 @@ export function gitlabMergeRequestEvents({
         "merge",
       ],
       schema: mergeRequestSchema,
-      prepare: async (id, { project, object_attributes: mergeRequest }) =>
+      prepare: async (id, { project, user, object_attributes: mergeRequest }) =>
         await event.prepare(
           id,
           project,
           [event.resource("merge_request", project, mergeRequest)],
-          authoredResource(host, project, mergeRequest)
+          authoredResource(host, project, user, mergeRequest)
         ),
       present: (
         { project, user, object_attributes: mergeRequest },
