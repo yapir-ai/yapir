@@ -42,27 +42,22 @@ export function modelProxyOperation({
       }
     }
 
-    const response = await fetch(upstream, {
+    const init = {
       method: request.method,
       headers,
       body: request.body,
       redirect: "manual",
-    });
+      decompress: false,
+    } as const;
+
+    const response = await fetch(upstream, init);
 
     if (response.status >= 300 && response.status < 400) {
       await response.body?.cancel();
       throw forbidden("MODEL_UPSTREAM_REDIRECT");
     }
 
-    const responseHeaders = new Headers(response.headers);
-    responseHeaders.delete("content-encoding");
-    responseHeaders.delete("content-length");
-
-    return new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: responseHeaders,
-    });
+    return response;
   }
 
   return { execute };
