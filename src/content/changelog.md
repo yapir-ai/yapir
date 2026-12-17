@@ -4,6 +4,34 @@ description: The changes of each Yapir release, for its users.
 
 # Changelog
 
+## v1.7.0 - 2026-12-17
+
+### Features
+
+- **agents:** review change requests like a human ([#40](https://github.com/yapir-ai/yapir/issues/40)) ([a20c180](https://github.com/yapir-ai/yapir/commit/a20c180c6e92e24795fdc3319cf4d0f947409cb8))
+- **automations:** fix the arguments of an MCP tool ([#49](https://github.com/yapir-ai/yapir/issues/49)) ([5880aa1](https://github.com/yapir-ai/yapir/commit/5880aa1c501cf6c8a84fcf66a25d6a0c1e52f3c4))
+- **automations:** warn when a project without a Jira site uses Jira ([#59](https://github.com/yapir-ai/yapir/issues/59)) ([c7871b2](https://github.com/yapir-ai/yapir/commit/c7871b2a419d3411bdfbcffb478dcfd099db1777))
+- **jira:** connect several Jira sites and link each project to one ([#47](https://github.com/yapir-ai/yapir/issues/47)) ([ae3a2fb](https://github.com/yapir-ai/yapir/commit/ae3a2fb2bd06760ec6c8157cdda8db18f2707231))
+- **jira:** create an issue ([#51](https://github.com/yapir-ai/yapir/issues/51)) ([c0c2614](https://github.com/yapir-ai/yapir/commit/c0c2614cee0733bafbb2fb2951be18b27f53218f))
+- **jira:** edit an issue and change its status ([#50](https://github.com/yapir-ai/yapir/issues/50)) ([eaeef3b](https://github.com/yapir-ai/yapir/commit/eaeef3b4fd2f15cb653a59b6b4cd943191f01ead))
+- **projects:** make the project overview easier to scan ([#46](https://github.com/yapir-ai/yapir/issues/46)) ([b1fb786](https://github.com/yapir-ai/yapir/commit/b1fb7862d8cf14899f5d5e5ed54f8e5fa769235f))
+
+### Bug Fixes
+
+- **agents:** approve from the Reviewer preset when nothing blocks ([#55](https://github.com/yapir-ai/yapir/issues/55)) ([e39a016](https://github.com/yapir-ai/yapir/commit/e39a016625844cea2daeca44f9210b40c8989ed2))
+- **automations:** check and repair the fixed arguments of an MCP tool ([#54](https://github.com/yapir-ai/yapir/issues/54)) ([7111681](https://github.com/yapir-ai/yapir/commit/7111681148a067e1701aa62707e16f544cc14019))
+- **events:** ignore an agent's own action when its webhook arrives first ([#53](https://github.com/yapir-ai/yapir/issues/53)) ([0a23a7d](https://github.com/yapir-ai/yapir/commit/0a23a7d9b8a901c851d75f359f2f78e9dc8d597e))
+- **events:** keep the events of a deleted connection readable ([#58](https://github.com/yapir-ai/yapir/issues/58)) ([6d31e60](https://github.com/yapir-ai/yapir/commit/6d31e60bf6795fe7258af7fcbaa7e1a6f6aba232))
+- **git-proxy:** accept the probe request of a large push ([#44](https://github.com/yapir-ai/yapir/issues/44)) ([9b6ca78](https://github.com/yapir-ai/yapir/commit/9b6ca78fb216f727f29c744e557e65f6d2e87629))
+- **gitlab:** show each agent that approves a merge request ([#57](https://github.com/yapir-ai/yapir/issues/57)) ([7a5222c](https://github.com/yapir-ai/yapir/commit/7a5222c2a21a64d9d56f4714b6949c1c6a12156f))
+- **jira:** recognize a default assignment and follow a rename by the agent ([#60](https://github.com/yapir-ai/yapir/issues/60)) ([bba3fb8](https://github.com/yapir-ai/yapir/commit/bba3fb8d533316fb538ba2a6759d18f9559dd2fc))
+- **model-proxy:** drop the encoding headers of the decoded upstream body ([#43](https://github.com/yapir-ai/yapir/issues/43)) ([f4ac2e3](https://github.com/yapir-ai/yapir/commit/f4ac2e3524f1f5c36f65143002288c43f84bc7b3))
+- **model-proxy:** forward compressed model responses unchanged ([#61](https://github.com/yapir-ai/yapir/issues/61)) ([1619dc4](https://github.com/yapir-ai/yapir/commit/1619dc418c91d3b00df286edf573a3b021b18801))
+- **runner:** continue a Claude Code task stopped after a turn ([#62](https://github.com/yapir-ai/yapir/issues/62)) ([8cfca2a](https://github.com/yapir-ai/yapir/commit/8cfca2acc28ed8b04275f4250cdad1ada8bc88ac))
+- **runner:** exit when the execution ends while the harness starts ([#56](https://github.com/yapir-ai/yapir/issues/56)) ([4d683d3](https://github.com/yapir-ai/yapir/commit/4d683d38e5e1037edbe65060f1a537972ff953f6))
+- **runner:** send the first OpenCode prompt once the Yapir tools are registered ([#48](https://github.com/yapir-ai/yapir/issues/48)) ([0fcc6bc](https://github.com/yapir-ai/yapir/commit/0fcc6bc1debedb88740fe12445fb4095ec4c1b76))
+- **web:** truncate long work item titles and correct two UI texts ([#52](https://github.com/yapir-ai/yapir/issues/52)) ([5325420](https://github.com/yapir-ai/yapir/commit/5325420dbbb92c0e03382888ec7600f3ecc95c9c))
+
 ## v1.6.1 - 2026-12-11
 
 ### Bug Fixes
