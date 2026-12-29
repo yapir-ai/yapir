@@ -21,7 +21,7 @@ export function ConfigurationSummary({
 
 export function ConfigurationMeta({ children }: { children: ReactNode }) {
   return (
-    <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+    <span className="text-muted-foreground flex items-center gap-2 text-xs">
       {children}
     </span>
   );

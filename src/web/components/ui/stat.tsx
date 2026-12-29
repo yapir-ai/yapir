@@ -28,7 +28,7 @@ export function Stat({
         {label}
         {description && <InfoTooltip label={label} description={description} />}
       </dt>
-      <dd className="font-heading text-xl font-medium tabular-nums">
+      <dd className="font-heading text-xl font-semibold tabular-nums">
         {children}
       </dd>
     </div>

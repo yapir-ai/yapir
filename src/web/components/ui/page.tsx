@@ -3,9 +3,9 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import type { ComponentProps, ReactNode } from "react";
 
-const pageVariants = cva("mx-auto flex w-full flex-1 flex-col", {
+const pageVariants = cva("mx-auto flex w-full flex-1 flex-col gap-6", {
   variants: {
-    width: { wide: "max-w-6xl gap-4", narrow: "max-w-3xl gap-6" },
+    width: { wide: "max-w-6xl", narrow: "max-w-3xl" },
   },
   defaultVariants: { width: "narrow" },
 });
@@ -38,13 +38,15 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <header className="flex min-h-8 items-start justify-between gap-4">
-      <div className="grid gap-0.5">
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-balance">
-          {icon}
-          {title}
+    <header className="flex min-h-8 items-start justify-between gap-4 max-md:flex-wrap">
+      <div className="grid gap-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="flex min-h-8 items-center gap-2 text-xl font-semibold tracking-tight text-balance">
+            {icon}
+            {title}
+          </h1>
           {badge}
-        </h1>
+        </div>
         {description && <PageDescription>{description}</PageDescription>}
       </div>
       {children && (
@@ -74,9 +76,9 @@ export function PageSection({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-3">
-      <header className="flex items-end justify-between gap-4">
-        <div className="space-y-0.5">
+    <section className="grid gap-4">
+      <header className="flex items-center justify-between gap-4">
+        <div className="space-y-1">
           <div className="flex items-baseline gap-2">
             <h2 className="text-sm font-semibold">{title}</h2>
             {count !== undefined && (
@@ -89,7 +91,7 @@ export function PageSection({
             <p className="text-muted-foreground text-xs">{description}</p>
           )}
         </div>
-        {action}
+        <div className="text-xs">{action}</div>
       </header>
       {children}
     </section>

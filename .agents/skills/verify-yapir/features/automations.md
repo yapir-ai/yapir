@@ -42,7 +42,7 @@ Preconditions:
 ## Gotchas
 
 - Without the seed, UI `automation-create` is unreachable because a project has no repository to use as its CI repository: report UI creation as not driven with the missing seed, and prove `automation-ci-required` plus CLI creation with `"dispatcher":"local"` and `automation-list`.
-- The UI form creates the automation on the CI of its CI repository. Its detail page then offers **Execution environment** `Local`.
+- The UI form creates the automation on the CI of its CI repository. Its detail page then offers **Environment** `Local`.
 - The `Agent` combobox shows up to 10 options initially: if more than 10 agents exist, type in `Search agents` before clicking `role=option`.
 - The `Enabled` switch stays disabled until the automation has at least one saved trigger (`400 AUTOMATION_REQUIRES_TRIGGER` via API).
 - The Git hosts deliver to porthole, not to the instance. Replay their events with `bun instance webhook`: see [events](./events.md).

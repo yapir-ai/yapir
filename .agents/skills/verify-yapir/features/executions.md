@@ -13,7 +13,7 @@ A user starts an automation manually with a message. Yapir creates a Task, queue
 
 ## How to get to it (user POV)
 
-- A project, then **Automations**, then an automation: `<url>/projects/<projectId>/automations/<id>`. Its **Execution environment** combobox selects `Local`, and **Start execution** opens the manual start dialog (`Message` textbox + `Start` button).
+- A project, then **Automations**, then an automation: `<url>/projects/<projectId>/automations/<id>`. Its **Environment** combobox selects `Local`, and **Start execution** opens the manual start dialog (`Message` textbox + `Start` button).
 - A project, then **Tasks** (`<url>/projects/<projectId>/tasks`), then a Task: `<url>/projects/<projectId>/tasks/<taskId>` (shows **Stop execution** while active, **Copy fork command**, and the `Message` / `Send` composer when the automation is enabled).
 - `yapir automation-execution create <automationId> --data '{"message":"…"}'`, `yapir task list`, `yapir execution list --task-id <taskId>` and `yapir execution-message list --task-id <taskId>`.
 - `yapir task-message create <taskId> --data '{"message":"…"}'`, `yapir task stop <taskId>`, `yapir task-session info <taskId>` and `yapir task fork <taskId>`.

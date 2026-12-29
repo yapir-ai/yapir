@@ -105,7 +105,11 @@ export function MetricsChart<T extends MetricsGroupRow>({
 
   return (
     <ChartContainer config={config} className="aspect-auto h-48 w-full">
-      <AreaChart accessibilityLayer data={data}>
+      <AreaChart
+        accessibilityLayer
+        data={data}
+        margin={{ top: 8, right: 24, left: 8 }}
+      >
         <defs>
           {Object.keys(config).map((series) => (
             <linearGradient

@@ -10,7 +10,7 @@ export function Occurrences({
   return (
     <div data-slot="occurrences" className="grid gap-1 text-xs">
       <span className="text-muted-foreground">{title}</span>
-      <ul className="grid gap-0.5 tabular-nums">{children}</ul>
+      <ul className="grid gap-1 tabular-nums">{children}</ul>
     </div>
   );
 }

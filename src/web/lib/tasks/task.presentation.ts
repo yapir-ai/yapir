@@ -50,6 +50,7 @@ const compactCount = new Intl.NumberFormat("en", { notation: "compact" });
 const usd = new Intl.NumberFormat("en", {
   style: "currency",
   currency: "USD",
+  minimumSignificantDigits: 2,
   maximumSignificantDigits: 2,
   roundingPriority: "morePrecision",
 });

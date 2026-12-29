@@ -74,7 +74,7 @@ export function SetupChecklist() {
   }
 
   return (
-    <Item variant="outline" size="sm">
+    <Item variant="outline">
       <ItemMedia variant="icon">
         <Status tone="muted" aria-hidden="true">
           <CircleDashed />

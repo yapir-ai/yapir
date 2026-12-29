@@ -32,7 +32,7 @@ export function CommandPalette() {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Search />
         Search
         <Shortcut appHotkey={appHotkeys["palette.open"]} />

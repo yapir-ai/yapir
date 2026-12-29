@@ -18,7 +18,7 @@ export function TaskResource({
   const content = (
     <span
       title={`${host} · ${label}`}
-      className="inline-flex max-w-full items-center gap-1.5 [&_svg]:shrink-0"
+      className="inline-flex max-w-full items-center gap-2 [&_svg]:shrink-0"
     >
       <ProviderIcon provider={provider} />
       <span className="truncate">{label}</span>

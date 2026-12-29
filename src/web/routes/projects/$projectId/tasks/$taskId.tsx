@@ -5,6 +5,7 @@ import {
   MessageScroller,
   MessageScrollerButton,
   MessageScrollerContent,
+  MessageScrollerFooter,
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
@@ -116,7 +117,9 @@ function TaskInfoPage() {
             </MessageScroller>
           </MessageScrollerProvider>
           {canWrite && automation?.enabled && (
-            <TaskMessageComposer taskId={taskId} active={active} />
+            <MessageScrollerFooter>
+              <TaskMessageComposer taskId={taskId} active={active} />
+            </MessageScrollerFooter>
           )}
         </div>
         <TaskProperties

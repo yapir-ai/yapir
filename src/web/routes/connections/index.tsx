@@ -2,7 +2,7 @@ import { isOrganizationAdmin } from "@server/lib/auth/access";
 import { ConnectionTypeSchema } from "@server/lib/connections/connection.dto";
 import { useLiveSuspenseQuery } from "@tanstack/react-db";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ListToolbar, ShowDeletedFilter } from "@web/components/list-controls";
+import { ShowDeletedFilter } from "@web/components/list-controls";
 import { DeletedBadge } from "@web/components/soft-delete-controls";
 import { buttonVariants } from "@web/components/ui/button";
 import { Code } from "@web/components/ui/code";
@@ -59,10 +59,9 @@ function ConnectionsPage() {
       <PageHeader
         title="Connections"
         description="The external services Yapir receives events from and acts on."
-      />
-      <ListToolbar>
+      >
         <ShowDeletedFilter value={showDeleted} />
-      </ListToolbar>
+      </PageHeader>
       <PageSection
         title="Services"
         description="One GitHub, one GitLab, and one Jira connection per site."

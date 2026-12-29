@@ -1,7 +1,6 @@
 import { useDbClient, useLiveSuspenseQuery } from "@tanstack/react-db";
 import type { LiveQueryOptions } from "@tanstack/react-db";
-import { Link } from "@tanstack/react-router";
-import { buttonVariants } from "@web/components/ui/button";
+import { Link } from "@web/components/ui/link";
 import { PageSection } from "@web/components/ui/page";
 import { Stat, StatList } from "@web/components/ui/stat";
 import { SectionCard } from "@web/lib/metrics/section-card";
@@ -107,12 +106,12 @@ function CostCard({
 
   return (
     <SectionCard
-      title="Cost"
+      title="Last 30 days"
       action={<MetricsLink filters={filters} groupBy={groupBy} />}
     >
       <div className="grid gap-6">
         <StatList>
-          <Stat label="Last 30 days">{costLabel(totals.cost)}</Stat>
+          <Stat label="Cost">{costLabel(totals.cost)}</Stat>
         </StatList>
         <CostChart filters={filters} groupBy={groupBy} />
       </div>
@@ -128,11 +127,7 @@ function MetricsLink({
   groupBy?: ExecutionMetricsDimension;
 }) {
   return (
-    <Link
-      to="/metrics"
-      search={{ ...filters, groupBy }}
-      className={buttonVariants({ variant: "ghost", size: "sm" })}
-    >
+    <Link to="/metrics" search={{ ...filters, groupBy }} variant="muted">
       View metrics
     </Link>
   );

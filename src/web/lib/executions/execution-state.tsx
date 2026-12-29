@@ -1,5 +1,4 @@
 import type { AttemptState } from "@server/lib/executions/execution.dto";
-import { RelativeTime } from "@web/components/ui/relative-time";
 import { Status } from "@web/components/ui/status";
 import {
   CircleCheck,
@@ -8,7 +7,7 @@ import {
   CircleStop,
   CircleX,
 } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 export const executionStates = {
   queued: { label: "Queued", icon: CircleDashed, tone: "muted" },
@@ -32,23 +31,5 @@ export function ExecutionState({
       <Icon aria-hidden="true" />
       <span>{children}</span>
     </Status>
-  );
-}
-
-export function ExecutionStamp({
-  state,
-  date,
-  children,
-}: {
-  state: AttemptState;
-  date: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="grid shrink-0 justify-items-end gap-0.5 text-right">
-      <ExecutionState state={state} />
-      {children}
-      <RelativeTime date={date} />
-    </div>
   );
 }

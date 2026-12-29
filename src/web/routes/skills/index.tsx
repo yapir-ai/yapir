@@ -78,7 +78,7 @@ function SkillsPage() {
     <Page width="wide">
       <PageHeader
         title="Skills"
-        description="Instructions shared with the organization. Yapir agents do not get them: install them in your coding agent."
+        description="Reusable instructions that you give to agents, or install in your coding agent."
       >
         <CreateLink to="/skills/create" className={buttonVariants()}>
           Create skill

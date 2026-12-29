@@ -6,8 +6,8 @@ const iconVariants = cva(
   {
     variants: {
       size: {
-        xs: "size-5 p-0.5",
-        default: "size-10 p-2",
+        xs: "size-5 p-1",
+        default: "size-8 p-2",
       },
     },
     defaultVariants: { size: "default" },

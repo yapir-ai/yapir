@@ -1,6 +1,5 @@
 "use client";
 
-import { RiArrowDownLine } from "@remixicon/react";
 import {
   MessageScroller as MessageScrollerPrimitive,
   useMessageScroller,
@@ -9,6 +8,7 @@ import {
 } from "@shadcn/react/message-scroller";
 import { Button } from "@web/components/ui/button";
 import { cn } from "cn";
+import { ArrowDownIcon } from "lucide-react";
 import * as React from "react";
 
 function MessageScrollerProvider(
@@ -106,7 +106,7 @@ function MessageScrollerButton({
     >
       {children ?? (
         <>
-          <RiArrowDownLine />
+          <ArrowDownIcon />
           <span className="sr-only">
             {direction === "end" ? "Scroll to end" : "Scroll to start"}
           </span>
@@ -116,7 +116,24 @@ function MessageScrollerButton({
   );
 }
 
+function MessageScrollerFooter({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="message-scroller-footer"
+      className={cn(
+        "-m-1 shrink-0 scrollbar-thin scrollbar-gutter-stable overflow-hidden p-1",
+        className
+      )}
+      {...props}
+    />
+  );
+}
+
 export {
+  MessageScrollerFooter,
   MessageScrollerProvider,
   MessageScroller,
   MessageScrollerViewport,

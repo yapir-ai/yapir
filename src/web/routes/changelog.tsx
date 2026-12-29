@@ -50,7 +50,7 @@ function ChangelogPage() {
             <div className="border-border relative border-l pb-12 pl-8">
               <span
                 aria-hidden="true"
-                className="bg-primary ring-background absolute top-2.5 left-0 size-2.5 -translate-x-1/2 rounded-full ring-4"
+                className="bg-primary ring-background absolute top-2.5 left-0 size-2 -translate-x-1/2 rounded-full ring-4"
               />
               <Markdown mode="static">{release.notes}</Markdown>
             </div>

@@ -14,12 +14,10 @@ import {
   ItemTitle,
 } from "@web/components/ui/item";
 import { PageSection } from "@web/components/ui/page";
+import { RelativeTime } from "@web/components/ui/relative-time";
 import { useNow } from "@web/hooks/use-now";
 import { AgentIcon } from "@web/lib/agents/agent-icon";
-import {
-  ExecutionStamp,
-  ExecutionState,
-} from "@web/lib/executions/execution-state";
+import { ExecutionState } from "@web/lib/executions/execution-state";
 import type { Execution } from "@web/lib/executions/execution.collection";
 import { useProjectAccess } from "@web/lib/project-members/use-project-access";
 import { ProjectIcon } from "@web/lib/projects/project-icon";
@@ -55,16 +53,15 @@ export function ExecutionActivity() {
                 task &&
                 agent &&
                 project && (
-                  <div
+                  <TaskItem
                     key={execution.id}
-                    role="listitem"
-                    className="flex items-center gap-2"
+                    task={task}
+                    agent={agent}
+                    project={project}
                   >
-                    <TaskItem task={task} agent={agent} project={project}>
-                      <RunningState execution={execution} />
-                    </TaskItem>
+                    <RunningState execution={execution} />
                     <StopAction execution={execution} projectId={project.id} />
-                  </div>
+                  </TaskItem>
                 )
             )}
           </ItemGroup>
@@ -78,16 +75,17 @@ export function ExecutionActivity() {
                 task &&
                 agent &&
                 project && (
-                  <div key={execution.id} role="listitem">
-                    <TaskItem
-                      task={task}
-                      agent={agent}
-                      project={project}
-                      detail={execution.error?.split("\n")[0]}
-                    >
-                      <FailedState execution={execution} />
-                    </TaskItem>
-                  </div>
+                  <TaskItem
+                    key={execution.id}
+                    task={task}
+                    agent={agent}
+                    project={project}
+                    detail={execution.error?.split("\n")[0]}
+                  >
+                    <RelativeTime
+                      date={execution.endedAt ?? execution.queuedAt}
+                    />
+                  </TaskItem>
                 )
             )}
           </ItemGroup>
@@ -111,7 +109,7 @@ function TaskItem({
   children: ReactNode;
 }) {
   return (
-    <Item size="xs" className="flex-1">
+    <Item role="listitem">
       <ItemMedia>
         <AgentIcon agent={agent} size="xs" />
       </ItemMedia>
@@ -142,15 +140,6 @@ function TaskItem({
       </ItemContent>
       <ItemActions>{children}</ItemActions>
     </Item>
-  );
-}
-
-function FailedState({ execution }: { execution: Execution }) {
-  return (
-    <ExecutionStamp
-      state="failed"
-      date={execution.endedAt ?? execution.queuedAt}
-    />
   );
 }
 

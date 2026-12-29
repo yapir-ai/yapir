@@ -117,6 +117,7 @@ function NetworkPolicyPage() {
                 {(field) => (
                   <field.CodeField
                     label="Allowed hosts"
+                    labelHidden
                     description="One host per line. *.example.com allows its subdomains only."
                     example="registry.example.com"
                     placeholder={"registry.example.com\n*.example.com"}

@@ -43,6 +43,7 @@ import {
 } from "@web/components/ui/tabs";
 import { Textarea } from "@web/components/ui/textarea";
 import { errorDetail } from "@web/lib/errors";
+import { cn } from "cn";
 import type {
   ChangeEvent,
   ComponentProps,
@@ -91,11 +92,13 @@ export function useFieldPresentation<T>(description?: string) {
 
 function TextField({
   label,
+  labelHidden = false,
   description,
   multiline = false,
   ...props
 }: {
   label: string;
+  labelHidden?: boolean;
   description?: string;
   multiline?: boolean;
   className?: string;
@@ -117,7 +120,9 @@ function TextField({
 
   return (
     <Field data-invalid={errors.length > 0}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={cn(labelHidden && "sr-only")}>
+        {label}
+      </FieldLabel>
       {multiline ? <Textarea {...inputProps} /> : <Input {...inputProps} />}
       {description && (
         <FieldDescription id={descriptionId}>{description}</FieldDescription>
@@ -129,6 +134,7 @@ function TextField({
 
 function CodeField({
   label,
+  labelHidden = false,
   description,
   example,
   multiline = false,
@@ -137,6 +143,7 @@ function CodeField({
   children,
 }: {
   label: string;
+  labelHidden?: boolean;
   description?: string;
   example: string;
   multiline?: boolean;
@@ -158,7 +165,9 @@ function CodeField({
 
   return (
     <Field data-invalid={errors.length > 0}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={cn(labelHidden && "sr-only")}>
+        {label}
+      </FieldLabel>
       {multiline ? (
         <CodeTextarea {...inputProps} addon={addon} />
       ) : (
@@ -175,10 +184,12 @@ function CodeField({
 
 function MarkdownField({
   label,
+  labelHidden = false,
   readOnly = false,
   className,
 }: {
   label: string;
+  labelHidden?: boolean;
   readOnly?: boolean;
   className?: string;
 }) {
@@ -187,7 +198,9 @@ function MarkdownField({
   if (readOnly) {
     return (
       <Field>
-        <FieldTitle>{label}</FieldTitle>
+        <FieldTitle className={cn(labelHidden && "sr-only")}>
+          {label}
+        </FieldTitle>
         <Markdown mode="static">{field.state.value}</Markdown>
       </Field>
     );
@@ -195,7 +208,9 @@ function MarkdownField({
 
   return (
     <Field data-invalid={errors.length > 0}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={cn(labelHidden && "sr-only")}>
+        {label}
+      </FieldLabel>
       <Tabs defaultValue={field.state.value ? "preview" : "edit"}>
         <TabsList>
           <TabsTrigger value="preview">Preview</TabsTrigger>
@@ -226,6 +241,7 @@ interface FieldOption<T> {
 
 function SelectField({
   label,
+  labelHidden = false,
   description,
   options,
   placeholder = "Select an option",
@@ -233,6 +249,7 @@ function SelectField({
   openLink,
 }: {
   label: string;
+  labelHidden?: boolean;
   description?: string;
   options: FieldOption<string | null>[];
   placeholder?: string;
@@ -266,7 +283,9 @@ function SelectField({
 
   return (
     <Field data-invalid={errors.length > 0}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={cn(labelHidden && "sr-only")}>
+        {label}
+      </FieldLabel>
       <Select
         items={options}
         value={field.state.value}
@@ -468,7 +487,7 @@ function Form({ children }: { children: ReactNode }) {
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions the keys reach it from its fields */}
       <form
         noValidate
-        className="grid gap-6"
+        className="grid gap-6 has-[>[data-slot=form-section]]:gap-0"
         onKeyDown={submitOnModEnter}
         onSubmit={(event) => {
           void handleSubmit(event);

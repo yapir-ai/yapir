@@ -7,7 +7,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-clip"
+      className="relative -mx-2 overflow-x-clip px-2"
     >
       <table
         data-slot="table"
@@ -22,7 +22,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:hover:bg-transparent", className)}
+      className={cn("[&_tr]:isolation-auto [&_tr]:border-b-0", className)}
       {...props}
     />
   );
@@ -56,7 +56,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted relative border-b transition-colors [&_:is(button,a:not([data-slot=table-row-link]))]:relative",
+        "group/table-row relative isolate border-b [&_:is(button,a:not([data-slot=table-row-link]))]:relative",
         className
       )}
       {...props}
@@ -69,7 +69,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "bg-background text-muted-foreground sticky top-(--app-header-height) z-10 h-8 px-3 text-left align-middle font-medium whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-border)] [&:has([role=checkbox])]:pr-0",
+        "bg-background text-muted-foreground sticky top-(--app-header-height) z-10 h-8 px-3 text-left align-middle font-medium whitespace-nowrap shadow-[inset_0_-1px_0_var(--color-border)] first:pl-0 last:pr-0 [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -78,7 +78,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 }
 
 const tableCellVariants = cva(
-  "h-10 px-3 py-1.5 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+  "group-hover/table-row:first:before:bg-muted/50 group-has-aria-expanded/table-row:first:before:bg-muted/50 group-data-[state=selected]/table-row:first:before:bg-muted h-10 px-3 py-1 align-middle whitespace-nowrap first:pl-0 first:before:absolute first:before:-inset-x-2 first:before:inset-y-0 first:before:-z-10 first:before:rounded-md first:before:transition-colors last:pr-0 [&:has([role=checkbox])]:pr-0",
   {
     variants: {
       variant: {
@@ -118,7 +118,7 @@ function TableRowLinkAnchor({
     <a
       data-slot="table-row-link"
       className={cn(
-        "focus-visible:after:ring-ring/50 font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset",
+        "focus-visible:after:ring-ring/50 font-medium outline-none after:absolute after:-inset-x-2 after:inset-y-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset",
         className
       )}
       {...props}

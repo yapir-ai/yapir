@@ -78,7 +78,7 @@ function WebhookCreatePage() {
             <form.AppField name="auth">
               {(field) => (
                 <field.SelectField
-                  label="Authentication"
+                  label="Method"
                   options={webhookAuthOptions}
                 />
               )}

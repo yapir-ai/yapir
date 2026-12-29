@@ -10,7 +10,7 @@ import {
 import type { ComponentProps } from "react";
 
 export const taskStates = {
-  idle: { label: "Idle", icon: CircleCheck, tone: "success" },
+  idle: { label: "Idle", icon: CircleCheck, tone: "muted" },
   queued: { label: "Queued", icon: CircleDashed, tone: "muted" },
   running: { label: "Running", icon: CircleDot, tone: "info" },
   blocked: { label: "Blocked", icon: CircleAlert, tone: "destructive" },

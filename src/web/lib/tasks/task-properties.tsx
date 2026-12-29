@@ -80,7 +80,7 @@ export function TaskProperties({
   return (
     <aside
       aria-label="Task properties"
-      className="text-muted-foreground hidden content-start gap-5 overflow-y-auto @4xl:grid"
+      className="text-muted-foreground hidden content-start gap-6 overflow-y-auto @4xl:grid"
     >
       <Properties title="Properties">
         <PropertyList>
@@ -181,11 +181,8 @@ export function TaskProperties({
           <Property label="Created">
             <RelativeTime date={task.createdAt} />
           </Property>
-          <Property label="State since">
-            <RelativeTime date={task.stateChangedAt} />
-          </Property>
           {task.consecutiveFailures > 0 && (
-            <Property label="Consecutive failures">
+            <Property label="Failure streak">
               {task.consecutiveFailures}
             </Property>
           )}

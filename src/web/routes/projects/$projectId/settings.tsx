@@ -138,6 +138,7 @@ function ProjectSettingsPage() {
                 {(field) => (
                   <field.MarkdownField
                     label="Instructions"
+                    labelHidden
                     readOnly={!canWrite}
                     className="min-h-64"
                   />
