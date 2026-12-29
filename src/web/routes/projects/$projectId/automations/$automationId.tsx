@@ -191,6 +191,7 @@ function AutomationInfoPage() {
                 {(field) => (
                   <field.MarkdownField
                     label="Instructions"
+                    labelHidden
                     readOnly={readOnly}
                     className="min-h-64"
                   />
@@ -204,7 +205,7 @@ function AutomationInfoPage() {
               <form.AppField name="dispatcher">
                 {(field) => (
                   <field.SelectField
-                    label="Execution environment"
+                    label="Environment"
                     options={dispatcherOptions}
                   />
                 )}

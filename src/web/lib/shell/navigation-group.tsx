@@ -16,7 +16,7 @@ function useGroupOpen(label: string, active: boolean) {
   const storageKey = `yapir-sidebar-group-${label}`;
 
   const [open, setOpen] = useState(
-    () => active || localStorage.getItem(storageKey) === "true"
+    () => active || localStorage.getItem(storageKey) !== "false"
   );
 
   const [prevActive, setPrevActive] = useState(active);

@@ -41,6 +41,7 @@ import {
   workItemListQuery,
 } from "@web/lib/work-items/work-item.queries";
 import { WorkItemsRouteSearch } from "@web/lib/work-items/work-item.route";
+import { cn } from "cn";
 import { GitPullRequestArrow, Trash2, Workflow } from "lucide-react";
 import { useState, useTransition } from "react";
 import type { ReactNode } from "react";
@@ -185,17 +186,9 @@ function ProjectWork({ projectId }: { projectId: string }) {
 
   return (
     <div className="grid gap-8">
-      <div className="grid max-w-3xl gap-8">
-        <MetricsStrip filters={{ projectId }} />
-        {items.length === 0 && <NoWorkItems />}
-      </div>
-      <div
-        className={
-          selected
-            ? "grid grid-cols-[minmax(0,26rem)_minmax(0,1fr)] items-start gap-8"
-            : "grid max-w-3xl"
-        }
-      >
+      <MetricsStrip filters={{ projectId }} />
+      {items.length === 0 && <NoWorkItems />}
+      <div className={cn("grid items-start gap-8", selected && "grid-cols-2")}>
         <div className="grid gap-8">
           {attention.length > 0 && (
             <PageSection title="Needs attention" count={attention.length}>

@@ -18,6 +18,7 @@ import {
   MessageScroller,
   MessageScrollerButton,
   MessageScrollerContent,
+  MessageScrollerFooter,
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
@@ -132,7 +133,9 @@ function AssistantChat({ chat }: { chat: Chat<UIMessage> }) {
         )}
       </div>
       {messages.length === 0 && <AssistantSuggestions onSend={send} />}
-      <AssistantComposer busy={answering} onSend={send} onStop={stop} />
+      <MessageScrollerFooter>
+        <AssistantComposer busy={answering} onSend={send} onStop={stop} />
+      </MessageScrollerFooter>
     </div>
   );
 }

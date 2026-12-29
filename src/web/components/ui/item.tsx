@@ -35,18 +35,17 @@ function ItemSeparator({
 }
 
 const itemVariants = cva(
-  "group/item focus-visible:border-ring focus-visible:ring-ring/50 [a]:hover:bg-muted has-[[data-slot=item-link]]:hover:bg-muted has-[[data-slot=item-link]:focus-visible]:border-ring has-[[data-slot=item-link]:focus-visible]:ring-ring/50 relative flex w-full flex-wrap items-center rounded-lg border text-xs transition-colors duration-100 outline-none focus-visible:ring-[3px] has-[[data-slot=item-link]:focus-visible]:ring-[3px] [&_:is(button,a:not([data-slot=item-link]))]:relative [&_:is(button,a:not([data-slot=item-link]))]:z-10 [a]:transition-colors",
+  "group/item focus-visible:border-ring focus-visible:ring-ring/50 [a]:hover:bg-muted has-[[data-slot=item-link]]:hover:bg-muted has-[[data-slot=item-link]:focus-visible]:border-ring has-[[data-slot=item-link]:focus-visible]:ring-ring/50 relative flex w-full flex-wrap items-center rounded-lg border text-xs transition-colors duration-100 outline-none focus-visible:ring-3 has-[[data-slot=item-link]:focus-visible]:ring-3 [&_:is(button,a:not([data-slot=item-link]))]:relative [&_:is(button,a:not([data-slot=item-link]))]:z-10 [a]:transition-colors",
   {
     variants: {
       variant: {
-        default: "border-transparent",
+        default: "-mx-3 w-auto border-transparent",
         outline: "border-border",
-        muted: "bg-muted/50 border-transparent",
+        muted: "bg-muted -mx-3 w-auto border-transparent",
       },
       size: {
-        default: "gap-2.5 px-3 py-2.5",
-        sm: "gap-2.5 px-3 py-2.5",
-        xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
+        default: "gap-3 px-3 py-2",
+        xs: "gap-2 px-3 py-2 in-data-[slot=dropdown-menu-content]:p-0",
       },
     },
     defaultVariants: {
@@ -81,7 +80,7 @@ function Item({
 }
 
 const itemMediaVariants = cva(
-  "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none",
+  "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none",
   {
     variants: {
       variant: {
@@ -117,7 +116,7 @@ function ItemContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-content"
       className={cn(
-        "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
+        "flex flex-1 flex-col gap-1 [&+[data-slot=item-content]]:flex-none",
         className
       )}
       {...props}
@@ -130,7 +129,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-title"
       className={cn(
-        "line-clamp-1 flex w-fit items-center gap-2 text-xs leading-snug font-medium underline-offset-4",
+        "line-clamp-1 flex w-fit items-center gap-2 text-xs font-medium underline-offset-4",
         className
       )}
       {...props}
@@ -155,7 +154,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="item-description"
       className={cn(
-        "text-muted-foreground [&>a:hover]:text-foreground line-clamp-2 text-left text-xs/relaxed leading-normal font-normal group-data-[size=xs]/item:text-xs [&>a]:underline-offset-4 [&>a:hover]:underline",
+        "text-muted-foreground [&>a:hover]:text-foreground line-clamp-2 text-left text-xs font-normal [&>a]:underline-offset-4 [&>a:hover]:underline",
         className
       )}
       {...props}

@@ -1,10 +1,10 @@
-import { RiArrowRightSLine } from "@remixicon/react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@web/components/ui/collapsible";
 import { cn } from "cn";
+import { ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
 function Trace({ className, ...props }: React.ComponentProps<"div">) {
@@ -118,7 +118,7 @@ function TraceCollapsibleTrigger({
     >
       {children}
       <TraceIcon className="transition-transform group-aria-expanded/trace-collapsible-trigger:rotate-90">
-        <RiArrowRightSLine />
+        <ChevronRightIcon />
       </TraceIcon>
     </CollapsibleTrigger>
   );
@@ -138,7 +138,7 @@ function TraceCollapsibleContent({
       <div
         data-slot="trace-collapsible-content-inner"
         className={cn(
-          "text-muted-foreground mt-2 mb-1 ml-[calc(--spacing(2)-1px)] min-w-0 border-l pr-1 pl-4 leading-relaxed wrap-break-word",
+          "text-muted-foreground mt-2 mb-1 ml-2 min-w-0 border-l pr-1 pl-4 leading-5 wrap-break-word",
           className
         )}
       >

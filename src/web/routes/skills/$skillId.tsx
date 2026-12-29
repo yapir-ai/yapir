@@ -119,6 +119,7 @@ function SkillInfoPage() {
                 {(field) => (
                   <field.MarkdownField
                     label="Instructions"
+                    labelHidden
                     readOnly={readOnly}
                     className="min-h-64"
                   />

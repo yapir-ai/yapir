@@ -45,7 +45,7 @@ export function AutomationAgentField() {
             {...controlProps}
             render={<Button type="button" variant="outline" />}
             // oxlint-disable-next-line shadcn/no-restyle align icon y & left
-            className="min-w-0 flex-1 justify-between pl-1.5"
+            className="min-w-0 flex-1 justify-between pl-2"
           >
             <span className="flex min-w-0 items-center gap-2">
               {selected && <AgentIcon agent={selected} size="xs" />}

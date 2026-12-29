@@ -1,7 +1,7 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { RiCloseLine } from "@remixicon/react";
 import { Button } from "@web/components/ui/button";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
 import * as React from "react";
 
 // Non-modal, so the Assistant dock stays usable beside it: the dialog closes on its backdrop, its close button or Escape, not on another element above the backdrop.
@@ -72,7 +72,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "bg-popover text-popover-foreground ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-[calc(50%-var(--app-dock-width,0px)/2)] z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-4 text-xs/relaxed ring-1 duration-100 outline-none sm:max-w-sm",
+          "bg-popover text-popover-foreground ring-border data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 fixed top-1/2 left-[calc(50%-var(--app-dock-width,0px)/2)] z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl p-4 text-xs/5 shadow-lg ring-1 duration-100 outline-none sm:max-w-sm",
           instant && "animate-none!",
           className
         )}
@@ -90,7 +90,7 @@ function DialogContent({
               />
             }
           >
-            <RiCloseLine />
+            <XIcon />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -140,7 +140,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("font-heading text-sm leading-none font-medium", className)}
+      className={cn("font-heading text-sm font-semibold", className)}
       {...props}
     />
   );
@@ -154,7 +154,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-xs/relaxed *:[a]:underline *:[a]:underline-offset-3",
+        "text-muted-foreground *:[a]:hover:text-foreground text-xs/5 *:[a]:underline *:[a]:underline-offset-3",
         className
       )}
       {...props}

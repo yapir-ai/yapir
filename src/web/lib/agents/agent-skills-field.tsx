@@ -45,7 +45,9 @@ export function AgentSkillsField() {
 
   return (
     <Field data-invalid={errors.length > 0}>
-      <FieldLabel htmlFor={id}>Skills</FieldLabel>
+      <FieldLabel htmlFor={id} className="sr-only">
+        Skills
+      </FieldLabel>
       <Combobox
         multiple
         items={options}

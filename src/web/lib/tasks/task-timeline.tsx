@@ -227,10 +227,9 @@ function Permalink({ anchor, date }: { anchor: string; date: string }) {
   );
 }
 
-const eventStateLabels = {
+const unacknowledgedLabels = {
   pending: "Pending",
   delivered: "Delivered",
-  acknowledged: "Acknowledged",
 } as const;
 
 function EventItem({ event }: { event: TaskEvent }) {
@@ -243,7 +242,7 @@ function EventItem({ event }: { event: TaskEvent }) {
       highlighted={hash === eventAnchor(event)}
       time={<Permalink anchor={eventAnchor(event)} date={event.receivedAt} />}
     >
-      <p>
+      <p className="first-letter:uppercase">
         {url ? (
           <Link to={url} target="_blank" rel="noreferrer">
             {event.label}
@@ -264,10 +263,12 @@ function EventItem({ event }: { event: TaskEvent }) {
           </>
         )}
         {detail && ` · ${detail}`}
-        <span className="text-muted-foreground">
-          {" · "}
-          {eventStateLabels[event.state]}
-        </span>
+        {event.state !== "acknowledged" && (
+          <span className="text-muted-foreground">
+            {" · "}
+            {unacknowledgedLabels[event.state]}
+          </span>
+        )}
       </p>
       {excerpt &&
         (event.type === taskMessageEventType ? (
@@ -330,7 +331,7 @@ function ExecutionItem({
 
 function EffectItem({ effect }: { effect: Effect }) {
   return (
-    <TimelineItem variant="nested">
+    <TimelineItem variant="small">
       <span>
         {effectKinds.get(effect.kind)?.action}{" "}
         <ResourceLink presentation={effect.presentation} />

@@ -60,7 +60,7 @@ export function AutomationAgentGallery({ projectId }: { projectId: string }) {
   return (
     <ItemGroup aria-label="Agents to start from">
       {suggested.map((agent) => (
-        <Item key={agent.id} role="listitem" variant="outline" size="sm">
+        <Item key={agent.id} role="listitem" variant="outline">
           <ItemMedia>
             <AgentIcon agent={agent} size="xs" />
           </ItemMedia>

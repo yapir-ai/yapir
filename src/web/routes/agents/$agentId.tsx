@@ -221,6 +221,7 @@ function AgentEditor({ agentId }: { agentId: string }) {
                 {(field) => (
                   <field.TextField
                     label="Instructions"
+                    labelHidden
                     multiline
                     className="min-h-64"
                   />

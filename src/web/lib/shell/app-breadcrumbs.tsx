@@ -28,7 +28,7 @@ export function AppBreadcrumbs() {
   );
 
   return (
-    <Breadcrumb className="min-w-0">
+    <Breadcrumb className="min-w-0 overflow-x-clip">
       <BreadcrumbList className="flex-nowrap">
         {crumbs.map((crumb, index) => {
           const label = isValidElement(crumb.label) ? (

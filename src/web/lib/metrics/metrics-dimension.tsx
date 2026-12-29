@@ -174,7 +174,7 @@ function ProjectName({
   ) : (
     <>
       <ProjectIcon project={{ id: projectId }} size="xs" />
-      <Link to="/projects/$projectId" params={{ projectId }}>
+      <Link variant="plain" to="/projects/$projectId" params={{ projectId }}>
         {name}
       </Link>
     </>
@@ -189,7 +189,7 @@ function AgentName({ agentId, plain }: { agentId: string; plain: boolean }) {
   ) : (
     <>
       <AgentIcon agent={{ id: agentId }} size="xs" />
-      <Link to="/agents/$agentId" params={{ agentId }}>
+      <Link variant="plain" to="/agents/$agentId" params={{ agentId }}>
         {name}
       </Link>
     </>
@@ -213,6 +213,7 @@ function ModelProviderName({
         <>
           <ModelProviderIcon catalogId={modelProvider.catalogId} size="xs" />
           <Link
+            variant="plain"
             to="/model-providers/$modelProviderId"
             params={{ modelProviderId }}
           >
@@ -244,6 +245,7 @@ function AutomationName({
         <>
           <AgentIcon agent={{ id: data.agentId }} size="xs" />
           <Link
+            variant="plain"
             to="/projects/$projectId/automations/$automationId"
             params={{ projectId: data.projectId, automationId }}
           >

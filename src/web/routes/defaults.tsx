@@ -147,6 +147,7 @@ function DefaultsPage() {
                 {(field) => (
                   <field.SelectField
                     label="Harness"
+                    labelHidden
                     description={harnessDescription}
                     options={harnessOptions}
                   />

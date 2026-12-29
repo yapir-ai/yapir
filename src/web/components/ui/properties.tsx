@@ -10,7 +10,7 @@ export function Properties({
   return (
     <section
       data-slot="properties"
-      className={cn("grid gap-1.5", className)}
+      className={cn("grid gap-2", className)}
       {...props}
     >
       <h2 className="text-muted-foreground text-xs font-medium">{title}</h2>

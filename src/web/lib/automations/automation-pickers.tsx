@@ -71,7 +71,7 @@ export function TriggerPicker({
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Field>
         <FieldLabel htmlFor={id}>Event</FieldLabel>
         <Combobox
@@ -163,7 +163,7 @@ export function CapabilityPicker({
     grants.filter((grant) => grant.name !== name);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <Input
         aria-label="Search capabilities"
         placeholder="Search capabilities…"

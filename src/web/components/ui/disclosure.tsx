@@ -60,7 +60,7 @@ export function DisclosureTrigger({
     <CollapsibleTrigger
       data-slot="disclosure-trigger"
       className={cn(
-        "focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2.5 pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset",
+        "focus-visible:ring-ring/50 flex min-w-0 flex-1 cursor-pointer items-center gap-2 py-2 pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset",
         className
       )}
       {...props}
@@ -82,7 +82,7 @@ export function DisclosureSummary({
     <span
       data-slot="disclosure-summary"
       className={cn(
-        "text-muted-foreground min-w-0 truncate text-xs",
+        "text-muted-foreground min-w-0 truncate text-xs first-letter:uppercase",
         className
       )}
       {...props}
@@ -98,7 +98,7 @@ export function DisclosureMeta({
     <span
       data-slot="disclosure-meta"
       className={cn(
-        "text-muted-foreground ml-auto shrink-0 text-xs tabular-nums",
+        "text-muted-foreground ml-auto min-w-0 truncate text-xs tabular-nums md:shrink-0",
         className
       )}
       {...props}

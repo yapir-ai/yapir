@@ -236,8 +236,7 @@ test("shows the metrics of the last 30 days, the blocked work, and the open and 
       - /children: equal
       - listitem:
         - link "Apply promo codes"
-        - text: "!3"
-        - paragraph: Reviewer failed · 401 from the model provider
+        - paragraph: "!3 · Reviewer failed · 401 from the model provider"
         - time: 2 hr. ago
         - button "Dismiss"
     - heading "Open" [level=2]
@@ -246,8 +245,7 @@ test("shows the metrics of the last 30 days, the blocked work, and the open and 
       - /children: equal
       - listitem:
         - link "Refund twice"
-        - text: "#4"
-        - paragraph: "Alice opened #4 · Reviewer running"
+        - paragraph: "#4 · Reviewer running · Alice opened #4"
         - time: 1 hr. ago
     - heading "Done" [level=2]
     - text: "1"
@@ -255,8 +253,7 @@ test("shows the metrics of the last 30 days, the blocked work, and the open and 
       - /children: equal
       - listitem:
         - link "Export the report"
-        - text: "#1 → !2"
-        - paragraph: Bob merged !2
+        - paragraph: "#1 → !2 · Bob merged !2"
         - time: 2 hr. ago
   `);
 });
@@ -278,7 +275,7 @@ test("shows a new activity of a work item without a reload", async ({
 
   await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
     - listitem:
-      - paragraph: Alice opened !3
+      - paragraph: "!3 · Alice opened !3"
   `);
 
   await db
@@ -299,7 +296,7 @@ test("shows a new activity of a work item without a reload", async ({
 
   await expect(page.getByRole("list", { name: "Done" })).toMatchAriaSnapshot(`
     - listitem:
-      - paragraph: Bob merged !3
+      - paragraph: "!3 · Bob merged !3"
   `);
 });
 
@@ -331,8 +328,7 @@ test("shows a task that became blocked without a reload", async ({
     .toMatchAriaSnapshot(`
     - listitem:
       - link "Apply promo codes"
-      - text: "!3"
-      - paragraph: Reviewer failed · 401 from the model provider
+      - paragraph: "!3 · Reviewer failed · 401 from the model provider"
   `);
 });
 
@@ -509,8 +505,7 @@ test("keeps the repository of a work item after the repository leaves the projec
 
   await expect(page.getByRole("list", { name: "Open" })).toMatchAriaSnapshot(`
     - listitem:
-      - text: "!3 · acme/shop"
-      - paragraph: Alice opened !3
+      - paragraph: "!3 · acme/shop · Alice opened !3"
   `);
 
   await page.getByRole("link", { name: "Apply promo codes" }).click();
@@ -538,8 +533,7 @@ test("shows the work of a project whose automations were deleted", async ({
     .toMatchAriaSnapshot(`
     - listitem:
       - link "Apply promo codes"
-      - text: "!3"
-      - paragraph: Reviewer failed · 401 from the model provider
+      - paragraph: "!3 · Reviewer failed · 401 from the model provider"
   `);
 
   await expect(page.getByText("No automations yet")).toBeHidden();

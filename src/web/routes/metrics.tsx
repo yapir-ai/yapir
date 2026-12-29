@@ -272,32 +272,34 @@ function MetricsPage() {
             filter({ harness });
           }}
         />
-        <ListFilter
-          label="Group by"
-          value={groupBy}
-          options={groupByOptions}
-          onChange={(value) => {
-            filter({ groupBy: value });
-          }}
-        />
-        <Select
-          items={intervalOptions}
-          value={interval}
-          onValueChange={(value) => {
-            filter({ interval: value ?? "day" });
-          }}
-        >
-          <SelectTrigger aria-label="Interval">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false} align="start">
-            {intervalOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="ml-auto flex items-center gap-2">
+          <ListFilter
+            label="Group by"
+            value={groupBy}
+            options={groupByOptions}
+            onChange={(value) => {
+              filter({ groupBy: value });
+            }}
+          />
+          <Select
+            items={intervalOptions}
+            value={interval}
+            onValueChange={(value) => {
+              filter({ interval: value ?? "day" });
+            }}
+          >
+            <SelectTrigger aria-label="Interval">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} align="start">
+              {intervalOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </ListToolbar>
       <div className="grid grid-cols-2 gap-4">
         <SectionCard title="Cost">

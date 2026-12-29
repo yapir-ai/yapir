@@ -65,6 +65,7 @@ function SkillCreatePage() {
               {(field) => (
                 <field.MarkdownField
                   label="Instructions"
+                  labelHidden
                   className="min-h-64"
                 />
               )}

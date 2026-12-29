@@ -131,9 +131,9 @@ function WorkItemTasks({
 
   return (
     <Properties title="Yapir tasks" className="min-w-0 flex-1">
-      <ul className="grid gap-1.5">
+      <ul className="grid gap-2">
         {rows.map(({ task, execution, automation, agent }) => (
-          <li key={task.id} className="grid gap-1.5">
+          <li key={task.id} className="grid gap-2">
             <div className="flex items-center gap-2">
               {agent && <AgentIcon agent={agent} size="xs" />}
               <TextLink

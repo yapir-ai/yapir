@@ -59,18 +59,23 @@ export function WorkItemActivityRow({
       muted={muted}
       actions={<RelativeTime date={item.updatedAt} />}
     >
-      {fact && (
-        <span className="inline-flex items-center gap-1.5 align-bottom">
-          <FactIcon type={fact.type} muted={muted} />
-          {fact.actor && <ActorAvatar actor={fact.actor} size="2xs" />}
-          {factSentence(fact)}
-        </span>
-      )}
-      {fact && state && " · "}
       {state && (
-        <ExecutionState state={state} className="align-bottom">
-          {active.agent.name} {executionStates[state].label.toLowerCase()}
-        </ExecutionState>
+        <>
+          {" · "}
+          <ExecutionState state={state} className="align-bottom">
+            {active.agent.name} {executionStates[state].label.toLowerCase()}
+          </ExecutionState>
+        </>
+      )}
+      {fact && (
+        <>
+          {" · "}
+          <span className="inline-flex items-center gap-2 align-bottom">
+            <FactIcon type={fact.type} muted={muted} />
+            {fact.actor && <ActorAvatar actor={fact.actor} size="2xs" />}
+            {factSentence(fact)}
+          </span>
+        </>
       )}
     </WorkItemRow>
   );
@@ -111,6 +116,7 @@ export function BlockedTaskRow({
   if (item) {
     return (
       <WorkItemRow {...context} item={item} actions={actions}>
+        {" · "}
         {failure}
       </WorkItemRow>
     );
@@ -173,19 +179,19 @@ function WorkItemRow({
           >
             <span
               className={cn(
-                "line-clamp-1 text-sm break-all",
+                "line-clamp-1 break-all",
                 muted && "text-muted-foreground font-normal"
               )}
             >
               {workItemTitle(item)}
             </span>
           </ItemLink>
-          <span className="text-muted-foreground shrink-0 font-normal">
-            {workItemReferences(item)}
-            {repository.id !== soleRepositoryId && ` · ${repository.path}`}
-          </span>
         </ItemTitle>
-        <ItemDescription>{children}</ItemDescription>
+        <ItemDescription>
+          <span>{workItemReferences(item)}</span>
+          {repository.id !== soleRepositoryId && ` · ${repository.path}`}
+          {children}
+        </ItemDescription>
       </ItemContent>
       <ItemActions>{actions}</ItemActions>
     </Item>

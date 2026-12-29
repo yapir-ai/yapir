@@ -98,7 +98,7 @@ function UserActorAvatar({
 
 function ActorLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 align-bottom">
+    <span className="inline-flex items-center gap-2 align-bottom">
       {children}
     </span>
   );

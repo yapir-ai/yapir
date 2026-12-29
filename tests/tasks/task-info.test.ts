@@ -49,12 +49,12 @@ test("a task shows its events after the deletion of their connection", async ({
     .toMatchAriaSnapshot(`
     - listitem:
       - paragraph:
+        - /children: equal
         - link "comment_created":
           - /url: https://example.atlassian.net/browse/KAN-3?focusedCommentId=10005
         - text: by Mia Krystof ·
         - link "KAN-3 · Fix the login page":
           - /url: https://example.atlassian.net/browse/KAN-3
-        - text: · Acknowledged
       - blockquote: The blank screen comes from the new router.
   `);
 });

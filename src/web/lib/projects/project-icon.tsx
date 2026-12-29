@@ -2,7 +2,7 @@ import { avatarColors } from "@web/lib/avatars/avatar-colors";
 import type { Project } from "@web/lib/projects/project.collection";
 import BoringAvatar from "boring-avatars";
 
-const sizes = { "2xs": 12, xs: 20, default: 40 };
+const sizes = { "2xs": 16, xs: 20, default: 32 };
 
 export function ProjectIcon({
   project,

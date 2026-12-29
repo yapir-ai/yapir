@@ -12,10 +12,10 @@ export function FormSection({
   return (
     <section
       data-slot="form-section"
-      className="grid gap-x-12 gap-y-4 border-t py-8 first:border-t-0 first:pt-2 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
+      className="grid gap-x-12 gap-y-4 border-t py-8 first:border-t-0 first:pt-2 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] [[data-slot=page]>&]:-mt-6"
     >
       <div className="space-y-1">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="text-sm/4 font-semibold">{title}</h2>
         {description && (
           <p className="text-muted-foreground text-xs leading-5 text-pretty">
             {description}
